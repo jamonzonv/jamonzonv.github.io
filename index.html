@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juan Antonio Monzón Vázquez · Engineering Leader &amp; Chief AI Officer</title>
-<meta name="description" content="Engineering leader and Chief AI Officer in Cologne, Germany. 10+ years in biotech, medtech and industrial hardware, two granted patents, and hands-on AI builds.">
+<meta name="description" content="Engineering leader and Chief AI Officer in Cologne, Germany. 10+ years in biotech, medtech and industrial hardware, two granted patents, a QMS app in daily production use and hands-on AI builds.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Juan Antonio Monzón Vázquez · Engineering Leader &amp; Chief AI Officer">
-<meta property="og:description" content="10+ years in biotech, medtech and industrial hardware, two granted patents, and hands-on AI builds.">
+<meta property="og:description" content="10+ years in biotech, medtech and industrial hardware, two granted patents, a QMS app in daily production use and hands-on AI builds.">
 <meta property="og:url" content="https://jamonzonv.github.io/">
 <meta property="og:image" content="https://jamonzonv.github.io/jamv.jpg">
 <meta name="theme-color" content="#050913">
@@ -175,12 +175,8 @@ h2{font-family:var(--f-display);font-weight:760;font-stretch:108%;font-size:clam
 .tier .p{display:block;font-family:var(--f-display);font-weight:720;font-size:1.3rem;margin:8px 0 6px;white-space:nowrap}
 .tier .p small{font:400 11px/1 var(--f-mono);color:var(--muted)}
 .tier p{margin:0;font-size:.84rem;line-height:1.4;color:var(--ink-2)}
-.soon-box{margin-top:26px;border:1px dashed var(--line-2);border-radius:14px;padding:22px;display:grid;gap:10px;flex:1;align-content:center}
-.skel{height:9px;border-radius:5px;background:linear-gradient(90deg,rgba(130,170,240,.08),rgba(130,170,240,.18),rgba(130,170,240,.08));background-size:200% 100%;animation:shimmer 2.8s linear infinite}
-.skel.w2{width:82%}.skel.w3{width:58%}
-@keyframes shimmer{to{background-position:-200% 0}}
-.soon-box p{margin:6px 0 0;color:var(--ink-2);font-size:.95rem}
-.qms-chips{margin-top:auto;padding-top:26px}
+.proj.duo .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.qms-chips{margin-top:22px}
 .qms-chips li{color:#BFF6D9;border-color:rgba(63,224,154,.35)}
 
 /* skills */
@@ -239,7 +235,7 @@ footer{border-top:1px solid var(--line);position:relative;z-index:1;background:r
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .js .rv{opacity:1;transform:none;transition:none}
-  .dot,.skel{animation:none}
+  .dot{animation:none}
 }
 
 /* responsive */
@@ -278,7 +274,7 @@ footer{border-top:1px solid var(--line);position:relative;z-index:1;background:r
   .proj{padding:26px 20px;border-radius:18px}
   .proj-id{flex-direction:column;gap:14px}
   .mark{width:48px;height:48px}
-  .fields,.feat ul{grid-template-columns:1fr}
+  .fields,.feat ul,.proj.duo .fields{grid-template-columns:1fr}
   .nums{grid-template-columns:repeat(2,minmax(0,1fr))}
   .nums li:nth-child(3){padding-left:0;border-left:0}
   .nums li:nth-child(n+3){margin-top:14px;border-top:1px solid var(--line)}
@@ -323,7 +319,7 @@ footer{border-top:1px solid var(--line);position:relative;z-index:1;background:r
     <p class="kicker rv">Engineering leader · Chief AI Officer · Cologne</p>
     <h1 class="rv">Juan Antonio <span class="l2">Monzón Vázquez</span></h1>
     <p class="role rv"><b>Assoc. Director of Engineering</b><span class="sep">/</span><b>Chief AI Officer</b><span class="sep">@</span>Singleron Biotechnologies</p>
-    <p class="lede rv">I've engineered tunnel-boring machines, clinical biotech devices and, most recently, an AI assistant that lives on a headset button.</p>
+    <p class="lede rv">I've engineered tunnel-boring machines and clinical biotech devices, and built the quality system my department runs on every day.</p>
     <p class="lede-2 rv">10+ years turning complex science into compliant, Made-in-Germany hardware, and now bringing AI agents into how a company works.</p>
     <div class="cta rv">
       <a class="btn btn-pri" href="#projects">See my projects
@@ -353,15 +349,15 @@ footer{border-top:1px solid var(--line);position:relative;z-index:1;background:r
       <p class="kicker rv">Impact</p>
       <h2 id="hl-title" class="rv">Highlights</h2>
     </div>
-    <p class="sec-intro rv">What my years at Singleron have added up to so far, in hardware, compliance and AI.</p>
+    <p class="sec-intro rv">What my years at Singleron have added up to so far, in hardware, quality systems and AI.</p>
   </div>
   <div class="hl-grid rv">
+    <div class="hl"><span class="k">Software</span><h3>A QMS app in production</h3><p>Designed and built the app that runs Singleron's engineering quality system under ISO 13485, replacing paper. Up to 50 users.</p></div>
     <div class="hl"><span class="k">Compliance</span><h3>CE &amp; IVD approval</h3><p>Led the full CE marking and IVD Class A &amp; C process for Singleron hardware, opening the EU market.</p></div>
     <div class="hl"><span class="k">Production</span><h3>Made in Germany launch</h3><p>Set up German production for tissue-dissociator instruments, replacing China-sourced manufacturing.</p></div>
     <div class="hl"><span class="k">Cost</span><h3>Lower unit costs</h3><p>Cut production costs through supplier renegotiation, process standardisation and BOM optimisation.</p></div>
     <div class="hl"><span class="k">AI</span><h3>First Chief AI Officer</h3><p>Deploying AI agents, LLM tools and automation pipelines across internal operations.</p></div>
     <div class="hl"><span class="k">Infrastructure</span><h3>Engineering lab from zero</h3><p>Designed and equipped Singleron's engineering lab and prototyping workshop for in-house iteration.</p></div>
-    <div class="hl"><span class="k">Ownership</span><h3>€500K+ R&amp;D budgets</h3><p>Own R&amp;D projects above €500,000, delivered on time with engineering, sales and operations.</p></div>
   </div>
 </section>
 
@@ -385,6 +381,7 @@ footer{border-top:1px solid var(--line);position:relative;z-index:1;background:r
         <ul class="ticks">
           <li>Lead a team of <strong>5 engineers</strong> across development, prototyping, testing, design transfer, production ramp-up, QC and technical documentation.</li>
           <li>Led the <strong>Made-in-Germany production launch</strong> of Singleron's tissue-dissociator instruments with full <strong>CE compliance</strong> and IVD Class A &amp; C regulatory processes.</li>
+          <li>Designed and built the in-house <strong>QMS web app</strong> that runs the engineering quality system under ISO 13485 and IVD-R, replacing paper records. In daily use by up to 50 people.</li>
           <li>Cut <strong>unit production costs</strong> through supplier renegotiation, process standardisation and BOM optimisation.</li>
           <li>Raised quality-assurance metrics with FMEA, IQ/OQ/PQ qualification and ISO 13485-aligned QMS documentation.</li>
           <li>As the company's <strong>first Chief AI Officer</strong>: internal AI strategy with LLM workflow automation, AI agents, custom tooling and staff AI-literacy programmes.</li>
@@ -438,10 +435,63 @@ footer{border-top:1px solid var(--line);position:relative;z-index:1;background:r
       <p class="kicker rv">02 · Builds</p>
       <h2 id="proj-title" class="rv">Selected projects</h2>
     </div>
-    <p class="sec-intro rv">Things I designed and built recently, from a hands-free headset assistant and a voice clone my family can call to a fully automated quality system for a biotech company.</p>
+    <p class="sec-intro rv">Things I designed and built recently: the quality system Singleron's engineering department runs on, a hands-free headset assistant, and a voice clone my family can call.</p>
   </div>
 
   <div class="projects">
+    <!-- QMS App (flagship) -->
+    <article class="proj panel rv" id="qms-app" style="--accent:#3FE09A" aria-labelledby="qms-title">
+      <div class="proj-top">
+        <div class="proj-id">
+          <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+            <rect width="64" height="64" rx="15" fill="#0F1A33"/>
+            <rect x="17" y="14" width="30" height="36" rx="4" fill="none" stroke="#5AA2FF" stroke-width="3"/>
+            <path d="M24 32l5.5 5.5L41 26" fill="none" stroke="#7FE0FF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div>
+            <p class="eyebrow">Work · Quality systems</p>
+            <h3 id="qms-title">QMS App</h3>
+            <p class="pitch">I designed and built Singleron's in-house web app that runs its engineering team's entire quality system, from inventory and production records to controlled documents. It replaced a paper-only process.</p>
+          </div>
+        </div>
+        <dl class="spec">
+          <div><dt>Status</dt><dd><span class="pill"><span class="dot" aria-hidden="true"></span>In production · validated</span></dd></div>
+          <div><dt>Year</dt><dd>2026 · v0.21.0</dd></div>
+          <div><dt>Built with</dt><dd>Python + Flask, SQLite, plain HTML/JS</dd></div>
+          <div><dt>Runs on</dt><dd>On-prem server behind an HTTPS proxy</dd></div>
+        </dl>
+      </div>
+      <dl class="fields">
+        <div><dt>Problem</dt><dd>Engineering quality ran on paper and scattered Excel files: no enforced document control, no audit trail, no e-signatures, no lot-to-unit traceability and no way to block a wrong material. In a regulated IVD-R setting, compliance depended on people, not on the system.</dd></div>
+        <div><dt>What it does</dt><dd>One app for materials, bills of materials, purchasing, production work orders and batch records, QC and release, non-conformance and CAPA, and controlled documents with e-signatures, versions and a tamper-evident audit log. It enforces traceability and quality gates instead of leaving them to memory.</dd></div>
+        <div><dt>How it's built</dt><dd>A Python/Flask backend with SQLite as the source of truth; Excel is only a mirror. Plain HTML/JS, no framework and no build step. It runs on one on-prem server with automatic backups and a watchdog. I architected it and directed AI tooling to implement it.</dd></div>
+        <div><dt>Status</dt><dd>In daily production use and internally validated, version 0.21.0, with up to 50 users in one engineering department. Built solo since May 2026, including the rollout, a user manual and a runbook for a backup administrator.</dd></div>
+      </dl>
+      <div class="feat">
+        <p class="label">What's inside</p>
+        <ul>
+          <li><b>Materials &amp; inventory</b>Lot and expiry traceability. Blocked or discontinued materials can't be used by mistake.</li>
+          <li><b>Bills of materials</b>Multi-level viewer and inline editor, with versions and search.</li>
+          <li><b>Purchasing</b>Orders from draft to goods receipt, with lot and expiry recorded on every line.</li>
+          <li><b>Production records</b>Work orders and batch records with FEFO lot assignment, serials and device history records.</li>
+          <li><b>QC &amp; release</b>Incoming-goods gate, AQL sampling and a four-eyes signed release.</li>
+          <li><b>Controlled documents</b>Draft, review and release with role-based e-signatures and AI-assisted drafting.</li>
+          <li><b>CAPA &amp; change control</b>Non-conformance, CAPA, complaints, change control and training records.</li>
+          <li><b>Audit trail</b>A tamper-evident log of every change, plus a dashboard for the whole QMS.</li>
+        </ul>
+      </div>
+      <ul class="nums" aria-label="QMS App in numbers">
+        <li><b>≤ 50</b><span>users in one engineering department, every day</span></li>
+        <li><b>1,800+</b><span>materials under live management</span></li>
+        <li><b>10+</b><span>QMS modules in one app, from purchasing to CAPA</span></li>
+        <li><b>Solo</b><span>designer, architect and administrator</span></li>
+      </ul>
+      <p class="note">Time saved and error rates were never measured, so no such figures are claimed.</p>
+      <ul class="chips qms-chips" aria-label="Key facts">
+        <li>ISO 13485</li><li>IVD-R</li><li>Python / Flask</li><li>SQLite</li><li>Document control &amp; e-signatures</li><li>Traceability / DHR</li><li>AI-managed development</li>
+      </ul>
+    </article>
+
     <!-- Earpilot -->
     <article class="proj panel rv" id="earpilot" style="--accent:#FF8466" aria-labelledby="ep-title">
       <div class="proj-top">
@@ -532,7 +582,7 @@ footer{border-top:1px solid var(--line);position:relative;z-index:1;background:r
     </article>
 
     <!-- Earpilot store app -->
-    <article class="proj half panel rv" id="earpilot-app" style="--accent:#E9BE62" aria-labelledby="app-title">
+    <article class="proj duo panel rv" id="earpilot-app" style="--accent:#E9BE62" aria-labelledby="app-title">
       <div class="proj-top">
         <div class="proj-id">
           <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
@@ -560,30 +610,6 @@ footer{border-top:1px solid var(--line);position:relative;z-index:1;background:r
       </div>
     </article>
 
-    <!-- QMS App -->
-    <article class="proj half panel rv" id="qms-app" style="--accent:#3FE09A" aria-labelledby="qms-title">
-      <div class="proj-top">
-        <div class="proj-id">
-          <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" rx="15" fill="#0F1A33"/>
-            <rect x="17" y="14" width="30" height="36" rx="4" fill="none" stroke="#5AA2FF" stroke-width="3"/>
-            <path d="M24 32l5.5 5.5L41 26" fill="none" stroke="#7FE0FF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <div>
-            <p class="eyebrow">Biotech · Quality management</p>
-            <h3 id="qms-title">QMS App</h3>
-            <p class="pitch">A complete quality management system for a biotech company, built to ISO 13485 for IVD.</p>
-          </div>
-        </div>
-      </div>
-      <dl class="fields">
-        <div><dt>What it does</dt><dd>Covers the company's quality system under ISO 13485 for in-vitro diagnostics. It runs fully automated, and the production processes are integrated into it.</dd></div>
-        <div><dt>Status</dt><dd><span class="pill soon"><span class="dot" aria-hidden="true"></span>Full case study coming soon</span></dd></div>
-      </dl>
-      <ul class="chips qms-chips" aria-label="Key facts">
-        <li>ISO 13485 (IVD)</li><li>Fully automated</li><li>Production integrated</li>
-      </ul>
-    </article>
   </div>
 </section>
 
@@ -625,7 +651,7 @@ footer{border-top:1px solid var(--line);position:relative;z-index:1;background:r
     <div class="panel rv">
       <p class="label">Methodologies</p>
       <ul class="chips">
-        <li>ISO 13485 / IVD regulation</li><li>CE marking (Class A, C)</li><li>FMEA / risk management</li><li>IQ / OQ / PQ qualification</li><li>Design freeze &amp; DHF</li><li>Design transfer &amp; scale-up</li><li>Agile / Scrum</li><li>BOM optimisation</li><li>AI agent architecture</li><li>LLM workflow integration</li><li>Prompt engineering</li>
+        <li>ISO 13485 / IVD regulation</li><li>CE marking (Class A, C)</li><li>FMEA / risk management</li><li>IQ / OQ / PQ qualification</li><li>Design freeze &amp; DHF</li><li>Design transfer &amp; scale-up</li><li>Document control &amp; e-signatures</li><li>Traceability / DHR</li><li>Agile / Scrum</li><li>BOM optimisation</li><li>AI agent architecture</li><li>AI-managed development</li><li>LLM workflow integration</li><li>Prompt engineering</li>
       </ul>
     </div>
     <div class="panel rv">
