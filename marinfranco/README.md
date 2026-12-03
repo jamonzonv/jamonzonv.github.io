@@ -81,15 +81,15 @@ A work that was just paid for stays *Reserved* in that buyer's browser for 3 day
 `legal.html` contains **templates** for: legal notice (Impressum), terms for distance sales, information on the
 right of withdrawal with the model withdrawal form, and a GDPR privacy policy. Red "to be completed" markers show what is still missing (address, VAT, delivery time).
 **Have a lawyer or the relevant chamber/tax adviser review them before the first real sale**, particularly:
-the VAT/customs treatment for the place he ships from (a non-EU seller, for example shipping from Colombia or Chile, cannot use the EU small-business exemption, charges no EU VAT but leaves import VAT and duties to the buyer, and may need an EU representative under GDPR Art. 27), the choice of governing law (the templates deliberately leave it open), the withdrawal exclusion for commissioned/personalised works, and
+the VAT/customs treatment for the place he ships from (a seller shipping from outside the EU, for example from Bogotá, cannot use the EU small-business exemption, charges no EU VAT but leaves import VAT and duties to the buyer, and may need an EU representative under GDPR Art. 27), the choice of governing law (the templates deliberately leave it open), the withdrawal exclusion for commissioned/personalised works, and
 the German text against the official model forms. They are not legal advice.
 
 ## Collector's Circle (the "Invest" idea)
 
 The admin switch *Features → Collector's Circle* shows a section where supporters can ask to be listed and kept
 informed. It takes **no payment and promises no return**. Selling fractional shares of artworks with a payout when the
-work sells is very likely a regulated investment offer (prospectus / crowdfunding / licensing rules in the EU, Colombia
-and Chile), so it is deliberately not part of this site. If Andrés wants to explore that, talk to a lawyer first, or use a licensed platform.
+work sells is very likely a regulated investment offer (prospectus / crowdfunding / licensing rules in the EU and
+Colombia), so it is deliberately not part of this site. If Andrés wants to explore that, talk to a lawyer first, or use a licensed platform.
 
 ## Contact form
 
@@ -102,6 +102,7 @@ enter the provider name in the admin (Shop settings → contact-form provider) s
 - The spelling of his legal name (the shop settings say *Andrés Felipe Marín Franco*), e-mail and Instagram handle.
 - The short about text and CV list (taken from the old WordPress site).
 - Size order: dimensions are shown as height × width, as on the old site.
+- Where he ships from (Berlin = inside the EU, so *VAT included* or the small-business exemption can apply; Bogotá = outside the EU, so choose *shipped from outside the EU*).
 - Whether the e-mail address should be public (it is lightly obfuscated against scrapers).
 
 ## Credits
