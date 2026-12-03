@@ -12,7 +12,7 @@ admin/                shop admin (noindex) – prices, availability, shop & sell
 404.html              not-found page (needs the site at a domain root, see "Hosting")
 assets/data/works.js  the archive: titles, years, media, sizes, image names
 assets/data/shop.json the ONLY file the admin changes: statuses, prices, shop + seller settings, feature switches
-assets/js/            app.js (site), shop.js (checkout), i18n.js (all UI text), legal-*.js
+assets/js/            app.js (site), carousel.js (3D gallery view), shop.js (checkout), i18n.js (all UI text), legal-*.js
 assets/img/works/     thumb/ (900 px) and large/ (2000 px) webp, one pair per work
 assets/AndresFelipeMarin-CV.pdf   the downloadable CV
 tools/cv-source.html  editable CV; print it to PDF to regenerate the file above
@@ -84,6 +84,12 @@ right of withdrawal with the model withdrawal form, and a GDPR privacy policy. R
 the VAT/customs treatment for the place he ships from (a seller shipping from outside the EU, for example from Bogotá, cannot use the EU small-business exemption, charges no EU VAT but leaves import VAT and duties to the buyer, and may need an EU representative under GDPR Art. 27), the choice of governing law (the templates deliberately leave it open), the withdrawal exclusion for commissioned/personalised works, and
 the German text against the official model forms. They are not legal advice.
 
+## Gallery views
+
+*Carousel* (default, a 3D curved gallery you walk round by dragging, ← →, the slider or sideways scroll), *Grid* and *List*.
+The choice is remembered per visitor. Clicking a painting in the carousel opens the normal flat viewer.
+The 10 m panorama is left out of the carousel (it has its own section).
+
 ## Collector's Circle (the "Invest" idea)
 
 The admin switch *Features → Collector's Circle* shows a section where supporters can ask to be listed and kept
@@ -96,6 +102,13 @@ Colombia), so it is deliberately not part of this site. If Andrés wants to expl
 By default the form opens the visitor's e-mail app with the message pre-filled (and has copy buttons as a fallback).
 For a real "Send" button, create a free form at formspree.io, put its URL into `CONFIG.formEndpoint` in `app.js`, and
 enter the provider name in the admin (Shop settings → contact-form provider) so the privacy policy mentions it.
+
+**Reference files (commission form).** Visitors can add up to 5 images/PDFs (10 MB each) and a reference link.
+A web page *cannot* attach files to a `mailto:` e-mail, so there are two behaviours:
+with `CONFIG.formEndpoint` set, the files are sent together with the message (multipart upload; check that your form
+provider accepts file uploads, some only on paid plans, and add its limits to the 10 MB / 5 file caps in `REF` in `app.js` if lower);
+without it, the visitor sees a list of the files to attach to the e-mail that opens. Reference files go to the form
+provider, so mention that in the privacy policy (the admin's provider field already does).
 
 ## Please confirm with Andrés
 

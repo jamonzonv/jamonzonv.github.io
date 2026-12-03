@@ -211,7 +211,7 @@ $('#pano-next').addEventListener('click', () => pano.sc.scrollBy({ left: pano.sc
 $('#pano-open').addEventListener('click', () => openWork(CONFIG.panoId));
 
 /* ───────────── work: filters, grid, list ───────────── */
-const F = { cat: 'all', medium: 'all', sort: 'newest', q: '', view: store.get('afm-view') === 'list' ? 'list' : 'grid' };
+const F = { cat: 'all', medium: 'all', sort: 'newest', q: '', view: ['carousel', 'grid', 'list'].includes(store.get('afm-view')) ? store.get('afm-view') : 'carousel' };
 let tiles = [], rows = [];
 const gridEl = $('#grid'), listUl = $('#list-ul');
 
@@ -285,9 +285,11 @@ function renderWork() {
   const n = vis.length;
   $('#work-count').textContent = n === 1 ? t('work.count.one') : t('work.count', { n });
   $('#empty').hidden = n > 0;
+  $('#carousel').hidden = F.view !== 'carousel' || n === 0;
   gridEl.hidden = F.view !== 'grid' || n === 0;
   $('#list').hidden = F.view !== 'list' || n === 0;
   if (F.view === 'grid') layoutGrid();
+  if (window.AFM && window.AFM.carousel) window.AFM.carousel.refresh();
 }
 function layoutGrid() {
   if (gridEl.hidden) return;
@@ -591,6 +593,45 @@ function goContact({ intent = 'hello', work = null, message = '' } = {}) {
     setTimeout(() => (form.elements.name.value ? form.elements.message : form.elements.name).focus({ preventScroll: true }), reduceMotion ? 0 : 650);
   }, V.el.hidden ? 0 : 340);
 }
+/* reference files for commissions. A web page cannot attach files to a mailto link, so: with a form service they travel in the POST,
+   otherwise the visitor is told which files to attach to the email that opens. */
+const REF = { max: 5, bytes: 10 * 1024 * 1024 };
+let refFiles = [], refUrls = [];
+const fInput = $('#f-files'), fList = $('#flist'), fNote = $('#files-note'), fErr = $('#files-err'), fDrop = $('#drop');
+const refOk = f => /^image\//.test(f.type) || f.type === 'application/pdf' || /\.(jpe?g|png|webp|gif|heic|heif|avif|pdf)$/i.test(f.name);
+const fmtSize = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+function renderFiles() {
+  refUrls.forEach(u => URL.revokeObjectURL(u)); refUrls = [];
+  fList.replaceChildren(...refFiles.map((f, i) => {
+    const th = el('span', { class: 'fthumb' });
+    if (/^image\/(jpeg|png|webp|gif|avif)$/.test(f.type)) { const u = URL.createObjectURL(f); refUrls.push(u); th.appendChild(el('img', { src: u, alt: '' })); }
+    else th.textContent = /pdf$/i.test(f.name) ? 'PDF' : '•';
+    const rm = el('button', { type: 'button', class: 'link-btn', text: t('contact.files.remove'), 'aria-label': `${t('contact.files.remove')}: ${f.name}` });
+    rm.addEventListener('click', () => { refFiles.splice(i, 1); renderFiles(); fInput.focus(); });
+    return el('li', {}, [th, el('span', { class: 'fname', text: f.name }), el('span', { class: 'fsize mono', text: fmtSize(f.size) }), rm]);
+  }));
+  fNote.textContent = refFiles.length ? t(CONFIG.formEndpoint ? 'contact.files.note.send' : 'contact.files.note.mail') : '';
+}
+function addFiles(list) {
+  const bad = [];
+  for (const f of list) {
+    if (refFiles.length >= REF.max) { bad.push(t('contact.files.max')); break; }
+    if (!refOk(f)) { bad.push(`${f.name}: ${t('contact.files.type')}`); continue; }
+    if (f.size > REF.bytes) { bad.push(`${f.name}: ${t('contact.files.big')}`); continue; }
+    if (refFiles.some(x => x.name === f.name && x.size === f.size && x.lastModified === f.lastModified)) continue;
+    refFiles.push(f);
+  }
+  fErr.textContent = bad.join(' · ');
+  renderFiles();
+}
+function clearFiles() { refFiles = []; fErr.textContent = ''; fInput.value = ''; renderFiles(); }
+fInput.addEventListener('change', () => { addFiles([...fInput.files]); fInput.value = ''; });
+['dragenter', 'dragover'].forEach(ev => fDrop.addEventListener(ev, e => { e.preventDefault(); fDrop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => fDrop.addEventListener(ev, e => { e.preventDefault(); fDrop.classList.remove('over'); }));
+fDrop.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files) addFiles([...e.dataTransfer.files]); });
+const sendFiles = () => getIntent() === 'commission' ? refFiles : [];
+onLang(renderFiles);
+
 function buildMail() {
   const f = form.elements, intent = getIntent(), w = byId.get(f.work.value);
   const lines = [GREET[lang], '', f.message.value.trim(), '', '—'];
@@ -602,6 +643,8 @@ function buildMail() {
     if (f.size.value.trim()) lines.push(`${t('mail.line.size')}: ${f.size.value.trim()}`);
     if (f.budget.value.trim()) lines.push(`${t('mail.line.budget')}: ${f.budget.value.trim()}`);
     if (f.date.value.trim()) lines.push(`${t('mail.line.date')}: ${f.date.value.trim()}`);
+    if (f.reflink.value.trim()) lines.push(`${t('mail.line.refs')}: ${f.reflink.value.trim()}`);
+    if (refFiles.length) lines.push(`${t('mail.line.files')}: ${refFiles.map(x => x.name).join(', ')}`);
   }
   if (intent === 'acquire') {
     lines.push(`${t('mail.line.type')}: ${t('contact.acquire.' + f.atype.value)}`);
@@ -630,15 +673,22 @@ form.addEventListener('submit', async e => {
   if (CONFIG.formEndpoint) {
     const btn = $('#send'); btn.disabled = true; btn.textContent = t('contact.sending');
     try {
-      const r = await fetch(CONFIG.formEndpoint, { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: form.elements.name.value, email: form.elements.email.value, _subject: subject, message: body }) });
+      const files = sendFiles(), data = { name: form.elements.name.value, email: form.elements.email.value, _subject: subject, message: body };
+      let r;
+      if (files.length) {
+        const fd = new FormData(); Object.entries(data).forEach(([k, v]) => fd.append(k, v)); files.forEach(f => fd.append('attachment', f, f.name));
+        r = await fetch(CONFIG.formEndpoint, { method: 'POST', headers: { Accept: 'application/json' }, body: fd });
+      } else r = await fetch(CONFIG.formEndpoint, { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
       if (!r.ok) throw new Error('bad');
-      status.textContent = t('contact.sent'); status.classList.add('ok'); form.reset(); setIntent('hello');
+      status.textContent = t('contact.sent'); status.classList.add('ok'); form.reset(); clearFiles(); setIntent('hello');
     } catch (err) { status.textContent = t('contact.error'); status.classList.add('bad'); $('#fallback').hidden = false; }
     btn.disabled = false; btn.textContent = t('contact.send'); return;
   }
   const enc = s => encodeURIComponent(s.replace(/\n/g, '\r\n'));
   const href = `mailto:${EMAIL}?subject=${enc(subject)}&body=${enc(body)}`;
   $('#fallback').hidden = false;
+  const fb = $('#fb-files'), files = sendFiles(); fb.hidden = !files.length;
+  if (files.length) fb.replaceChildren(el('p', { text: t('contact.files.attachnow') }), el('ul', {}, files.map(f => el('li', { text: `${f.name} (${fmtSize(f.size)})` }))));
   if (href.length > 1900) toast(t('contact.help.fallback'));
   location.href = href;
 });
@@ -663,5 +713,5 @@ route();
 setTimeout(layoutGrid, 120);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layoutGrid(); updatePano(); });
 
-window.AFM = { t, money, titleOf, yearOf, mediumOf, sizeOf, byId, SHOP, EMAIL, toast, copyText, goContact, openWork, closeViewer, shipFor, vatLine, get lang() { return lang; }, LOCALE, onLang, isForSale, loadShop, markPaid, CONFIG };
+window.AFM = { t, money, titleOf, yearOf, mediumOf, sizeOf, byId, SHOP, EMAIL, toast, copyText, goContact, openWork, closeViewer, shipFor, vatLine, get lang() { return lang; }, LOCALE, onLang, isForSale, loadShop, markPaid, visibleWorks, reduceMotion, CONFIG };
 })();

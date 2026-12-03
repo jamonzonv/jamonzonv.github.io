@@ -152,12 +152,35 @@
             <select id="f-sort"></select>
           </label>
           <div class="seg" role="group" id="views">
-            <button type="button" data-view="grid" aria-pressed="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span data-i18n="work.view.grid">Grid</span></button>
+            <button type="button" data-view="carousel" aria-pressed="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M9 6.5l6 1.2v8.6l-6 1.2zM5.200 8.500L7 8.900v6.200l-1.800.4zM18.800 8.500L17 8.900v6.200l1.800.4z"/></svg><span data-i18n="work.view.carousel">Carousel</span></button>
+            <button type="button" data-view="grid" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7"/><rect x="13.5" y="3.5" width="7" height="7"/><rect x="3.5" y="13.5" width="7" height="7"/><rect x="13.5" y="13.5" width="7" height="7"/></svg><span data-i18n="work.view.grid">Grid</span></button>
             <button type="button" data-view="list" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span data-i18n="work.view.list">List</span></button>
           </div>
         </div>
       </div>
 
+      <div class="car" id="carousel" hidden>
+        <div class="car-stage" id="car-stage" tabindex="0" role="group" aria-roledescription="carousel" data-i18n-aria="car.label" aria-label="Work carousel">
+          <div class="car-world">
+            <div class="car-ring" id="car-ring"></div>
+          </div>
+          <div class="car-vig" aria-hidden="true"></div>
+          <p class="mono car-count car-ui" id="car-count"></p>
+          <div class="car-cap car-ui">
+            <p class="mono" id="car-kick"></p>
+            <h3 class="car-title" id="car-title"></h3>
+            <p class="car-meta"><span id="car-meta"></span> <b id="car-price" hidden></b></p>
+            <button type="button" class="link-btn" id="car-look"><span>Look closer</span> →</button>
+          </div>
+          <div class="car-nav car-ui">
+            <button type="button" class="icon-btn round" id="car-prev" data-i18n-aria="detail.prev" aria-label="Previous work"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <button type="button" class="icon-btn round" id="car-next" data-i18n-aria="detail.next" aria-label="Next work"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+          <p class="mono car-hint car-ui" data-i18n="car.hint">Drag or use ← → to walk round · click a painting to look closer</p>
+          <input type="range" class="car-range car-ui" id="car-range" min="0" max="0" value="0" step="1" data-i18n-aria="car.range" aria-label="Browse the works">
+          <p class="sr-only" id="car-live" aria-live="polite"></p>
+        </div>
+      </div>
       <div id="grid" class="grid" aria-label="Work"></div>
       <div id="list" class="list" hidden>
         <div class="list-head" aria-hidden="true"><span data-i18n="work.col.title">Title</span><span data-i18n="work.col.year">Year</span><span data-i18n="work.col.medium">Medium</span><span data-i18n="work.col.size">Size</span></div>
@@ -306,6 +329,18 @@
             <label class="field"><span class="lbl" data-i18n="contact.commission.budget">Budget (optional)</span><input type="text" name="budget" data-i18n-ph="contact.commission.budget.ph" placeholder=""></label>
             <label class="field"><span class="lbl" data-i18n="contact.commission.date">Desired date (optional)</span><input type="text" name="date"></label>
           </div>
+          <label class="field"><span class="lbl" data-i18n="contact.link.label">Reference link (optional)</span><input type="text" name="reflink" inputmode="url" autocomplete="off" data-i18n-ph="contact.link.ph" placeholder=""></label>
+          <div class="field files" id="files">
+            <span class="lbl" id="files-label" data-i18n="contact.files.label">Reference images or files (optional)</span>
+            <div class="drop" id="drop">
+              <label class="btn btn-ghost sm file-btn"><input type="file" id="f-files" class="sr" multiple accept="image/*,.pdf,.heic,.heif" aria-describedby="files-hint files-note"><span data-i18n="contact.files.pick">Choose files</span></label>
+              <span class="drop-or" data-i18n="contact.files.drop">or drop them here</span>
+            </div>
+            <ul class="flist" id="flist"></ul>
+            <small class="hint2" id="files-hint" data-i18n="contact.files.hint"></small>
+            <small class="hint2" id="files-note"></small>
+            <small class="err-note" id="files-err" role="alert"></small>
+          </div>
         </div>
 
         <label class="field"><span class="lbl" id="msg-label" data-i18n="contact.message">Message</span>
@@ -319,6 +354,7 @@
           <p class="help" id="send-help" data-i18n="contact.help.mailto"></p>
         </div>
         <div class="fallback" id="fallback" hidden>
+          <div class="fb-files" id="fb-files" hidden></div>
           <p data-i18n="contact.help.fallback"></p>
           <div class="fb-actions">
             <button type="button" class="btn btn-ghost sm" id="copy-msg" data-i18n="contact.copy.message">Copy message</button>
@@ -408,5 +444,6 @@
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/app.js"></script>
 <script src="assets/js/shop.js"></script>
+<script src="assets/js/carousel.js"></script>
 </body>
 </html>
