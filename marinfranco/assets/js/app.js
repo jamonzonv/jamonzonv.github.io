@@ -22,7 +22,7 @@ const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const WORKS = window.WORKS;
 const byId = new Map(WORKS.map(w => [w.id, w]));
 const orderIndex = new Map(WORKS.map((w, i) => [w.id, i]));
-const SHOP = { features: { shop: true, circle: false }, settings: {}, seller: {}, ready: false, loaded: false };
+const SHOP = { features: { shop: true, circle: false }, settings: {}, seller: {}, pod: { enabled: false, products: [] }, ready: false, podReady: false, loaded: false };
 
 /* ───────────── i18n ───────────── */
 let lang = (() => {
@@ -361,6 +361,16 @@ function renderCircle() {
 }
 function buyOrEnquire(w) { if (SHOP.ready && window.AFM.checkout) window.AFM.checkout(w.id); else goContact({ intent: 'acquire', work: w.id }); }
 
+/* prints & merchandise: needs the backend (it prices the order, takes the PayPal payment and sends it to the print partner) */
+const podProducts = () => (SHOP.pod.products || []).filter(p => p.enabled && podPriced(p));
+const podPriced = p => {
+  const priced = p.sizes && p.sizes.length ? p.sizes.some(s => (s.price > 0 ? s.price : p.price) > 0) : p.price > 0;
+  return priced && !!p.skuTemplate && (p.kind === 'digital' || (p.shipEU !== null && p.shipEU !== '' && p.shipEU >= 0));
+};
+function computePodReady() {
+  const s = SHOP.settings, c = SHOP.seller;
+  SHOP.podReady = !!(SHOP.pod.enabled && /^https:\/\/script\.google\.com\/macros\/s\//.test(s.backendUrl || '') && s.paypalClientId && s.podDelivery && c.street && c.postcode && c.city && c.country && (c.vat === 'included' || c.vat === 'exempt' || c.vat === 'outside') && (s.returnCost === 'seller' || String(s.returnCostEstimate || '').trim()) && podProducts().length);
+}
 function computeReady() {
   const s = SHOP.settings, c = SHOP.seller;
   SHOP.ready = !!(SHOP.features.shop !== false && s.paypalClientId && s.shippingEU != null && s.delivery && c.street && c.postcode && c.city && c.country && (c.vat === 'included' || c.vat === 'exempt' || c.vat === 'outside') && (s.returnCost === 'seller' || String(s.returnCostEstimate || '').trim()));
@@ -372,13 +382,13 @@ function paidIds() {
   const now = Date.now(); Object.keys(o).forEach(k => { if (!(now - o[k] < PAID_TTL)) delete o[k]; }); return o;
 }
 function markPaid(id) { const o = paidIds(); o[id] = Date.now(); store.set(PAID_KEY, JSON.stringify(o)); const w = byId.get(id); if (w) w.status = 'reserved'; }
-const SHOP_KEYS = ['status', 'price', 'shipping', 'note'];
+const SHOP_KEYS = ['status', 'price', 'shipping', 'note', 'prints', 'printFile', 'apparelFile', 'edition'];
 async function loadShop() {
   try {
     const r = await fetch(CONFIG.shopUrl + '?v=' + Date.now(), { cache: 'no-store' });
     if (r.ok) {
       const d = await r.json();
-      Object.assign(SHOP.features, d.features || {}); Object.assign(SHOP.settings, d.settings || {}); Object.assign(SHOP.seller, d.seller || {});
+      Object.assign(SHOP.features, d.features || {}); Object.assign(SHOP.settings, d.settings || {}); Object.assign(SHOP.seller, d.seller || {}); SHOP.pod = d.pod && typeof d.pod === 'object' ? d.pod : { enabled: false, products: [] };
       // start from the catalogue defaults every time, so a work that was taken off sale (or re-priced) in shop.json
       // cannot keep a stale status/price in a tab that is already open
       WORKS.forEach(w => { if (!w._base) { w._base = {}; SHOP_KEYS.forEach(k => { if (k in w) w._base[k] = w[k]; }); } SHOP_KEYS.forEach(k => { delete w[k]; }); Object.assign(w, w._base); });
@@ -386,8 +396,8 @@ async function loadShop() {
       const paid = paidIds(); Object.keys(paid).forEach(id => { const w = byId.get(id); if (w && w.status === 'available') w.status = 'reserved'; });
     }
   } catch (e) { /* file:// or offline — the catalogue still works without shop data */ }
-  SHOP.loaded = true; computeReady();
-  buildHero(); renderWork(); renderShop(); renderCircle(); renderViewerIfOpen(); fillWorkSelect();
+  SHOP.loaded = true; computeReady(); computePodReady();
+  buildHero(); renderWork(); renderShop(); renderCircle(); renderViewerIfOpen(); fillWorkSelect(); try { renderFiles(); } catch (e) { /* form not ready */ }
 }
 
 /* ───────────── viewer ───────────── */
@@ -447,6 +457,7 @@ function renderViewer(w) {
   else if (st === 'sold' || st === 'collection' || st === 'nfs' || st === 'reserved') { primary.textContent = t('detail.cta.similar'); primary.onclick = () => goContact({ intent: 'acquire', work: w.id }); }
   else { primary.textContent = t('detail.cta.inquire'); primary.onclick = () => goContact({ intent: 'acquire', work: w.id }); }
   $('#v-commission').onclick = () => goContact({ intent: 'commission', work: w.id });
+  const pb = $('#v-prints'); pb.hidden = !(SHOP.podReady && w.prints && window.AFM.prints); pb.onclick = () => window.AFM.prints && window.AFM.prints.open(w.id);
   $('#v-scale').hidden = !w.wcm;
   $('#v-prev').onclick = () => openWork(list[(i - 1 + list.length) % list.length].id);
   $('#v-next').onclick = () => openWork(list[(i + 1) % list.length].id);
@@ -610,7 +621,7 @@ function renderFiles() {
     rm.addEventListener('click', () => { refFiles.splice(i, 1); renderFiles(); fInput.focus(); });
     return el('li', {}, [th, el('span', { class: 'fname', text: f.name }), el('span', { class: 'fsize mono', text: fmtSize(f.size) }), rm]);
   }));
-  fNote.textContent = refFiles.length ? t(CONFIG.formEndpoint ? 'contact.files.note.send' : 'contact.files.note.mail') : '';
+  fNote.textContent = refFiles.length ? t(CONFIG.formEndpoint || useBackend() ? 'contact.files.note.send' : 'contact.files.note.mail') : '';
 }
 function addFiles(list) {
   const bad = [];
@@ -632,6 +643,30 @@ fDrop.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files
 const sendFiles = () => getIntent() === 'commission' ? refFiles : [];
 onLang(renderFiles);
 
+/* the free Google Apps Script backend (backend/SETUP.md): sends the form, files included, straight to Andrés's inbox */
+const useBackend = () => /^https:\/\/script\.google\.com\/macros\/s\//.test(SHOP.settings.backendUrl || '');
+async function backend(body) {
+  await shopReady;
+  if (!useBackend()) throw new Error('nobackend');
+  const r = await fetch(SHOP.settings.backendUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });   // text/plain: no CORS preflight
+  return r.json();
+}
+const toBase64 = blob => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(blob); });
+/* phone photos are 4–10 MB: shrink images to 1800 px JPEG before they are uploaded (a reference does not need more) */
+async function packFile(f) {
+  let blob = f, name = f.name, type = f.type || 'application/octet-stream';
+  if (/^image\/(jpeg|png|webp)$/.test(f.type) && window.createImageBitmap) {
+    try {
+      const bmp = await createImageBitmap(f), k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+      const out = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
+      if (out && (k < 1 || out.size < f.size)) { blob = out; name = name.replace(/\.\w+$/, '') + '.jpg'; type = 'image/jpeg'; }
+    } catch (e) { /* keep the original */ }
+  }
+  return { name, type, size: blob.size, data: await toBase64(blob) };
+}
+const PACK_MAX = 12 * 1048576;
 function buildMail() {
   const f = form.elements, intent = getIntent(), w = byId.get(f.work.value);
   const lines = [GREET[lang], '', f.message.value.trim(), '', '—'];
@@ -670,6 +705,18 @@ form.addEventListener('submit', async e => {
   const status = $('#status'); status.className = 'status'; status.textContent = '';
   if (!validate()) { const bad = $('.invalid input, .invalid textarea', form); if (bad) bad.focus(); return; }
   const { subject, body } = buildMail();
+  await shopReady;
+  if (useBackend()) {
+    const btn = $('#send'); btn.disabled = true; btn.textContent = t('contact.sending');
+    try {
+      const files = await Promise.all(sendFiles().map(packFile));
+      if (files.reduce((n, f) => n + f.size, 0) > PACK_MAX) { status.textContent = t('contact.files.total'); status.classList.add('bad'); btn.disabled = false; btn.textContent = t('contact.send'); return; }
+      const j = await backend({ action: 'contact', name: form.elements.name.value.trim(), email: form.elements.email.value.trim(), subject, message: body, hp: form.elements._gotcha.value, files });
+      if (!j || !j.ok) throw new Error((j && j.error) || 'bad');
+      status.textContent = t('contact.sent'); status.classList.add('ok'); form.reset(); clearFiles(); setIntent('hello'); $('#fallback').hidden = true;
+    } catch (err) { status.textContent = t(err && err.message === 'rate' ? 'contact.rate' : 'contact.error'); status.classList.add('bad'); $('#fallback').hidden = false; }
+    btn.disabled = false; btn.textContent = t('contact.send'); return;
+  }
   if (CONFIG.formEndpoint) {
     const btn = $('#send'); btn.disabled = true; btn.textContent = t('contact.sending');
     try {
@@ -708,10 +755,10 @@ function renderAll() {
 applyStaticLang();
 buildWorkNodes(); renderAll(); restartHero();
 onLang(() => { buildControls(); buildWorkNodes(); renderAll(); });
-loadShop();
+const shopReady = loadShop();
 route();
 setTimeout(layoutGrid, 120);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layoutGrid(); updatePano(); });
 
-window.AFM = { t, money, titleOf, yearOf, mediumOf, sizeOf, byId, SHOP, EMAIL, toast, copyText, goContact, openWork, closeViewer, shipFor, vatLine, get lang() { return lang; }, LOCALE, onLang, isForSale, loadShop, markPaid, visibleWorks, reduceMotion, CONFIG };
+window.AFM = { backend, useBackend, podProducts, shopReady, t, money, titleOf, yearOf, mediumOf, sizeOf, byId, SHOP, EMAIL, toast, copyText, goContact, openWork, closeViewer, shipFor, vatLine, get lang() { return lang; }, LOCALE, onLang, isForSale, loadShop, markPaid, visibleWorks, reduceMotion, CONFIG };
 })();

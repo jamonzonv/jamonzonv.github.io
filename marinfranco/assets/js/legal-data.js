@@ -847,3 +847,104 @@ window.LEGAL = {
   "ui.returncost.buyer.est": "Sie tragen die unmittelbaren Kosten der Rücksendung der Ware. Da die Ware üblicherweise nicht per gewöhnlichem Postversand zurückgesendet werden kann, schätzen wir diese Kosten auf höchstens {estimate}."
  }
 };
+
+/* ── Addendum for prints, merchandise and numbered digital editions (shown only when pod.enabled in shop.json) ── */
+Object.assign(window.LEGAL.en, {
+ "ui.forms.backend": "If you send your message through the contact form of this website instead of your own email program, it is transmitted to our ordering and mail service, which runs on Google Apps Script (Google LLC) and processes it on our behalf to forward it to us by email, including any files you attach.",
+ "addendum": {
+  "terms": [{
+   "h": "Annex A: Prints, merchandise and digital editions",
+   "p": [
+    "A1. Scope. This annex applies to reproductions and merchandise sold through this website: fine art prints, postcards, T-shirts, hoodies and numbered digital editions (“reproductions”). They are not original works. Sections 2 and 11 above do not apply to them; this annex applies instead.",
+    "A2. Made to order. Physical reproductions are produced on demand after your payment by an independent print partner ({partners}) and shipped to the address you give in PayPal. Delivery: {poddelivery}. Colours, paper and fabric may differ slightly from your screen. Sizes are nominal.",
+    "A3. Prices and checkout. The price and the shipping cost of each item are shown before you pay and are checked again by our server before the payment is taken. Physical items are shipped within the European Union only. {vatline}",
+    "A4. Conclusion of the contract. As in section 3 above, your payment is a binding offer; the contract is concluded when we confirm the order by email (or deliver the digital edition). If an item cannot be produced or delivered, we will inform you without delay and refund any payment in full.",
+    "A5. Numbered digital editions. A digital edition is a numbered high-resolution image file with a certificate, sent to your email address right after payment. The edition of a work may be limited. The certificate shows the number (for example “No. 7 of 50”) and a code that can be checked on our verification page. You receive a personal, non-exclusive, non-transferable licence to display the file privately and non-commercially. You may not sell, sub-license or print it for sale, use it commercially or claim authorship. Copyright and all other rights remain with the artist. A digital edition is not a security, not a share in the artist or in any artwork and not an investment, and it carries no promise of resale value, profit or income. It is not a cryptocurrency token or NFT.",
+    "A6. Defective or damaged items. The statutory rights of consumers in case of defects apply. If your item arrives damaged or with a printing defect, write to {email} within a reasonable time, with photos and your order reference, and we will arrange a replacement or a refund in line with your statutory rights.",
+    "A7. Copyright. With a physical reproduction you acquire the physical copy only. Copyright and all rights of reproduction, publication and public display remain with the artist."
+   ]
+  }],
+  "withdrawal": [{
+   "h": "Prints, merchandise and digital editions",
+   "p": [
+    "The right of withdrawal described above also applies to prints, postcards, T-shirts and hoodies. These are standard products and are not personalised. Please write to {email} before you send anything back: we will tell you where to return the goods. The same rules on the 14-day period, refunds and return costs apply.",
+    "Digital editions: for the supply of digital content that is not on a tangible medium, the right of withdrawal expires once we have begun to deliver, provided that before paying you expressly agreed that delivery begins immediately and acknowledged that you thereby lose your right of withdrawal (Art. 16(m) of Directive 2011/83/EU). The checkout asks for this confirmation; without it a digital edition cannot be ordered."
+   ]
+  }],
+  "privacy": [{
+   "h": "Prints, merchandise and digital editions: order processing",
+   "p": [
+    "When you order a print, merchandise or a digital edition, you pay through PayPal as described above. After a successful payment our ordering service receives your order data from PayPal: name, email address, delivery address, phone number (if PayPal passes it on), the items, the amount and the order reference. Legal basis: Art. 6(1)(b) GDPR; for accounting records Art. 6(1)(c) GDPR.",
+    "Our ordering service runs on Google Apps Script (Google LLC and its affiliates), which acts on our behalf: it sends the order to the print partner and the confirmation emails, and adds the order to an order list (a spreadsheet in the artist's Google account) that we keep for the period required by tax and commercial law. Where data is transferred to the USA, this relies on the EU–US Data Privacy Framework or on standard contractual clauses.",
+    "To produce and ship physical items we pass your name, delivery address, email address and, if available, your phone number to the print partner ({partners}), which prints the item and ships it to you. The print partner may be located outside the EU and processes the data for production and delivery under its own privacy policy. Legal basis: Art. 6(1)(b) GDPR.",
+    "For digital editions, the certificate and the record used to verify it contain only the work, the edition number and the date, not your name or email address."
+   ]
+  }]
+ }
+});
+Object.assign(window.LEGAL.es, {
+ "ui.forms.backend": "Si envía su mensaje a través del formulario de contacto de este sitio web en lugar de su propio programa de correo, se transmite a nuestro servicio de pedidos y correo, que funciona con Google Apps Script (Google LLC) y lo trata por cuenta nuestra para reenviárnoslo por correo electrónico, junto con los archivos que adjunte.",
+ "addendum": {
+  "terms": [{
+   "h": "Anexo A: Impresiones, merchandising y ediciones digitales",
+   "p": [
+    "A1. Ámbito. Este anexo se aplica a las reproducciones y al merchandising que se venden en este sitio web: impresiones de arte, postales, camisetas, sudaderas con capucha y ediciones digitales numeradas («reproducciones»). No son obras originales. Las secciones 2 y 11 anteriores no se aplican a ellas; se aplica este anexo.",
+    "A2. Bajo pedido. Las reproducciones físicas las produce bajo demanda, tras el pago, un socio de impresión independiente ({partners}) y se envían a la dirección que indique en PayPal. Entrega: {poddelivery}. Los colores, el papel y el tejido pueden diferir ligeramente de lo que ve en pantalla. Los tamaños son nominales.",
+    "A3. Precios y pago. El precio y los gastos de envío de cada artículo se muestran antes de pagar y nuestro servidor los vuelve a comprobar antes de cobrar. Los artículos físicos solo se envían dentro de la Unión Europea. {vatline}",
+    "A4. Celebración del contrato. Como en la sección 3, su pago es una oferta vinculante; el contrato se celebra cuando confirmamos el pedido por correo electrónico (o entregamos la edición digital). Si un artículo no se puede producir o entregar, se lo comunicaremos sin demora y le reembolsaremos íntegramente el pago.",
+    "A5. Ediciones digitales numeradas. Una edición digital es un archivo de imagen de alta resolución, numerado y con certificado, que se envía a su correo electrónico justo después del pago. La edición de una obra puede ser limitada. El certificado indica el número (por ejemplo «N.º 7 de 50») y un código que se puede comprobar en nuestra página de verificación. Usted recibe una licencia personal, no exclusiva e intransferible para mostrar el archivo de forma privada y sin fines comerciales. No puede venderlo, sublicenciarlo ni imprimirlo para vender, usarlo comercialmente ni atribuirse su autoría. Los derechos de autor y los demás derechos permanecen en el/la artista. Una edición digital no es un valor negociable, ni una participación en el/la artista o en ninguna obra, ni una inversión, y no conlleva promesa alguna de valor de reventa, beneficio o ingresos. No es un token de criptomoneda ni un NFT.",
+    "A6. Artículos defectuosos o dañados. Se aplican los derechos legales de los consumidores en caso de defectos. Si el artículo llega dañado o con un defecto de impresión, escriba a {email} en un plazo razonable, con fotos y su referencia de pedido, y gestionaremos una sustitución o un reembolso conforme a sus derechos legales.",
+    "A7. Derechos de autor. Con una reproducción física usted adquiere únicamente la copia física. Los derechos de autor y todos los derechos de reproducción, publicación y comunicación pública permanecen en el/la artista."
+   ]
+  }],
+  "withdrawal": [{
+   "h": "Impresiones, merchandising y ediciones digitales",
+   "p": [
+    "El derecho de desistimiento descrito arriba se aplica también a impresiones, postales, camisetas y sudaderas. Son productos estándar y no están personalizados. Escriba a {email} antes de devolver nada: le indicaremos adónde enviar el artículo. Se aplican las mismas reglas sobre el plazo de 14 días, los reembolsos y los gastos de devolución.",
+    "Ediciones digitales: en el suministro de contenido digital que no se presta en un soporte material, el derecho de desistimiento se extingue cuando hayamos comenzado la entrega, siempre que antes de pagar usted haya consentido expresamente que la entrega comience de inmediato y haya reconocido que con ello pierde su derecho de desistimiento (art. 16, letra m, de la Directiva 2011/83/UE). El pago le pide esta confirmación; sin ella no se puede pedir una edición digital."
+   ]
+  }],
+  "privacy": [{
+   "h": "Impresiones, merchandising y ediciones digitales: tramitación del pedido",
+   "p": [
+    "Cuando pide una impresión, merchandising o una edición digital, paga a través de PayPal como se ha descrito arriba. Tras un pago correcto, nuestro servicio de pedidos recibe de PayPal los datos del pedido: nombre, correo electrónico, dirección de entrega, teléfono (si PayPal lo transmite), los artículos, el importe y la referencia del pedido. Base jurídica: art. 6.1.b RGPD; para los registros contables, art. 6.1.c RGPD.",
+    "Nuestro servicio de pedidos funciona con Google Apps Script (Google LLC y sus filiales), que actúa por cuenta nuestra: envía el pedido al socio de impresión y los correos de confirmación, y añade el pedido a una lista de pedidos (una hoja de cálculo en la cuenta de Google del/de la artista) que conservamos durante el plazo exigido por la ley fiscal y mercantil. Cuando los datos se transfieren a EE. UU., se basa en el Marco de Privacidad de Datos UE-EE. UU. o en cláusulas contractuales tipo.",
+    "Para producir y enviar los artículos físicos facilitamos su nombre, dirección de entrega, correo electrónico y, si se dispone de él, su teléfono al socio de impresión ({partners}), que imprime el artículo y se lo envía. El socio de impresión puede estar situado fuera de la UE y trata los datos para la producción y la entrega conforme a su propia política de privacidad. Base jurídica: art. 6.1.b RGPD.",
+    "En las ediciones digitales, el certificado y el registro con el que se verifica contienen solo la obra, el número de la edición y la fecha, no su nombre ni su correo electrónico."
+   ]
+  }]
+ }
+});
+Object.assign(window.LEGAL.de, {
+ "ui.forms.backend": "Wenn Sie Ihre Nachricht über das Kontaktformular dieser Website statt über Ihr eigenes E-Mail-Programm senden, wird sie an unseren Bestell- und Maildienst übermittelt, der auf Google Apps Script (Google LLC) läuft und sie in unserem Auftrag verarbeitet, um sie uns samt angehängter Dateien per E-Mail weiterzuleiten.",
+ "addendum": {
+  "terms": [{
+   "h": "Anhang A: Prints, Merchandise und digitale Editionen",
+   "p": [
+    "A1. Geltungsbereich. Dieser Anhang gilt für Reproduktionen und Merchandise, die über diese Website verkauft werden: Fine-Art-Drucke, Postkarten, T-Shirts, Kapuzenpullover und nummerierte digitale Editionen („Reproduktionen“). Es sind keine Originalwerke. Die Abschnitte 2 und 11 gelten für sie nicht; stattdessen gilt dieser Anhang.",
+    "A2. Herstellung auf Bestellung. Physische Reproduktionen werden nach Ihrer Zahlung von einem unabhängigen Druckpartner ({partners}) auf Bestellung hergestellt und an die bei PayPal angegebene Adresse versandt. Lieferung: {poddelivery}. Farben, Papier und Stoff können vom Bildschirm leicht abweichen. Größenangaben sind Nennmaße.",
+    "A3. Preise und Bezahlung. Preis und Versandkosten jedes Artikels werden vor der Zahlung angezeigt und von unserem Server vor dem Einzug der Zahlung erneut geprüft. Physische Artikel werden nur innerhalb der Europäischen Union versandt. {vatline}",
+    "A4. Vertragsschluss. Wie in Abschnitt 3 ist Ihre Zahlung ein verbindliches Angebot; der Vertrag kommt zustande, wenn wir die Bestellung per E-Mail bestätigen (oder die digitale Edition liefern). Kann ein Artikel nicht hergestellt oder geliefert werden, informieren wir Sie unverzüglich und erstatten jede Zahlung in vollem Umfang.",
+    "A5. Nummerierte digitale Editionen. Eine digitale Edition ist eine nummerierte hochauflösende Bilddatei mit Zertifikat, die unmittelbar nach der Zahlung an Ihre E-Mail-Adresse gesendet wird. Die Edition eines Werks kann begrenzt sein. Das Zertifikat nennt die Nummer (z. B. „Nr. 7 von 50“) und einen Code, der auf unserer Prüfseite kontrolliert werden kann. Sie erhalten eine persönliche, nicht ausschließliche, nicht übertragbare Lizenz, die Datei privat und nicht kommerziell anzuzeigen. Sie dürfen sie nicht verkaufen, unterlizenzieren oder zum Verkauf drucken, nicht kommerziell nutzen und sich nicht als Urheber ausgeben. Urheberrecht und alle übrigen Rechte verbleiben beim Künstler. Eine digitale Edition ist kein Wertpapier, keine Beteiligung am Künstler oder an einem Kunstwerk und keine Geldanlage; sie enthält kein Versprechen auf Wiederverkaufswert, Gewinn oder Einkommen. Sie ist kein Kryptotoken und kein NFT.",
+    "A6. Mangelhafte oder beschädigte Artikel. Die gesetzlichen Mängelrechte der Verbraucher gelten. Kommt Ihr Artikel beschädigt oder mit einem Druckfehler an, schreiben Sie innerhalb angemessener Frist mit Fotos und Ihrer Bestellnummer an {email}; wir veranlassen dann Ersatz oder Erstattung im Rahmen Ihrer gesetzlichen Rechte.",
+    "A7. Urheberrecht. Mit einer physischen Reproduktion erwerben Sie nur das Exemplar. Urheberrecht und alle Rechte der Vervielfältigung, Veröffentlichung und öffentlichen Wiedergabe verbleiben beim Künstler."
+   ]
+  }],
+  "withdrawal": [{
+   "h": "Prints, Merchandise und digitale Editionen",
+   "p": [
+    "Das oben beschriebene Widerrufsrecht gilt auch für Drucke, Postkarten, T-Shirts und Kapuzenpullover. Es handelt sich um Standardprodukte, die nicht personalisiert sind. Bitte schreiben Sie an {email}, bevor Sie etwas zurücksenden: Wir teilen Ihnen mit, wohin die Ware zu senden ist. Für die 14-Tage-Frist, die Erstattung und die Rücksendekosten gelten dieselben Regeln.",
+    "Digitale Editionen: Bei Verträgen über die Lieferung digitaler Inhalte, die nicht auf einem körperlichen Datenträger geliefert werden, erlischt das Widerrufsrecht, sobald wir mit der Lieferung begonnen haben, sofern Sie vor der Zahlung ausdrücklich zugestimmt haben, dass die Lieferung sofort beginnt, und bestätigt haben, dass Sie dadurch Ihr Widerrufsrecht verlieren (Art. 16 Buchst. m der Richtlinie 2011/83/EU, § 356 Abs. 5 BGB). Die Kasse fragt diese Bestätigung ab; ohne sie kann keine digitale Edition bestellt werden."
+   ]
+  }],
+  "privacy": [{
+   "h": "Prints, Merchandise und digitale Editionen: Bestellabwicklung",
+   "p": [
+    "Wenn Sie einen Druck, Merchandise oder eine digitale Edition bestellen, zahlen Sie wie oben beschrieben über PayPal. Nach erfolgreicher Zahlung erhält unser Bestelldienst von PayPal Ihre Bestelldaten: Name, E-Mail-Adresse, Lieferadresse, Telefonnummer (sofern PayPal sie weitergibt), die Artikel, den Betrag und die Bestellnummer. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO; für Buchführungsunterlagen Art. 6 Abs. 1 lit. c DSGVO.",
+    "Unser Bestelldienst läuft auf Google Apps Script (Google LLC und verbundene Unternehmen) und handelt in unserem Auftrag: Er sendet die Bestellung an den Druckpartner und die Bestätigungs-E-Mails und trägt die Bestellung in eine Bestellliste ein (eine Tabelle im Google-Konto des Künstlers), die wir so lange aufbewahren, wie es das Steuer- und Handelsrecht verlangt. Werden Daten in die USA übermittelt, stützt sich dies auf das EU-US Data Privacy Framework oder auf Standardvertragsklauseln.",
+    "Zur Herstellung und zum Versand physischer Artikel geben wir Ihren Namen, Ihre Lieferadresse, Ihre E-Mail-Adresse und, falls vorhanden, Ihre Telefonnummer an den Druckpartner ({partners}) weiter, der den Artikel druckt und an Sie versendet. Der Druckpartner kann seinen Sitz außerhalb der EU haben und verarbeitet die Daten für Herstellung und Lieferung nach seiner eigenen Datenschutzerklärung. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.",
+    "Bei digitalen Editionen enthalten das Zertifikat und der Datensatz zu seiner Prüfung nur das Werk, die Editionsnummer und das Datum, nicht Ihren Namen oder Ihre E-Mail-Adresse."
+   ]
+  }]
+ }
+});

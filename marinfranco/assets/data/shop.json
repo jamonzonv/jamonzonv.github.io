@@ -12,7 +12,9 @@
     "delivery": "",
     "returnCost": "buyer",
     "returnCostEstimate": "",
-    "formProvider": ""
+    "formProvider": "",
+    "backendUrl": "",
+    "podDelivery": ""
   },
   "seller": {
     "name": "Andrés Felipe Marín Franco",
@@ -25,5 +27,221 @@
     "vat": "unset",
     "vatId": ""
   },
-  "items": {}
+  "items": {},
+  "pod": {
+    "enabled": false,
+    "products": [
+      {
+        "id": "postcard",
+        "kind": "postcard",
+        "provider": "prodigi",
+        "label": {
+          "en": "Postcard",
+          "es": "Postal",
+          "de": "Postkarte"
+        },
+        "skuTemplate": "",
+        "sizing": "fitPrintArea",
+        "shipEU": null,
+        "shipExtra": null,
+        "enabled": false,
+        "sizes": [
+          {
+            "key": "A6",
+            "label": "A6 · 10.5 × 14.8 cm",
+            "w": 10.5,
+            "h": 14.8,
+            "price": null
+          },
+          {
+            "key": "A5",
+            "label": "A5 · 14.8 × 21 cm",
+            "w": 14.8,
+            "h": 21,
+            "price": null
+          }
+        ]
+      },
+      {
+        "id": "print",
+        "kind": "print",
+        "provider": "prodigi",
+        "label": {
+          "en": "Fine art print",
+          "es": "Impresión de arte",
+          "de": "Fine-Art-Druck"
+        },
+        "skuTemplate": "",
+        "sizing": "fitPrintArea",
+        "shipEU": null,
+        "shipExtra": null,
+        "enabled": false,
+        "sizes": [
+          {
+            "key": "A5",
+            "label": "A5 · 14.8 × 21 cm",
+            "w": 14.8,
+            "h": 21,
+            "price": null
+          },
+          {
+            "key": "A4",
+            "label": "A4 · 21 × 29.7 cm",
+            "w": 21,
+            "h": 29.7,
+            "price": null
+          },
+          {
+            "key": "A3",
+            "label": "A3 · 29.7 × 42 cm",
+            "w": 29.7,
+            "h": 42,
+            "price": null
+          },
+          {
+            "key": "A2",
+            "label": "A2 · 42 × 59.4 cm",
+            "w": 42,
+            "h": 59.4,
+            "price": null
+          },
+          {
+            "key": "A1",
+            "label": "A1 · 59.4 × 84.1 cm",
+            "w": 59.4,
+            "h": 84.1,
+            "price": null
+          },
+          {
+            "key": "A0",
+            "label": "A0 · 84.1 × 118.9 cm",
+            "w": 84.1,
+            "h": 118.9,
+            "price": null
+          }
+        ]
+      },
+      {
+        "id": "tee",
+        "kind": "tee",
+        "provider": "gelato",
+        "label": {
+          "en": "T-shirt",
+          "es": "Camiseta",
+          "de": "T-Shirt"
+        },
+        "skuTemplate": "",
+        "shipEU": null,
+        "shipExtra": null,
+        "price": null,
+        "enabled": false,
+        "sizes": [
+          {
+            "key": "S",
+            "label": "S"
+          },
+          {
+            "key": "M",
+            "label": "M"
+          },
+          {
+            "key": "L",
+            "label": "L"
+          },
+          {
+            "key": "XL",
+            "label": "XL"
+          },
+          {
+            "key": "XXL",
+            "label": "XXL"
+          }
+        ],
+        "colors": [
+          {
+            "key": "white",
+            "label": "White",
+            "hex": "#f4f3ef"
+          },
+          {
+            "key": "black",
+            "label": "Black",
+            "hex": "#1a1a1a"
+          },
+          {
+            "key": "navy",
+            "label": "Navy",
+            "hex": "#1f2a44"
+          }
+        ]
+      },
+      {
+        "id": "hoodie",
+        "kind": "hoodie",
+        "provider": "gelato",
+        "label": {
+          "en": "Hoodie",
+          "es": "Sudadera con capucha",
+          "de": "Kapuzenpullover"
+        },
+        "skuTemplate": "",
+        "shipEU": null,
+        "shipExtra": null,
+        "price": null,
+        "enabled": false,
+        "sizes": [
+          {
+            "key": "S",
+            "label": "S"
+          },
+          {
+            "key": "M",
+            "label": "M"
+          },
+          {
+            "key": "L",
+            "label": "L"
+          },
+          {
+            "key": "XL",
+            "label": "XL"
+          },
+          {
+            "key": "XXL",
+            "label": "XXL"
+          }
+        ],
+        "colors": [
+          {
+            "key": "black",
+            "label": "Black",
+            "hex": "#1a1a1a"
+          },
+          {
+            "key": "grey",
+            "label": "Heather grey",
+            "hex": "#9a9a98"
+          },
+          {
+            "key": "navy",
+            "label": "Navy",
+            "hex": "#1f2a44"
+          }
+        ]
+      },
+      {
+        "id": "edition",
+        "kind": "digital",
+        "provider": "",
+        "label": {
+          "en": "Numbered digital edition",
+          "es": "Edición digital numerada",
+          "de": "Nummerierte digitale Edition"
+        },
+        "skuTemplate": "digital",
+        "price": null,
+        "enabled": false
+      }
+    ]
+  }
 }

@@ -2,20 +2,24 @@
 
 A static, build-free portfolio (HTML, CSS and vanilla JS) meant to live at **`marinfranco.github.io`**.
 It has the full archive of 95 works, a 10 m "Tiempo Recobrado" panorama with a scale ruler, a true-scale wall view,
-a CV (online + PDF), contact / commission / acquire forms, an optional shop with PayPal checkout, an admin page
-for prices and availability, and EU legal pages. EN / ES / DE, dark and light theme.
+a CV (online + PDF), contact / commission / acquire forms (with file attachments), an optional shop with PayPal checkout
+for originals, **optional prints / postcards / T-shirts / hoodies / numbered digital editions made to order by print partners**,
+an admin page for prices and availability, and EU legal pages. EN / ES / DE, dark and light theme.
 
 ```
 index.html            the site
 legal.html            legal notice, terms, withdrawal, privacy (EN/ES/DE; filled from shop.json)
-admin/                shop admin (noindex) – prices, availability, shop & seller settings, publishing
+admin/                shop admin (noindex) – prices, availability, shop & seller settings, prints & merch, publishing
+verify.html           checks a numbered digital edition's certificate code
+backend/Code.gs       the free Google Apps Script backend (form mail with attachments, print orders); SETUP.md explains it; test.js tests it offline
 404.html              not-found page (needs the site at a domain root, see "Hosting")
 assets/data/works.js  the archive: titles, years, media, sizes, image names
 assets/data/shop.json the ONLY file the admin changes: statuses, prices, shop + seller settings, feature switches
-assets/js/            app.js (site), carousel.js (3D gallery view), shop.js (checkout), i18n.js (all UI text), legal-*.js
+assets/js/            app.js (site), carousel.js (3D gallery view), shop.js (checkout of originals), prints.js (prints & merch), i18n.js (all UI text), legal-*.js
 assets/img/works/     thumb/ (900 px) and large/ (2000 px) webp, one pair per work
 assets/AndresFelipeMarin-CV.pdf   the downloadable CV
 tools/cv-source.html  editable CV; print it to PDF to regenerate the file above
+tools/make-print-files.py  prepares the full-resolution images for printing (see "Prints, merchandise")
 ```
 
 ## Hosting (GitHub Pages)
@@ -84,6 +88,27 @@ right of withdrawal with the model withdrawal form, and a GDPR privacy policy. R
 the VAT/customs treatment for the place he ships from (a seller shipping from outside the EU, for example from Bogotá, cannot use the EU small-business exemption, charges no EU VAT but leaves import VAT and duties to the buyer, and may need an EU representative under GDPR Art. 27), the choice of governing law (the templates deliberately leave it open), the withdrawal exclusion for commissioned/personalised works, and
 the German text against the official model forms. They are not legal advice.
 
+## Prints, merchandise and digital editions (print on demand)
+
+Visitors can order a **fine art print (A5–A0)**, **postcard**, **T-shirt**, **hoodie** or a **numbered digital edition** of any work
+Andrés switches on (admin → Works → *Prints* column). The order is paid with PayPal and sent automatically to a
+print-on-demand partner (Prodigi for paper, Gelato for garments), which makes and ships it. No stock, no monthly fee:
+the customer pays first, then Andrés pays the partner for that one order.
+
+**It needs the free backend** (`backend/Code.gs`, a Google Apps Script web app) because prices and payments must be checked on a server
+that visitors cannot tamper with. Step-by-step instructions for a non-technical person: **`backend/SETUP.md`**.
+Until the admin's *Prints & merch* checks are all green (backend address, PayPal Client ID, delivery time, seller address,
+VAT, return cost, at least one sellable product) the buttons are simply not shown.
+
+- **Admin → Prints & merch**: backend address (+ "Test backend" button), products (price, EU shipping, partner product codes, sizes, colours), numbered-edition size, and the image file for each work.
+- **Digital edition** (an "NFT-style" alternative without any blockchain): a numbered high-resolution file plus a PDF certificate, e-mailed at once; the certificate code is checked at `verify.html`. The terms state that it is *not* an NFT, share or investment.
+- **Print files**: put the full-resolution images in a folder and run `python3 tools/make-print-files.py <folder> --enable`. It saves sharp JPEGs under hard-to-guess names in `assets/img/works/print/`, tells you the biggest print size each image supports and fills `shop.json`. (The printer needs a public web address, so anybody who knows a file's address can download it. An A0 print needs ≈ 5000 × 7000 px.)
+- **Safety**: the server re-prices every order from the published `shop.json`, creates the PayPal order itself and re-checks the amount before capturing it; test mode (`POD_LIVE` empty) accepts orders but does not send anything to the printers; if a printer refuses an order after payment the sale is kept and Andrés gets an "ACTION NEEDED" e-mail with the full order; a retried payment is never sent twice; physical items ship inside the EU only.
+- **Tests**: `node backend/test.js` runs the whole backend flow offline with faked Google/PayPal/Prodigi/Gelato services.
+- **Not yet verified against the real services**: the print-partner order messages were written from the partners' public API descriptions without being able to reach them from the build environment. Run them in each partner's sandbox first (`SETUP.md`, step 3 and 4).
+
+Legal: when prints are enabled the legal pages gain an annex (made-to-order terms, withdrawal rules including the waiver for digital downloads, data passed to PayPal / Google / the print partner). VAT/OSS for prints, merchandise and digital goods is its own topic: see the reminders at the end of `SETUP.md` and ask a tax adviser.
+
 ## Gallery views
 
 *Carousel* (default, a 3D curved gallery you walk round by dragging, ← →, the slider or sideways scroll), *Grid* and *List*.
@@ -99,16 +124,19 @@ Colombia), so it is deliberately not part of this site. If Andrés wants to expl
 
 ## Contact form
 
-By default the form opens the visitor's e-mail app with the message pre-filled (and has copy buttons as a fallback).
-For a real "Send" button, create a free form at formspree.io, put its URL into `CONFIG.formEndpoint` in `app.js`, and
-enter the provider name in the admin (Shop settings → contact-form provider) so the privacy policy mentions it.
+Three ways, from best to simplest (the form uses the first one that is set up):
+
+1. **Own backend (recommended, free, with attachments):** set up `backend/Code.gs` (see `backend/SETUP.md`, step 1: only `OWNER_EMAIL` is needed for this), paste its address in the admin (Prints & merch → Backend address) and publish. The form then has a real "Send" button; the message and the visitor's reference files arrive in Andrés's inbox as one e-mail, with the visitor as *reply-to*. Rate-limited and spam-protected. The privacy policy names Google Apps Script automatically when the backend is on.
+2. A form service such as formspree.io: put its URL into `CONFIG.formEndpoint` in `app.js` and enter the provider name in the admin (Shop settings → contact-form provider) so the privacy policy mentions it.
+3. Nothing set up: the form opens the visitor's e-mail app with the message pre-filled (and has copy buttons as a fallback).
 
 **Reference files (commission form).** Visitors can add up to 5 images/PDFs (10 MB each) and a reference link.
-A web page *cannot* attach files to a `mailto:` e-mail, so there are two behaviours:
-with `CONFIG.formEndpoint` set, the files are sent together with the message (multipart upload; check that your form
-provider accepts file uploads, some only on paid plans, and add its limits to the 10 MB / 5 file caps in `REF` in `app.js` if lower);
-without it, the visitor sees a list of the files to attach to the e-mail that opens. Reference files go to the form
-provider, so mention that in the privacy policy (the admin's provider field already does).
+A web page *cannot* attach files to a `mailto:` e-mail, so the files need a backend:
+with the **own backend**, images are shrunk in the browser (max 1800 px) and sent with the message (max 6 files, 12 MB in total) and arrive as real attachments;
+with `CONFIG.formEndpoint` set, the files are sent as a multipart upload (check that your form
+provider accepts file uploads, some only on paid plans, and add its limits to the caps in `REF` in `app.js` if lower);
+with neither, the visitor sees a list of the files to attach to the e-mail that opens. Reference files go to the mail/form
+provider, so the privacy policy names it (automatically for the backend, via the admin's provider field for a form service).
 
 ## Please confirm with Andrés
 
@@ -121,4 +149,4 @@ provider, so mention that in the privacy policy (the admin's provider field alre
 ## Credits
 
 Fonts: Fraunces, Inter, IBM Plex Mono (SIL Open Font License), self-hosted. No trackers, no cookies, no external requests
-until a visitor starts a PayPal checkout.
+until a visitor sends a message through the backend form, starts a PayPal checkout or checks a certificate.

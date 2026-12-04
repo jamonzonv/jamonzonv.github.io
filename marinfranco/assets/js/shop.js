@@ -42,17 +42,26 @@ async function openCheckout(id) {
   co.last = document.activeElement;
   await A.loadShop();                       // re-check availability and price right before checkout
   const w = byId.get(id);
-  co.id = id; co.el.hidden = false; setInert(true);
+  co.id = id; co.el.hidden = false; setInert(true); co.el.firstElementChild.classList.remove('wide'); $('#co-title').textContent = t('checkout.title');
   document.documentElement.classList.add('viewing');
   requestAnimationFrame(() => co.el.classList.add('open'));
   if (!w || !A.isForSale(w) || !SHOP.ready) { renderMessage(t('checkout.unavailable'), true); return; }
   renderForm(w);
   setTimeout(() => $('#co-close').focus({ preventScroll: true }), 60);
 }
+/* a bare shell other modules (prints.js) can fill: same overlay, focus handling and PayPal loader */
+function openShell(render, { wide = false } = {}) {
+  co.last = document.activeElement; co.id = null;
+  co.el.hidden = false; setInert(true); co.el.firstElementChild.classList.toggle('wide', wide);
+  document.documentElement.classList.add('viewing');
+  requestAnimationFrame(() => co.el.classList.add('open'));
+  render(co.body);
+  setTimeout(() => $('#co-close').focus({ preventScroll: true }), 60);
+}
 function closeCheckout() {
   if (co.el.hidden) return;
   co.el.classList.remove('open');
-  setTimeout(() => { co.el.hidden = true; co.body.innerHTML = ''; }, 250);
+  setTimeout(() => { co.el.hidden = true; co.body.innerHTML = ''; co.el.firstElementChild.classList.remove('wide'); }, 250);
   const viewerOpen = !$('#viewer').hidden;
   $('#viewer').removeAttribute('inert');
   if (!viewerOpen) { setInert(false); document.documentElement.classList.remove('viewing'); }
@@ -198,5 +207,6 @@ function showSuccess(w, ref) {
 }
 
 A.checkout = openCheckout;
+A.coShell = { open: openShell, close: closeCheckout, loadSdk, EU, regionName, LEGAL, el };
 A.onLang(() => { if (!co.el.hidden && co.id && !$('#co-pp .paypal-buttons') && $('#co-country')) { const w = byId.get(co.id); if (w) renderForm(w); } });
 })();

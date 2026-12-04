@@ -2,16 +2,18 @@
 (() => {
 'use strict';
 const DOCS = ['impressum', 'terms', 'withdrawal', 'privacy'];
-const UPDATED = '2026-12-03';
+const UPDATED = '2026-12-04';
 const $ = s => document.querySelector(s);
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 let lang = store.get('afm-lang'); if (!LEGAL[lang]) { const n = (navigator.language || 'en').slice(0, 2).toLowerCase(); lang = LEGAL[n] ? n : 'en'; }
-let seller = {}, settings = {};
+let seller = {}, settings = {}, pod = {};
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const L = () => LEGAL[lang];
 const missing = () => `<span class="missing">${esc(L()['ui.missing'])}</span>`;
 const val = v => (v && String(v).trim() ? esc(String(v).trim()) : missing());
 
+const PARTNER = { prodigi: 'Prodigi', gelato: 'Gelato' };
+const partnerNames = () => [...new Set((pod.products || []).filter(p => p.enabled && PARTNER[p.provider]).map(p => PARTNER[p.provider]))].join(', ');
 function vars() {
   const addr = [seller.street, [seller.postcode, seller.city].filter(Boolean).join(' '), seller.country].map(x => (x || '').trim());
   const address = addr.some(Boolean) ? addr.filter(Boolean).map(esc).join('\n') + (addr.every(Boolean) ? '' : '\n' + missing()) : missing();
@@ -27,7 +29,8 @@ function vars() {
       : `${esc(ui['ui.returncost.buyer'])} ${missing()}`,
     customsline: seller.vat === 'outside' ? esc(ui['ui.customs']) : '',
     controllernote: seller.vat === 'outside' ? `${esc(ui['ui.controller.outside'])} ${missing()}` : '',
-    formsentence: settings.formProvider ? esc(ui['ui.forms']).replace('{provider}', esc(settings.formProvider)) : '',
+    formsentence: settings.backendUrl && pod.enabled ? esc(ui['ui.forms.backend']) : settings.formProvider ? esc(ui['ui.forms']).replace('{provider}', esc(settings.formProvider)) : '',
+    partners: partnerNames() || missing(), poddelivery: val(settings.podDelivery || settings.delivery),
     provider: esc(settings.formProvider || ''), date: ''
   };
 }
@@ -45,7 +48,9 @@ function render() {
   });
   const d = ui[doc]; let h = `<h1>${esc(d.title)}</h1>`;
   if (d.intro) h += `<p class="intro">${esc(d.intro)}</p>`;
-  d.sections.forEach(sec => {
+  const sections = d.sections.slice(), extra = pod.enabled && ui.addendum && ui.addendum[doc] ? ui.addendum[doc] : [];
+  if (doc === 'withdrawal') sections.splice(sections.length - 1, 0, ...extra); else sections.push(...extra);   // the model withdrawal form stays last
+  sections.forEach(sec => {
     h += `<h2>${esc(sec.h)}</h2>`;
     const inForm = doc === 'withdrawal' && sec.h === ui.withdrawal.sections[ui.withdrawal.sections.length - 1].h;
     const paras = sec.p.map(p => fill(p, v)).filter(p => p.trim());
@@ -60,6 +65,6 @@ document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click'
 $('#theme').addEventListener('click', () => { const th = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = th; store.set('afm-theme', th); });
 $('#print').addEventListener('click', () => print());
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
-fetch('assets/data/shop.json?v=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => { seller = d.seller || {}; settings = d.settings || {}; render(); });
+fetch('assets/data/shop.json?v=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => { seller = d.seller || {}; settings = d.settings || {}; pod = d.pod || {}; render(); });
 render();
 })();
