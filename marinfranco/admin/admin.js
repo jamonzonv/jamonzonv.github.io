@@ -1,0 +1,477 @@
+/* Shop admin — static page. Edits assets/data/shop.json and publishes it by committing to GitHub with a personal access token.
+   Nothing is sent anywhere except api.github.com, and only when you press Publish / Test connection. */
+(() => {
+'use strict';
+const WORKS = window.WORKS || [];
+const $ = (s, r = document) => r.querySelector(s);
+const store = (area) => ({ get(k) { try { return window[area].getItem(k); } catch (e) { return null; } }, set(k, v) { try { window[area].setItem(k, v); } catch (e) {} }, del(k) { try { window[area].removeItem(k); } catch (e) {} } });
+const ls = store('localStorage'), ss = store('sessionStorage');
+const el = (tag, attrs = {}, kids = []) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else if (k === 'html') n.innerHTML = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? '' : v); }
+  (Array.isArray(kids) ? kids : [kids]).forEach(c => c != null && n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c));
+  return n;
+};
+
+/* ───────────── UI strings (EN / ES) ───────────── */
+const ADM = {
+  en: {
+    'view': 'View site', 'publish': 'Publish', 'tab.works': 'Works', 'tab.shop': 'Shop settings', 'tab.seller': 'Seller & legal', 'tab.features': 'Features', 'tab.publish': 'Publish',
+    'st.title': 'Shop status', 'st.ready': 'Checkout is LIVE: visitors can pay with PayPal.', 'st.notready': 'Checkout is OFF until every item below is green. Meanwhile “Buy” opens the enquiry form, so nothing breaks.',
+    'st.paypal': 'PayPal Client ID', 'st.ship': 'EU shipping price', 'st.delivery': 'Delivery time', 'st.address': 'Seller address', 'st.vat': 'VAT statement', 'st.forsale': '{n} works for sale', 'st.unsaved': 'Unpublished changes',
+    'w.search': 'Search by title', 'w.status': 'Status', 'w.all': 'All', 'w.cat': 'Type', 'w.paint': 'Paintings', 'w.draw': 'Drawings & prints', 'w.count': '{n} shown',
+    'w.th.work': 'Work', 'w.th.status': 'Status', 'w.th.price': 'Price (EUR)', 'w.th.ship': 'Shipping (EUR)', 'w.th.note': 'Internal note',
+    's.inquire': 'On request (default)', 's.available': 'Available — for sale', 's.reserved': 'Reserved', 's.sold': 'Sold', 's.collection': 'Private collection', 's.nfs': 'Not for sale',
+    'w.price.req': 'Set a price to list this work in the shop.', 'w.ship.ph': 'default', 'w.bulk': 'Bulk edit selected', 'w.bulk.apply': 'Apply to selected', 'w.sel': 'Select all shown', 'w.sel1': '{n} selected', 'w.bulk.price': 'Price (optional)',
+    'sh.title': 'PayPal & shipping', 'sh.client': 'PayPal Client ID', 'sh.client.help': 'Public ID from developer.paypal.com → Apps & Credentials → your app. Use the Sandbox ID to test, the Live ID to sell. It is safe to publish (it is not a password). You need the artist’s PayPal Business account for this.',
+    'sh.ship': 'Shipping inside the EU (EUR, flat per order)', 'sh.ship.help': '0 = free shipping. Can be overridden per work in the Works tab. Shipping outside the EU is handled by enquiry.',
+    'sh.delivery': 'Delivery time statement', 'sh.delivery.ph': 'e.g. within 10 working days after payment', 'sh.delivery.help': 'Required by EU law before an order. It appears in checkout and in the terms.',
+    'sh.return': 'Who pays return shipping after a withdrawal?', 'sh.return.buyer': 'The buyer', 'sh.return.seller': 'The seller', 'sh.form': 'Contact-form provider (optional)', 'sh.form.help': 'Only if you enable a form service such as Formspree in app.js; it is then named in the privacy policy.',
+    'se.title': 'Seller & legal details', 'se.help': 'These details feed the legal notice (Impressum), terms, withdrawal information and privacy policy. They must be accurate. Have a lawyer or tax adviser review the texts before the shop goes live.',
+    'se.name': 'Full legal name', 'se.street': 'Street and number', 'se.postcode': 'Postcode', 'se.city': 'City', 'se.country': 'Country', 'se.email': 'Email', 'se.phone': 'Phone (optional)', 'se.vat': 'VAT treatment', 'se.vat.unset': '— not set —', 'se.vat.included': 'Prices include statutory VAT', 'se.vat.exempt': 'No VAT charged (small business exemption)', 'se.vat.outside': 'Shipped from outside the EU (import VAT and duties paid by the buyer)', 'se.vat.help': 'The small-business exemption is only open to businesses established in the EU. If the work ships from outside the EU (for example from Colombia), choose “Shipped from outside the EU”. Ask a tax adviser which option applies to you.',
+    'sh.estimate': 'Estimated maximum cost of returning a work', 'sh.estimate.help': 'e.g. €150. Required by EU law when the buyer pays return shipping and the work cannot go by ordinary post (framed or large works). Ask your carrier for a quote.', 'st.return': 'Return-cost estimate',
+    'sh.verify': 'Before you ship any order: open the payment in your PayPal account and check that the amount equals price + shipping, the work name/ID is right, the delivery address is in the EU and the work was not already sold. Refund any mismatch. Then email the buyer the order confirmation with the terms and withdrawal information, and set the work to “Sold” here.',
+    'pu.conflict': 'shop.json on the server has changed since you opened this page (another device or a manual edit). Publishing now will overwrite those changes. Publish anyway?', 'pu.cancelled': 'Cancelled. Nothing was published.',
+    'se.vatid': 'VAT ID (if any)',
+    'ft.title': 'Features', 'ft.shop': 'Shop', 'ft.shop.d': 'Shows the Shop section as soon as at least one work is “Available” with a price.', 'ft.circle': 'Collector’s Circle', 'ft.circle.d': 'Shows a supporters list section (first look at new work, studio news). No payments and no returns.',
+    'ft.invest': 'About “shares” in artworks: selling fractions of artworks that pay out when the work is sold is generally a regulated investment product in the EU and Colombia (prospectus / licence / AML rules). It is deliberately NOT built into this site. Talk to a securities lawyer first.',
+    'pu.title': 'Publish to the website', 'pu.help': 'Publishing commits assets/data/shop.json to your GitHub repository. GitHub Pages then updates the live site in about a minute. Only someone with a token that can write to the repository can publish.',
+    'pu.repo': 'Repository (owner/name)', 'pu.branch': 'Branch', 'pu.path': 'File path in the repository', 'pu.token': 'GitHub token', 'pu.remember': 'Remember the token on this device (only on your own, private computer)', 'pu.test': 'Test connection', 'pu.go': 'Publish now', 'pu.download': 'Download shop.json', 'pu.import': 'Import shop.json',
+    'pu.how': 'How to create the token: GitHub → Settings → Developer settings → Fine-grained tokens → Generate. Select ONLY this repository, permission “Contents: Read and write”, short expiry. Paste it above.',
+    'pu.ok': 'Published. Live in about a minute.', 'pu.fail': 'Failed', 'pu.norepo': 'Enter the repository, branch, path and token first.', 'pu.testok': 'Connected to {repo}.', 'pu.draft': 'Unpublished changes were found on this device.', 'pu.restore': 'Restore', 'pu.discard': 'Discard',
+    'pu.local': 'Could not load shop.json from the server (are you on a file:// address?). Using defaults. You can still import a file.', 'pu.imported': 'Imported.', 'pu.nochange': 'Nothing changed since the last publish.',
+    'tab.pod': 'Prints & merch', 'w.th.prints': 'Prints', 'w.bulk.prints': 'Prints & merch', 'w.bulk.nochange': '— no change —', 'w.bulk.pon': 'Offer prints & merch', 'w.bulk.poff': 'Stop offering',
+    'st.pod': 'Prints & merch', 'st.pod.ready': 'Prints & merch are LIVE on the site.', 'st.pod.notready': 'Prints & merch stay hidden until every item is green.', 'st.pod.off': 'Prints & merch are switched off (see the Prints & merch tab).',
+    'pc.backend': 'Backend address', 'pc.delivery': 'Prints delivery time', 'pc.products': 'A sellable product', 'pc.works': '{n} works offered',
+    'pd.title': 'Prints, merchandise & digital editions', 'pd.help': 'Visitors can order a print, postcard, T-shirt, hoodie or numbered digital edition of every work you switch on in the Works tab. The server re-prices every order from the numbers below, takes the payment with PayPal and sends the order to the print partner. Until the backend is set up nothing is shown on the website.',
+    'pd.enabled': 'Offer prints & merchandise on the website', 'pd.enabled.d': 'Needs the backend (backend/SETUP.md), the PayPal Client ID (Shop settings), the seller details and at least one product that is ready.',
+    'pd.backend': 'Backend address (Google Apps Script web app URL)', 'pd.backend.help': 'Starts with https://script.google.com/macros/s/ and ends with /exec. Safe to publish.', 'pd.test': 'Test backend', 'pd.delivery': 'Delivery time statement for prints & merch', 'pd.delivery.ph': 'e.g. made to order, 5–10 working days after payment', 'pd.delivery.help': 'Shown in the checkout and the terms. Made-to-order items usually take longer than originals.',
+    'pd.t.url': 'The address does not look like a Google Apps Script web app URL.', 'pd.t.fail': 'Could not reach the backend: {e}', 'pd.t.ok': 'The backend answers (version {v}).', 'pd.t.paypal': 'PayPal: {mode} mode, secret {sec}', 'pd.t.mismatch': 'The PayPal Client ID here starts “{a}” but the backend has “{b}”. Both must come from the same PayPal app and the same mode (sandbox or live).', 'pd.t.match': 'PayPal Client ID matches the backend.', 'pd.t.printers': 'Prodigi key: {p} · Gelato key: {g}', 'pd.t.live': 'LIVE: real orders go to the printer.', 'pd.t.dry': 'TEST MODE: nothing is sent to the printer yet (set POD_LIVE to “yes” when you are ready).', 'pd.t.mail': 'E-mails left today: {n}', 'pd.t.cfg': 'OWNER_EMAIL set: {o} · SITE_URL set: {s}', 'yes': 'yes', 'no': 'NO',
+    'pd.prod.title': 'Products', 'pd.prod.none': 'No products yet.', 'pd.prod.starter': 'Add the starter products', 'pd.prod.enabled': 'Sell this product', 'pd.prod.label': 'Name ({lang})', 'pd.prod.provider': 'Print partner', 'pd.prod.none.p': 'None (digital)', 'pd.prod.sku': 'Product code (SKU) template', 'pd.prod.sku.help': 'The print partner’s own code for this product. Write {size} and {color} where they belong, e.g. GLOBAL-FAP-{size}. Take exact codes from the partner’s catalogue (Prodigi: SKU, Gelato: product UID). Test in the partner’s sandbox.',
+    'pd.prod.ship': 'Shipping inside the EU (EUR, per order)', 'pd.prod.shipx': 'Extra shipping per additional item (EUR)', 'pd.prod.price': 'Price (EUR)', 'pd.prod.price.help': 'Used for every size that has no price of its own. Include VAT as chosen in Seller & legal.', 'pd.prod.edition': 'Edition size (0 = open edition)', 'pd.prod.edition.help': 'The certificate says “No. 7 of 50”. A work can override this in the file list below.',
+    'pd.prod.sizes': 'Sizes', 'pd.prod.sizes.help': 'One per line: key | label | price | width cm | height cm | optional SKU. Leave a part empty to skip it.', 'pd.prod.colors': 'Colours', 'pd.prod.colors.help': 'One per line: key | label | #hex colour | optional SKU.',
+    'pd.prod.ok': 'Ready to sell', 'pd.prod.miss': 'Missing: {x}', 'pd.m.price': 'price', 'pd.m.sku': 'product code (SKU)', 'pd.m.ship': 'EU shipping', 'pd.m.sizepl': '{size} in the code', 'pd.m.colorpl': '{color} in the code',
+    'pd.files.title': 'Image files for printing', 'pd.files.help': 'The printer needs a large, sharp file (an A0 print needs roughly 5000 × 7000 px). Leave a field empty to use the default path assets/img/works/print/<id>.jpg (apparel: the same file). Or paste any public https:// address. The printer downloads the file from that address, so anyone who knows it can download it too: use hard-to-guess file names. The script tools/make-print-files.py prepares the files and fills this list for you. Many large files do not belong in the website repository: see backend/SETUP.md.', 'pd.files.none': 'Switch “Prints” on for some works in the Works tab first.',
+    'pd.files.print': 'Print file (URL or path)', 'pd.files.apparel': 'Apparel file (optional)', 'pd.files.edition': 'Edition size'
+  },
+  es: {
+    'view': 'Ver sitio', 'publish': 'Publicar', 'tab.works': 'Obras', 'tab.shop': 'Tienda', 'tab.seller': 'Vendedor y legal', 'tab.features': 'Funciones', 'tab.publish': 'Publicar',
+    'st.title': 'Estado de la tienda', 'st.ready': 'El pago está ACTIVO: los visitantes pueden pagar con PayPal.', 'st.notready': 'El pago está DESACTIVADO hasta que todo lo de abajo esté en verde. Mientras tanto «Comprar» abre el formulario de consulta.',
+    'st.paypal': 'ID de cliente de PayPal', 'st.ship': 'Precio de envío en la UE', 'st.delivery': 'Plazo de entrega', 'st.address': 'Dirección del vendedor', 'st.vat': 'Declaración de IVA', 'st.forsale': '{n} obras a la venta', 'st.unsaved': 'Cambios sin publicar',
+    'w.search': 'Buscar por título', 'w.status': 'Estado', 'w.all': 'Todas', 'w.cat': 'Tipo', 'w.paint': 'Pinturas', 'w.draw': 'Dibujos y grabados', 'w.count': '{n} mostradas',
+    'w.th.work': 'Obra', 'w.th.status': 'Estado', 'w.th.price': 'Precio (EUR)', 'w.th.ship': 'Envío (EUR)', 'w.th.note': 'Nota interna',
+    's.inquire': 'Bajo consulta (por defecto)', 's.available': 'Disponible — a la venta', 's.reserved': 'Reservada', 's.sold': 'Vendida', 's.collection': 'Colección privada', 's.nfs': 'No está a la venta',
+    'w.price.req': 'Pon un precio para listar esta obra en la tienda.', 'w.ship.ph': 'por defecto', 'w.bulk': 'Edición en lote', 'w.bulk.apply': 'Aplicar a las seleccionadas', 'w.sel': 'Seleccionar todas las mostradas', 'w.sel1': '{n} seleccionadas', 'w.bulk.price': 'Precio (opcional)',
+    'sh.title': 'PayPal y envío', 'sh.client': 'ID de cliente de PayPal', 'sh.client.help': 'ID público de developer.paypal.com → Apps & Credentials → tu app. Usa el ID Sandbox para probar y el Live para vender. Es seguro publicarlo (no es una contraseña). Hace falta la cuenta PayPal Business del artista.',
+    'sh.ship': 'Envío dentro de la UE (EUR, tarifa fija por pedido)', 'sh.ship.help': '0 = envío gratis. Se puede cambiar por obra en la pestaña Obras. Los envíos fuera de la UE se gestionan por consulta.',
+    'sh.delivery': 'Plazo de entrega', 'sh.delivery.ph': 'p. ej. en un plazo de 10 días laborables tras el pago', 'sh.delivery.help': 'Obligatorio por ley en la UE antes de un pedido. Aparece en el pago y en las condiciones.',
+    'sh.return': '¿Quién paga la devolución tras un desistimiento?', 'sh.return.buyer': 'El comprador', 'sh.return.seller': 'El vendedor', 'sh.form': 'Proveedor del formulario (opcional)', 'sh.form.help': 'Solo si activas un servicio como Formspree en app.js; se nombra en la política de privacidad.',
+    'se.title': 'Datos del vendedor y legales', 'se.help': 'Estos datos alimentan el aviso legal (Impressum), las condiciones, la información de desistimiento y la política de privacidad. Deben ser exactos. Que un abogado o asesor fiscal revise los textos antes de abrir la tienda.',
+    'se.name': 'Nombre legal completo', 'se.street': 'Calle y número', 'se.postcode': 'Código postal', 'se.city': 'Ciudad', 'se.country': 'País', 'se.email': 'Correo electrónico', 'se.phone': 'Teléfono (opcional)', 'se.vat': 'Tratamiento del IVA', 'se.vat.unset': '— sin definir —', 'se.vat.included': 'Los precios incluyen el IVA legal', 'se.vat.exempt': 'Sin IVA (exención para pequeñas empresas)', 'se.vat.outside': 'Envío desde fuera de la UE (IVA de importación y aranceles a cargo del comprador)', 'se.vat.help': 'La exención para pequeños negocios solo existe para empresas establecidas en la UE. Si la obra se envía desde fuera de la UE (por ejemplo desde Colombia), elige «Envío desde fuera de la UE». Consulta con un asesor fiscal cuál te corresponde.',
+    'sh.estimate': 'Coste máximo estimado de devolver una obra', 'sh.estimate.help': 'p. ej. 150 €. Exigido por la ley de la UE cuando el comprador paga la devolución y la obra no puede ir por correo ordinario (obras enmarcadas o grandes). Pide un presupuesto a tu transportista.', 'st.return': 'Estimación del coste de devolución',
+    'sh.verify': 'Antes de enviar cualquier pedido: abre el pago en tu cuenta de PayPal y comprueba que el importe es precio + envío, que el nombre/ID de la obra es correcto, que la dirección de entrega está en la UE y que la obra no se había vendido ya. Reembolsa cualquier diferencia. Luego envía al comprador por correo la confirmación del pedido con las condiciones y la información de desistimiento, y marca aquí la obra como «Vendida».',
+    'pu.conflict': 'shop.json en el servidor ha cambiado desde que abriste esta página (otro dispositivo o una edición manual). Si publicas ahora se sobrescribirán esos cambios. ¿Publicar de todos modos?', 'pu.cancelled': 'Cancelado. No se publicó nada.',
+    'se.vatid': 'NIF-IVA (si lo hay)',
+    'ft.title': 'Funciones', 'ft.shop': 'Tienda', 'ft.shop.d': 'Muestra la sección Tienda en cuanto haya al menos una obra «Disponible» con precio.', 'ft.circle': 'Círculo de coleccionistas', 'ft.circle.d': 'Muestra una sección de lista de seguidores (primera mirada a obra nueva, noticias del taller). Sin pagos ni rendimientos.',
+    'ft.invest': 'Sobre «participaciones» en obras: vender fracciones de obras que pagan cuando la obra se vende suele ser un producto de inversión regulado en la UE y Colombia (folleto / licencia / prevención de blanqueo). Está deliberadamente SIN incluir en este sitio. Consulta antes a un abogado de mercado de valores.',
+    'pu.title': 'Publicar en el sitio web', 'pu.help': 'Publicar sube assets/data/shop.json a tu repositorio de GitHub. GitHub Pages actualiza el sitio en cerca de un minuto. Solo puede publicar quien tenga un token con permiso de escritura.',
+    'pu.repo': 'Repositorio (propietario/nombre)', 'pu.branch': 'Rama', 'pu.path': 'Ruta del archivo en el repositorio', 'pu.token': 'Token de GitHub', 'pu.remember': 'Recordar el token en este dispositivo (solo en tu ordenador personal)', 'pu.test': 'Probar conexión', 'pu.go': 'Publicar ahora', 'pu.download': 'Descargar shop.json', 'pu.import': 'Importar shop.json',
+    'pu.how': 'Cómo crear el token: GitHub → Settings → Developer settings → Fine-grained tokens → Generate. Elige SOLO este repositorio, permiso «Contents: Read and write», caducidad corta. Pégalo arriba.',
+    'pu.ok': 'Publicado. Visible en cerca de un minuto.', 'pu.fail': 'Error', 'pu.norepo': 'Primero indica repositorio, rama, ruta y token.', 'pu.testok': 'Conectado a {repo}.', 'pu.draft': 'Se encontraron cambios sin publicar en este dispositivo.', 'pu.restore': 'Restaurar', 'pu.discard': 'Descartar',
+    'pu.local': 'No se pudo cargar shop.json del servidor (¿estás en una dirección file://?). Se usan valores por defecto. Aún puedes importar un archivo.', 'pu.imported': 'Importado.', 'pu.nochange': 'Sin cambios desde la última publicación.',
+    'tab.pod': 'Impresiones y merch', 'w.th.prints': 'Impresiones', 'w.bulk.prints': 'Impresiones y merch', 'w.bulk.nochange': '— sin cambios —', 'w.bulk.pon': 'Ofrecer impresiones y merch', 'w.bulk.poff': 'Dejar de ofrecer',
+    'st.pod': 'Impresiones y merch', 'st.pod.ready': 'Impresiones y merch están ACTIVAS en el sitio.', 'st.pod.notready': 'Impresiones y merch siguen ocultas hasta que todo esté en verde.', 'st.pod.off': 'Impresiones y merch están desactivadas (pestaña Impresiones y merch).',
+    'pc.backend': 'Dirección del backend', 'pc.delivery': 'Plazo de entrega de impresiones', 'pc.products': 'Un producto listo para vender', 'pc.works': '{n} obras ofrecidas',
+    'pd.title': 'Impresiones, merchandising y ediciones digitales', 'pd.help': 'Los visitantes pueden pedir una impresión, postal, camiseta, sudadera o edición digital numerada de cada obra que actives en la pestaña Obras. El servidor vuelve a calcular el precio de cada pedido con los números de abajo, cobra con PayPal y envía el pedido al socio de impresión. Hasta que el backend esté configurado no se muestra nada en el sitio.',
+    'pd.enabled': 'Ofrecer impresiones y merchandising en el sitio', 'pd.enabled.d': 'Necesita el backend (backend/SETUP.md), el ID de cliente de PayPal (Tienda), los datos del vendedor y al menos un producto listo.',
+    'pd.backend': 'Dirección del backend (URL de la aplicación web de Google Apps Script)', 'pd.backend.help': 'Empieza con https://script.google.com/macros/s/ y termina en /exec. Es seguro publicarla.', 'pd.test': 'Probar backend', 'pd.delivery': 'Plazo de entrega de impresiones y merch', 'pd.delivery.ph': 'p. ej. bajo pedido, 5–10 días laborables tras el pago', 'pd.delivery.help': 'Aparece en el pago y en las condiciones. Los productos bajo pedido suelen tardar más que los originales.',
+    'pd.t.url': 'La dirección no parece una URL de aplicación web de Google Apps Script.', 'pd.t.fail': 'No se pudo conectar con el backend: {e}', 'pd.t.ok': 'El backend responde (versión {v}).', 'pd.t.paypal': 'PayPal: modo {mode}, clave secreta {sec}', 'pd.t.mismatch': 'El ID de cliente de PayPal de aquí empieza por «{a}» pero el del backend por «{b}». Ambos deben ser de la misma app de PayPal y del mismo modo (sandbox o live).', 'pd.t.match': 'El ID de cliente de PayPal coincide con el del backend.', 'pd.t.printers': 'Clave de Prodigi: {p} · clave de Gelato: {g}', 'pd.t.live': 'ACTIVO: los pedidos reales van a la imprenta.', 'pd.t.dry': 'MODO DE PRUEBA: todavía no se envía nada a la imprenta (pon POD_LIVE en «yes» cuando estés listo).', 'pd.t.mail': 'Correos disponibles hoy: {n}', 'pd.t.cfg': 'OWNER_EMAIL definido: {o} · SITE_URL definido: {s}', 'yes': 'sí', 'no': 'NO',
+    'pd.prod.title': 'Productos', 'pd.prod.none': 'Todavía no hay productos.', 'pd.prod.starter': 'Añadir los productos iniciales', 'pd.prod.enabled': 'Vender este producto', 'pd.prod.label': 'Nombre ({lang})', 'pd.prod.provider': 'Socio de impresión', 'pd.prod.none.p': 'Ninguno (digital)', 'pd.prod.sku': 'Plantilla del código de producto (SKU)', 'pd.prod.sku.help': 'El código propio del socio de impresión para este producto. Escribe {size} y {color} donde corresponda, p. ej. GLOBAL-FAP-{size}. Toma los códigos exactos del catálogo del socio (Prodigi: SKU, Gelato: product UID). Pruébalo en el sandbox del socio.',
+    'pd.prod.ship': 'Envío dentro de la UE (EUR, por pedido)', 'pd.prod.shipx': 'Envío extra por cada artículo adicional (EUR)', 'pd.prod.price': 'Precio (EUR)', 'pd.prod.price.help': 'Se usa para cada talla o tamaño sin precio propio. Incluye el IVA según lo elegido en Vendedor y legal.', 'pd.prod.edition': 'Tirada de la edición (0 = abierta)', 'pd.prod.edition.help': 'El certificado dice «N.º 7 de 50». Una obra puede cambiarlo en la lista de archivos de abajo.',
+    'pd.prod.sizes': 'Tamaños / tallas', 'pd.prod.sizes.help': 'Una por línea: clave | nombre | precio | ancho cm | alto cm | SKU opcional. Deja vacía una parte para omitirla.', 'pd.prod.colors': 'Colores', 'pd.prod.colors.help': 'Uno por línea: clave | nombre | color #hex | SKU opcional.',
+    'pd.prod.ok': 'Listo para vender', 'pd.prod.miss': 'Falta: {x}', 'pd.m.price': 'precio', 'pd.m.sku': 'código de producto (SKU)', 'pd.m.ship': 'envío UE', 'pd.m.sizepl': '{size} en el código', 'pd.m.colorpl': '{color} en el código',
+    'pd.files.title': 'Archivos de imagen para imprimir', 'pd.files.help': 'La imprenta necesita un archivo grande y nítido (una impresión A0 necesita unos 5000 × 7000 px). Deja un campo vacío para usar la ruta por defecto assets/img/works/print/<id>.jpg (ropa: el mismo archivo). O pega cualquier dirección pública https://. La imprenta descarga el archivo de esa dirección, así que cualquiera que la conozca también puede descargarlo: usa nombres de archivo difíciles de adivinar. El script tools/make-print-files.py prepara los archivos y rellena esta lista por ti. Muchos archivos grandes no deben ir en el repositorio del sitio: ver backend/SETUP.md.', 'pd.files.none': 'Activa «Impresiones» en algunas obras en la pestaña Obras primero.',
+    'pd.files.print': 'Archivo de impresión (URL o ruta)', 'pd.files.apparel': 'Archivo para ropa (opcional)', 'pd.files.edition': 'Tirada'
+  }
+};
+let L = ls.get('afm-admin-lang') || ((navigator.language || 'en').startsWith('es') ? 'es' : 'en');
+const tx = (k, v) => (ADM[L][k] ?? ADM.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v?.[x] ?? '');
+
+/* ───────────── state ───────────── */
+const A_SIZES = [['A6', 10.5, 14.8], ['A5', 14.8, 21], ['A4', 21, 29.7], ['A3', 29.7, 42], ['A2', 42, 59.4], ['A1', 59.4, 84.1], ['A0', 84.1, 118.9]];
+const aSizes = keys => A_SIZES.filter(a => keys.includes(a[0])).map(([key, w, h]) => ({ key, label: `${key} · ${w} × ${h} cm`, w, h, price: null }));
+const tshirtSizes = () => ['S', 'M', 'L', 'XL', 'XXL'].map(key => ({ key, label: key }));
+const starterPod = () => ({ enabled: false, products: [
+  { id: 'postcard', kind: 'postcard', provider: 'prodigi', label: { en: 'Postcard', es: 'Postal', de: 'Postkarte' }, skuTemplate: '', sizing: 'fitPrintArea', shipEU: null, shipExtra: null, enabled: false, sizes: aSizes(['A6', 'A5']) },
+  { id: 'print', kind: 'print', provider: 'prodigi', label: { en: 'Fine art print', es: 'Impresión de arte', de: 'Fine-Art-Druck' }, skuTemplate: '', sizing: 'fitPrintArea', shipEU: null, shipExtra: null, enabled: false, sizes: aSizes(['A5', 'A4', 'A3', 'A2', 'A1', 'A0']) },
+  { id: 'tee', kind: 'tee', provider: 'gelato', label: { en: 'T-shirt', es: 'Camiseta', de: 'T-Shirt' }, skuTemplate: '', shipEU: null, shipExtra: null, price: null, enabled: false, sizes: tshirtSizes(), colors: [{ key: 'white', label: 'White', hex: '#f4f3ef' }, { key: 'black', label: 'Black', hex: '#1a1a1a' }, { key: 'navy', label: 'Navy', hex: '#1f2a44' }] },
+  { id: 'hoodie', kind: 'hoodie', provider: 'gelato', label: { en: 'Hoodie', es: 'Sudadera con capucha', de: 'Kapuzenpullover' }, skuTemplate: '', shipEU: null, shipExtra: null, price: null, enabled: false, sizes: tshirtSizes(), colors: [{ key: 'black', label: 'Black', hex: '#1a1a1a' }, { key: 'grey', label: 'Heather grey', hex: '#9a9a98' }, { key: 'navy', label: 'Navy', hex: '#1f2a44' }] },
+  { id: 'edition', kind: 'digital', provider: '', label: { en: 'Numbered digital edition', es: 'Edición digital numerada', de: 'Nummerierte digitale Edition' }, skuTemplate: 'digital', price: null, edition: 0, enabled: false }
+] });
+const DEFAULTS = () => ({
+  version: 1, features: { shop: true, circle: false },
+  settings: { currency: 'EUR', paypalClientId: '', paypalSandbox: false, shippingEU: null, delivery: '', returnCost: 'buyer', returnCostEstimate: '', formProvider: '', backendUrl: '', podDelivery: '' },
+  seller: { name: 'Andrés Felipe Marín Franco', street: '', postcode: '', city: '', country: '', email: 'andresfelipe_marin@hotmail.com', phone: '', vat: 'unset', vatId: '' },
+  items: {}, pod: starterPod()
+});
+let S = DEFAULTS(), baseline = '', serverSnap = null, tab = 'works';
+const WF = { q: '', status: 'all', cat: 'all', sel: new Set() };
+
+function clean(o) {
+  const c = JSON.parse(JSON.stringify(o)); const items = {};
+  Object.entries(c.items || {}).forEach(([id, it]) => {
+    const r = {};
+    if (it.status && it.status !== 'inquire') r.status = it.status;
+    if (it.price > 0) r.price = Number(it.price);
+    if (it.shipping !== '' && it.shipping != null && !isNaN(it.shipping)) r.shipping = Number(it.shipping);
+    if (it.note && it.note.trim()) r.note = it.note.trim();
+    if (it.prints) {
+      r.prints = true;
+      ['printFile', 'apparelFile'].forEach(k => { if (it[k] && String(it[k]).trim()) r[k] = String(it[k]).trim(); });
+      if (it.edition > 0) r.edition = Math.floor(Number(it.edition));
+    }
+    if (Object.keys(r).length) items[id] = r;
+  });
+  c.items = items;
+  const nn = v => (v === '' || v == null || isNaN(v) ? null : Number(v));
+  c.pod = c.pod && typeof c.pod === 'object' ? c.pod : { enabled: false, products: [] };
+  c.pod.enabled = !!c.pod.enabled;
+  c.pod.products = (c.pod.products || []).map(p => {
+    ['shipEU', 'shipExtra', 'price', 'edition'].forEach(k => { if (k in p) p[k] = nn(p[k]); });
+    p.enabled = !!p.enabled; p.skuTemplate = String(p.skuTemplate || '').trim();
+    (p.sizes || []).forEach(sz => ['price', 'w', 'h'].forEach(k => { if (k in sz) sz[k] = nn(sz[k]); }));
+    return p;
+  });
+  c.settings.backendUrl = String(c.settings.backendUrl || '').trim(); c.settings.podDelivery = String(c.settings.podDelivery || '').trim();
+  c.settings.shippingEU = c.settings.shippingEU === '' || c.settings.shippingEU == null || isNaN(c.settings.shippingEU) ? null : Number(c.settings.shippingEU);
+  return c;
+}
+const snapshot = () => JSON.stringify(clean(S));
+const dirty = () => snapshot() !== baseline;
+function persistDraft() { if (dirty()) ls.set('afm-admin-draft', snapshot()); else ls.del('afm-admin-draft'); }
+function merge(d) {
+  const base = DEFAULTS();
+  const pod = d.pod && typeof d.pod === 'object' ? { enabled: !!d.pod.enabled, products: Array.isArray(d.pod.products) ? d.pod.products : [] } : base.pod;
+  S = { version: 1, features: { ...base.features, ...(d.features || {}) }, settings: { ...base.settings, ...(d.settings || {}) }, seller: { ...base.seller, ...(d.seller || {}) }, items: { ...(d.items || {}) }, pod: { ...(d.pod || {}), ...pod } };
+}
+const item = id => (S.items[id] ||= {});
+const forSale = () => WORKS.filter(w => (S.items[w.id] || {}).status === 'available' && S.items[w.id].price > 0).length;
+
+/* ───────────── status card ───────────── */
+function checks() {
+  const s = S.settings, c = S.seller;
+  return [
+    ['st.paypal', !!s.paypalClientId], ['st.ship', s.shippingEU !== null && s.shippingEU !== '' && !isNaN(s.shippingEU)], ['st.delivery', !!(s.delivery || '').trim()],
+    ['st.address', !!(c.street && c.postcode && c.city && c.country)], ['st.vat', c.vat === 'included' || c.vat === 'exempt' || c.vat === 'outside'], ['st.return', s.returnCost === 'seller' || !!String(s.returnCostEstimate || '').trim()]
+  ];
+}
+const num0 = v => v !== null && v !== '' && v !== undefined && !isNaN(v);
+function podMissing(p) {
+  const m = [], priced = p.sizes && p.sizes.length ? p.sizes.some(z => (z.price > 0 ? z.price : p.price) > 0) : p.price > 0;
+  if (!priced) m.push(tx('pd.m.price'));
+  if (!p.skuTemplate) m.push(tx('pd.m.sku'));
+  else {
+    if (p.sizes && p.sizes.length && p.kind !== 'digital' && !p.skuTemplate.includes('{size}') && !p.sizes.every(z => z.sku)) m.push(tx('pd.m.sizepl'));
+    if (p.colors && p.colors.length && !p.skuTemplate.includes('{color}') && !p.colors.every(z => z.sku)) m.push(tx('pd.m.colorpl'));
+  }
+  if (p.kind !== 'digital' && !(num0(p.shipEU) && p.shipEU >= 0)) m.push(tx('pd.m.ship'));
+  return m;
+}
+const podSellable = p => p.enabled && !podMissing(p).length;
+const podOffered = () => WORKS.filter(w => (S.items[w.id] || {}).prints).length;
+function podChecks() {
+  const s = S.settings, c = S.seller, pd = S.pod;
+  return [
+    ['pc.backend', /^https:\/\/script\.google\.com\/macros\/s\//.test(s.backendUrl || '')], ['st.paypal', !!s.paypalClientId], ['pc.delivery', !!String(s.podDelivery || '').trim()],
+    ['st.address', !!(c.street && c.postcode && c.city && c.country)], ['st.vat', c.vat === 'included' || c.vat === 'exempt' || c.vat === 'outside'], ['st.return', s.returnCost === 'seller' || !!String(s.returnCostEstimate || '').trim()],
+    ['pc.products', (pd.products || []).some(podSellable)]
+  ];
+}
+function renderStatus() {
+  const card = $('#status-card'); card.innerHTML = '';
+  const ready = checks().every(x => x[1]);
+  card.appendChild(el('h2', { text: tx('st.title') }));
+  card.appendChild(el('p', { class: 'big', text: ready ? tx('st.ready') : tx('st.notready') }));
+  const ul = el('ul'); checks().forEach(([k, ok]) => ul.appendChild(el('li', { class: 'pillbox' + (ok ? ' ok' : ''), text: tx(k) })));
+  ul.appendChild(el('li', { class: 'pillbox ok', text: tx('st.forsale', { n: forSale() }) }));
+  if (dirty()) ul.appendChild(el('li', { class: 'pillbox', text: tx('st.unsaved') }));
+  card.appendChild(ul);
+  if (!S.pod.enabled) card.appendChild(el('p', { class: 'help', text: tx('st.pod.off') }));
+  else {
+    const pc = podChecks(), pr = pc.every(x => x[1]);
+    card.appendChild(el('p', { class: 'big', text: tx(pr ? 'st.pod.ready' : 'st.pod.notready') }));
+    const u2 = el('ul'); pc.forEach(([k, ok]) => u2.appendChild(el('li', { class: 'pillbox' + (ok ? ' ok' : ''), text: tx(k) })));
+    u2.appendChild(el('li', { class: 'pillbox ok', text: tx('pc.works', { n: podOffered() }) })); card.appendChild(u2);
+  }
+  persistDraft();
+}
+
+/* ───────────── tabs ───────────── */
+function renderTabs() {
+  const nav = $('#tabs'); nav.innerHTML = '';
+  ['works', 'shop', 'pod', 'seller', 'features', 'publish'].forEach(k => nav.appendChild(el('button', { type: 'button', class: 'chip', role: 'tab', 'aria-pressed': String(tab === k), text: tx('tab.' + k), onclick: () => { tab = k; renderTabs(); renderPanel(); } })));
+  $('#top-publish').textContent = tx('publish'); $('#t-view').textContent = tx('view');
+  document.querySelectorAll('[data-alang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.alang === L)));
+}
+document.querySelectorAll('[data-alang]').forEach(b => b.addEventListener('click', () => { L = b.dataset.alang; ls.set('afm-admin-lang', L); document.documentElement.lang = L; renderAll(); }));
+$('#top-publish').addEventListener('click', () => { tab = 'publish'; renderTabs(); renderPanel(); });
+
+const field = (label, input, help) => el('label', { class: 'field' }, [el('span', { class: 'lbl', text: label }), input, help ? el('small', { class: 'help', text: help }) : null]);
+const bind = (obj, key, input, { num = false } = {}) => { input.value = obj[key] ?? ''; input.addEventListener('input', () => { obj[key] = num ? (input.value === '' ? null : Number(input.value)) : input.value; renderStatus(); }); return input; };
+
+function renderPanel() {
+  const p = $('#panel'); p.innerHTML = '';
+  ({ works: panelWorks, shop: panelShop, pod: panelPod, seller: panelSeller, features: panelFeatures, publish: panelPublish })[tab](p);
+}
+
+/* works */
+const STATUSES = ['inquire', 'available', 'reserved', 'sold', 'collection', 'nfs'];
+function panelWorks(p) {
+  const bar = el('div', { class: 'tbar' });
+  const q = el('input', { type: 'search', value: WF.q, placeholder: tx('w.search') }); q.addEventListener('input', () => { WF.q = q.value.toLowerCase(); fillRows(); });
+  const st = el('select'); [['all', tx('w.all')], ...STATUSES.map(s => [s, tx('s.' + s)])].forEach(([v, l]) => st.appendChild(el('option', { value: v, text: l }))); st.value = WF.status; st.addEventListener('change', () => { WF.status = st.value; fillRows(); });
+  const ct = el('select'); [['all', tx('w.all')], ['painting', tx('w.paint')], ['drawing', tx('w.draw')]].forEach(([v, l]) => ct.appendChild(el('option', { value: v, text: l }))); ct.value = WF.cat; ct.addEventListener('change', () => { WF.cat = ct.value; fillRows(); });
+  const count = el('span', { class: 'cnt' });
+  // bulk
+  const bs = el('select'); STATUSES.forEach(s => bs.appendChild(el('option', { value: s, text: tx('s.' + s) })));
+  const bp = el('input', { type: 'number', min: '0', step: '1', placeholder: '€' });
+  const bpr = el('select'); [['', tx('w.bulk.nochange')], ['on', tx('w.bulk.pon')], ['off', tx('w.bulk.poff')]].forEach(([v, l]) => bpr.appendChild(el('option', { value: v, text: l })));
+  const selAll = el('input', { type: 'checkbox' });
+  const selLbl = el('span', { class: 'cnt' });
+  const apply = el('button', { type: 'button', class: 'btn btn-ghost sm', text: tx('w.bulk.apply'), onclick: () => { WF.sel.forEach(id => { const it = item(id); it.status = bs.value; if (bp.value !== '') it.price = Number(bp.value); if (bpr.value) it.prints = bpr.value === 'on' ? true : undefined; }); fillRows(); renderStatus(); } });
+  bar.append(field(tx('w.search'), q), field(tx('w.status'), st), field(tx('w.cat'), ct), el('div', { class: 'grow' }, count),
+    el('div', { class: 'bulk' }, [el('label', { class: 'check' }, [selAll, el('span', { text: tx('w.sel') })]), field(tx('w.status'), bs), field(tx('w.bulk.price'), bp), field(tx('w.bulk.prints'), bpr), apply, selLbl]));
+  p.appendChild(bar);
+  const tbl = el('table', { class: 'wt' }); tbl.appendChild(el('thead', {}, el('tr', {}, ['', '', tx('w.th.work'), tx('w.th.status'), tx('w.th.price'), tx('w.th.ship'), tx('w.th.prints'), tx('w.th.note')].map(h => el('th', { text: h })))));
+  const body = el('tbody'); tbl.appendChild(body); p.appendChild(tbl);
+  let shown = [];
+  selAll.addEventListener('change', () => { shown.forEach(w => selAll.checked ? WF.sel.add(w.id) : WF.sel.delete(w.id)); fillRows(); });
+  function fillRows() {
+    body.innerHTML = '';
+    shown = WORKS.filter(w => (WF.cat === 'all' || w.cat === WF.cat) && (!WF.q || w.title.toLowerCase().includes(WF.q)) && (WF.status === 'all' || ((S.items[w.id] || {}).status || 'inquire') === WF.status));
+    count.textContent = tx('w.count', { n: shown.length }); selLbl.textContent = tx('w.sel1', { n: WF.sel.size });
+    shown.forEach(w => {
+      const it = S.items[w.id] || {}, tr = el('tr');
+      const mark = () => { const cur = S.items[w.id] || {}; tr.className = (cur.status === 'available' && !(cur.price > 0) ? 'bad ' : '') + (cur.status === 'available' && cur.price > 0 ? 'sale' : ''); };
+      const cb = el('input', { type: 'checkbox' }); cb.checked = WF.sel.has(w.id); cb.addEventListener('change', () => { cb.checked ? WF.sel.add(w.id) : WF.sel.delete(w.id); selLbl.textContent = tx('w.sel1', { n: WF.sel.size }); });
+      const sel = el('select'); STATUSES.forEach(s => sel.appendChild(el('option', { value: s, text: tx('s.' + s) }))); sel.value = it.status || 'inquire';
+      const price = el('input', { type: 'number', min: '0', step: '1', placeholder: '—' }); price.value = it.price ?? '';
+      const ship = el('input', { type: 'number', min: '0', step: '1', placeholder: tx('w.ship.ph') }); ship.value = it.shipping ?? '';
+      const note = el('input', { type: 'text', class: 'note', placeholder: '' }); note.value = it.note || '';
+      const pr = el('input', { type: 'checkbox', 'aria-label': tx('w.th.prints') }); pr.checked = !!it.prints;
+      const warn = el('div', { class: 'sub', text: '' });
+      const upd = () => { const cur = item(w.id); cur.status = sel.value; cur.price = price.value === '' ? undefined : Number(price.value); cur.shipping = ship.value === '' ? undefined : Number(ship.value); cur.note = note.value; cur.prints = pr.checked ? true : undefined; warn.textContent = cur.status === 'available' && !(cur.price > 0) ? tx('w.price.req') : ''; mark(); renderStatus(); };
+      [sel, price, ship, note, pr].forEach(n => n.addEventListener('input', upd)); sel.addEventListener('change', upd);
+      tr.append(el('td', {}, cb), el('td', {}, el('img', { src: `../assets/img/works/thumb/${w.id}.webp`, alt: '', loading: 'lazy' })),
+        el('td', {}, [el('div', { class: 'ti', text: w.title }), el('div', { class: 'sub', text: [w.yearLabel || w.year || '—', w.wcm ? `${w.hcm} × ${w.wcm} cm` : ''].filter(Boolean).join(' · ') }), warn]),
+        el('td', {}, sel), el('td', {}, price), el('td', {}, ship), el('td', { class: 'pr' }, pr), el('td', {}, note));
+      mark(); if (sel.value === 'available' && !(price.value > 0)) warn.textContent = tx('w.price.req');
+      body.appendChild(tr);
+    });
+  }
+  fillRows();
+}
+
+/* shop settings */
+function panelShop(p) {
+  const s = S.settings;
+  const card = el('div', { class: 'ad-card' }, el('h3', { text: tx('sh.title') }));
+  card.appendChild(field(tx('sh.client'), bind(s, 'paypalClientId', el('input', { type: 'text', autocomplete: 'off', spellcheck: 'false' })), tx('sh.client.help')));
+  const g = el('div', { class: 'ad-grid' });
+  g.appendChild(field(tx('sh.ship'), bind(s, 'shippingEU', el('input', { type: 'number', min: '0', step: '1' }), { num: true }), tx('sh.ship.help')));
+  const rc = el('select'); [['buyer', tx('sh.return.buyer')], ['seller', tx('sh.return.seller')]].forEach(([v, l]) => rc.appendChild(el('option', { value: v, text: l }))); rc.value = s.returnCost || 'buyer'; rc.addEventListener('change', () => { s.returnCost = rc.value; renderStatus(); });
+  g.appendChild(field(tx('sh.return'), rc));
+  g.appendChild(field(tx('sh.estimate'), bind(s, 'returnCostEstimate', el('input', { type: 'text', placeholder: '€150', autocomplete: 'off' })), tx('sh.estimate.help')));
+  card.appendChild(g);
+  card.appendChild(field(tx('sh.delivery'), bind(s, 'delivery', el('input', { type: 'text', placeholder: tx('sh.delivery.ph') })), tx('sh.delivery.help')));
+  card.appendChild(field(tx('sh.form'), bind(s, 'formProvider', el('input', { type: 'text' })), tx('sh.form.help')));
+  card.appendChild(el('p', { class: 'ad-warn', text: tx('sh.verify') }));
+  p.appendChild(card);
+}
+
+/* prints, merchandise & digital editions */
+const parseSizes = txt => txt.split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a[0]).map(a => {
+  const o = { key: a[0], label: a[1] || a[0] };
+  if (a[2] !== undefined && a[2] !== '' && !isNaN(a[2])) o.price = Number(a[2]); else if (a.length > 2 && a[2] === '') o.price = null;
+  if (a[3] && !isNaN(a[3])) o.w = Number(a[3]); if (a[4] && !isNaN(a[4])) o.h = Number(a[4]);
+  if (a[5]) o.sku = a[5]; return o;
+});
+const sizesText = list => (list || []).map(z => { const a = [z.key, z.label || z.key, z.price ?? '', z.w ?? '', z.h ?? '', z.sku || '']; while (a.length > 2 && a[a.length - 1] === '') a.pop(); return a.join(' | '); }).join('\n');
+const parseColors = txt => txt.split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a[0]).map(a => { const o = { key: a[0], label: a[1] || a[0], hex: /^#[0-9a-f]{3,8}$/i.test(a[2] || '') ? a[2] : '#cccccc' }; if (a[3]) o.sku = a[3]; return o; });
+const colorsText = list => (list || []).map(z => [z.key, z.label || z.key, z.hex || '', z.sku || ''].join(' | ').replace(/( \| )+$/, '')).join('\n');
+
+function panelPod(p) {
+  const s = S.settings, pd = S.pod;
+  /* 1 · switch + backend */
+  const top = el('div', { class: 'ad-card' }, [el('h3', { text: tx('pd.title') }), el('p', { class: 'help', text: tx('pd.help') })]);
+  const en = el('input', { type: 'checkbox' }); en.checked = !!pd.enabled; en.addEventListener('change', () => { pd.enabled = en.checked; renderStatus(); });
+  top.appendChild(el('label', { class: 'ad-toggle' }, [en, el('span', {}, [el('b', { text: tx('pd.enabled') }), el('small', { class: 'help', text: tx('pd.enabled.d') })])]));
+  const url = bind(s, 'backendUrl', el('input', { type: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: 'https://script.google.com/macros/s/…/exec' }));
+  top.appendChild(field(tx('pd.backend'), url, tx('pd.backend.help')));
+  const log = el('div', { class: 'ad-log', role: 'status', 'aria-live': 'polite' });
+  const line = (m, cls = '') => log.appendChild(el('div', { class: cls, text: m }));
+  const test = el('button', { type: 'button', class: 'btn btn-ghost', text: tx('pd.test'), onclick: async () => {
+    log.innerHTML = ''; const u = (s.backendUrl || '').trim();
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/.+/.test(u)) return line(tx('pd.t.url'), 'bad');
+    test.disabled = true; line('…');
+    try {
+      const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'action=health', { cache: 'no-store' });
+      const j = await r.json(); log.innerHTML = '';
+      if (!j || !j.ok) throw new Error('unexpected answer');
+      const yn = b => (b ? tx('yes') : tx('no'));
+      line(tx('pd.t.ok', { v: j.version || '?' }), 'ok');
+      line(tx('pd.t.cfg', { o: yn(j.owner), s: yn(j.site) }), j.owner && j.site ? 'ok' : 'bad');
+      line(tx('pd.t.paypal', { mode: j.paypal && j.paypal.mode, sec: yn(j.paypal && j.paypal.secret) }), j.paypal && j.paypal.secret ? 'ok' : 'bad');
+      const mine = (s.paypalClientId || '').slice(0, 8), theirs = (j.paypal && j.paypal.clientId) || '';
+      if (mine && theirs) line(mine === theirs ? tx('pd.t.match') : tx('pd.t.mismatch', { a: mine, b: theirs }), mine === theirs ? 'ok' : 'bad');
+      line(tx('pd.t.printers', { p: yn(j.prodigi && j.prodigi.key), g: yn(j.gelato && j.gelato.key) }), (j.prodigi && j.prodigi.key) || (j.gelato && j.gelato.key) ? 'ok' : 'bad');
+      line(j.live ? tx('pd.t.live') : tx('pd.t.dry'), j.live ? 'ok' : '');
+      if (j.mailQuota != null) line(tx('pd.t.mail', { n: j.mailQuota }));
+    } catch (e) { log.innerHTML = ''; line(tx('pd.t.fail', { e: e.message }), 'bad'); } finally { test.disabled = false; }
+  } });
+  top.appendChild(el('div', { class: 'ad-actions' }, test)); top.appendChild(log);
+  top.appendChild(field(tx('pd.delivery'), bind(s, 'podDelivery', el('input', { type: 'text', placeholder: tx('pd.delivery.ph') })), tx('pd.delivery.help')));
+  p.appendChild(top);
+
+  /* 2 · products */
+  const prodCard = el('div', { class: 'ad-card' }, el('h3', { text: tx('pd.prod.title') }));
+  if (!pd.products.length) prodCard.append(el('p', { class: 'help', text: tx('pd.prod.none') }), el('button', { type: 'button', class: 'btn btn-ghost', text: tx('pd.prod.starter'), onclick: () => { pd.products = starterPod().products; renderStatus(); renderPanel(); } }));
+  pd.products.forEach(prod => {
+    const box = el('fieldset', { class: 'pd-prod' });
+    const status = el('span', { class: 'pd-state' }), refresh = () => { const m = podMissing(prod); status.className = 'pd-state ' + (m.length ? 'bad' : 'ok'); status.textContent = m.length ? tx('pd.prod.miss', { x: m.join(', ') }) : tx('pd.prod.ok'); renderStatus(); };
+    const on = el('input', { type: 'checkbox' }); on.checked = !!prod.enabled; on.addEventListener('change', () => { prod.enabled = on.checked; refresh(); });
+    box.appendChild(el('legend', {}, [el('label', { class: 'ad-toggle' }, [on, el('span', {}, [el('b', { text: (prod.label && prod.label[L]) || prod.label?.en || prod.id }), el('small', { class: 'help' }, status)])])]));
+    const g = el('div', { class: 'ad-grid' });
+    const mk = (obj, key, input, opts) => { bind(obj, key, input, opts); input.addEventListener('input', refresh); return input; };
+    prod.label = prod.label || {};
+    ['en', 'es', 'de'].forEach(lg => g.appendChild(field(tx('pd.prod.label', { lang: lg.toUpperCase() }), mk(prod.label, lg, el('input', { type: 'text' })))));
+    const pv = el('select'); [['prodigi', 'Prodigi'], ['gelato', 'Gelato'], ['', tx('pd.prod.none.p')]].forEach(([v, l]) => pv.appendChild(el('option', { value: v, text: l }))); pv.value = prod.provider || ''; pv.addEventListener('change', () => { prod.provider = pv.value; });
+    g.appendChild(field(tx('pd.prod.provider'), pv));
+    g.appendChild(field(tx('pd.prod.sku'), mk(prod, 'skuTemplate', el('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: prod.kind === 'digital' ? 'digital' : 'GLOBAL-FAP-{size}' })), tx('pd.prod.sku.help')));
+    g.appendChild(field(tx('pd.prod.price'), mk(prod, 'price', el('input', { type: 'number', min: '0', step: '0.01' }), { num: true }), tx('pd.prod.price.help')));
+    if (prod.kind !== 'digital') {
+      g.appendChild(field(tx('pd.prod.ship'), mk(prod, 'shipEU', el('input', { type: 'number', min: '0', step: '0.01' }), { num: true })));
+      g.appendChild(field(tx('pd.prod.shipx'), mk(prod, 'shipExtra', el('input', { type: 'number', min: '0', step: '0.01' }), { num: true })));
+    } else g.appendChild(field(tx('pd.prod.edition'), mk(prod, 'edition', el('input', { type: 'number', min: '0', step: '1' }), { num: true }), tx('pd.prod.edition.help')));
+    box.appendChild(g);
+    if (prod.kind !== 'digital') {
+      const ta = el('textarea', { rows: Math.min(10, Math.max(4, (prod.sizes || []).length + 1)), spellcheck: 'false', class: 'mono-ta' }); ta.value = sizesText(prod.sizes);
+      ta.addEventListener('input', () => { prod.sizes = parseSizes(ta.value); refresh(); });
+      box.appendChild(field(tx('pd.prod.sizes'), ta, tx('pd.prod.sizes.help')));
+      if (prod.kind === 'tee' || prod.kind === 'hoodie' || (prod.colors && prod.colors.length)) {
+        const tc = el('textarea', { rows: Math.min(8, Math.max(3, (prod.colors || []).length + 1)), spellcheck: 'false', class: 'mono-ta' }); tc.value = colorsText(prod.colors);
+        tc.addEventListener('input', () => { prod.colors = parseColors(tc.value); refresh(); });
+        box.appendChild(field(tx('pd.prod.colors'), tc, tx('pd.prod.colors.help')));
+      }
+    }
+    refresh(); prodCard.appendChild(box);
+  });
+  p.appendChild(prodCard);
+
+  /* 3 · files per work */
+  const fc = el('div', { class: 'ad-card' }, [el('h3', { text: tx('pd.files.title') }), el('p', { class: 'help', text: tx('pd.files.help') })]);
+  const offered = WORKS.filter(w => (S.items[w.id] || {}).prints);
+  if (!offered.length) fc.appendChild(el('p', { class: 'ad-warn', text: tx('pd.files.none') }));
+  else {
+    const t = el('table', { class: 'wt pf' }); t.appendChild(el('thead', {}, el('tr', {}, ['', tx('w.th.work'), tx('pd.files.print'), tx('pd.files.apparel'), tx('pd.files.edition')].map(h => el('th', { text: h })))));
+    const tb = el('tbody'); t.appendChild(tb);
+    offered.forEach(w => {
+      const it = item(w.id), pf = el('input', { type: 'text', placeholder: `assets/img/works/print/${w.id}.jpg`, spellcheck: 'false' }), af = el('input', { type: 'text', placeholder: '', spellcheck: 'false' }), ed = el('input', { type: 'number', min: '0', step: '1', placeholder: '—' });
+      pf.value = it.printFile || ''; af.value = it.apparelFile || ''; ed.value = it.edition > 0 ? it.edition : '';
+      const upd = () => { it.printFile = pf.value; it.apparelFile = af.value; it.edition = ed.value === '' ? undefined : Number(ed.value); renderStatus(); };
+      [pf, af, ed].forEach(n => n.addEventListener('input', upd));
+      tb.appendChild(el('tr', {}, [el('td', {}, el('img', { src: `../assets/img/works/thumb/${w.id}.webp`, alt: '', loading: 'lazy' })), el('td', {}, el('div', { class: 'ti', text: w.title })), el('td', {}, pf), el('td', {}, af), el('td', {}, ed)]));
+    });
+    fc.appendChild(t);
+  }
+  p.appendChild(fc);
+}
+
+/* seller */
+function panelSeller(p) {
+  const c = S.seller;
+  const card = el('div', { class: 'ad-card' }, [el('h3', { text: tx('se.title') }), el('p', { class: 'ad-warn', text: tx('se.help') })]);
+  const g = el('div', { class: 'ad-grid' });
+  [['name', 'se.name', 'text'], ['street', 'se.street', 'text'], ['postcode', 'se.postcode', 'text'], ['city', 'se.city', 'text'], ['country', 'se.country', 'text'], ['email', 'se.email', 'email'], ['phone', 'se.phone', 'text'], ['vatId', 'se.vatid', 'text']]
+    .forEach(([k, lab, type]) => g.appendChild(field(tx(lab), bind(c, k, el('input', { type })))));
+  const vat = el('select'); [['unset', tx('se.vat.unset')], ['included', tx('se.vat.included')], ['exempt', tx('se.vat.exempt')], ['outside', tx('se.vat.outside')]].forEach(([v, l]) => vat.appendChild(el('option', { value: v, text: l }))); vat.value = c.vat || 'unset'; vat.addEventListener('change', () => { c.vat = vat.value; renderStatus(); });
+  g.appendChild(field(tx('se.vat'), vat, tx('se.vat.help')));
+  card.appendChild(g); p.appendChild(card);
+}
+
+/* features */
+function panelFeatures(p) {
+  const card = el('div', { class: 'ad-card' }, el('h3', { text: tx('ft.title') }));
+  const toggle = (key, title, desc) => { const cb = el('input', { type: 'checkbox' }); cb.checked = !!S.features[key]; cb.addEventListener('change', () => { S.features[key] = cb.checked; renderStatus(); }); return el('label', { class: 'ad-toggle' }, [cb, el('span', {}, [el('b', { text: title }), el('small', { class: 'help', text: desc })])]); };
+  card.append(toggle('shop', tx('ft.shop'), tx('ft.shop.d')), toggle('circle', tx('ft.circle'), tx('ft.circle.d')), el('p', { class: 'ad-warn', text: tx('ft.invest') }));
+  p.appendChild(card);
+}
+
+/* publish */
+function ghDefaults() {
+  const host = location.hostname, m = host.match(/^([^.]+)\.github\.io$/);
+  const pre = location.pathname.replace(/admin\/?(index\.html)?$/, '').replace(/^\//, '');
+  return { repo: m ? `${m[1]}/${host}` : '', branch: 'main', path: pre + 'assets/data/shop.json' };
+}
+function getGH() { const d = ghDefaults(), j = JSON.parse(ls.get('afm-admin-gh') || '{}'); return { ...d, ...j, token: ss.get('afm-admin-token') || ls.get('afm-admin-token') || '' }; }
+function panelPublish(p) {
+  const gh = getGH();
+  const card = el('div', { class: 'ad-card' }, [el('h3', { text: tx('pu.title') }), el('p', { class: 'help', text: tx('pu.help') })]);
+  const repo = el('input', { type: 'text', value: gh.repo, placeholder: 'owner/repo' }), br = el('input', { type: 'text', value: gh.branch }), path = el('input', { type: 'text', value: gh.path });
+  const token = el('input', { type: 'password', value: gh.token, autocomplete: 'off', spellcheck: 'false' });
+  const rem = el('input', { type: 'checkbox' }); rem.checked = !!ls.get('afm-admin-token');
+  const g = el('div', { class: 'ad-grid' }, [field(tx('pu.repo'), repo), field(tx('pu.branch'), br), field(tx('pu.path'), path)]);
+  const log = el('div', { class: 'ad-log', role: 'status', 'aria-live': 'polite' });
+  const say = (m, cls = '') => { log.innerHTML = ''; log.appendChild(el('span', { class: cls, text: m })); };
+  const read = () => { const v = { repo: repo.value.trim(), branch: br.value.trim() || 'main', path: path.value.trim().replace(/^\//, ''), token: token.value.trim() }; ls.set('afm-admin-gh', JSON.stringify({ repo: v.repo, branch: v.branch, path: v.path })); if (rem.checked) { ls.set('afm-admin-token', v.token); ss.del('afm-admin-token'); } else { ss.set('afm-admin-token', v.token); ls.del('afm-admin-token'); } return v; };
+  const headers = t => ({ Authorization: `Bearer ${t}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
+  const test = el('button', { type: 'button', class: 'btn btn-ghost', text: tx('pu.test'), onclick: async () => {
+    const v = read(); if (!v.repo || !v.token) return say(tx('pu.norepo'), 'bad');
+    try { const r = await fetch(`https://api.github.com/repos/${v.repo}`, { headers: headers(v.token) }); if (!r.ok) throw new Error(r.status + ' ' + r.statusText); say(tx('pu.testok', { repo: v.repo }), 'ok'); } catch (e) { say(tx('pu.fail') + ': ' + e.message, 'bad'); }
+  } });
+  const go = el('button', { type: 'button', class: 'btn btn-primary', text: tx('pu.go'), onclick: async () => {
+    const v = read(); if (!v.repo || !v.token || !v.path) return say(tx('pu.norepo'), 'bad');
+    const api = `https://api.github.com/repos/${v.repo}/contents/${v.path.split('/').map(encodeURIComponent).join('/')}`;
+    const content = JSON.stringify(clean(S), null, 2) + '\n';
+    try {
+      go.disabled = true; say('…');
+      let sha; const cur = await fetch(`${api}?ref=${encodeURIComponent(v.branch)}`, { headers: headers(v.token), cache: 'no-store' });
+      if (cur.ok) {
+        const cj = await cur.json(); sha = cj.sha;
+        if (serverSnap && cj.content) {            // somebody else (another device, a manual commit) changed shop.json since this page loaded?
+          let rs = null; const keep = S;
+          try { merge(JSON.parse(decodeURIComponent(escape(atob(cj.content.replace(/\s/g, '')))))); rs = snapshot(); } catch (e) { rs = null; } finally { S = keep; }
+          if (rs !== null && rs !== serverSnap && !confirm(tx('pu.conflict'))) { say(tx('pu.cancelled')); return; }
+        }
+      } else if (cur.status !== 404) throw new Error(cur.status + ' ' + cur.statusText);
+      const r = await fetch(api, { method: 'PUT', headers: { ...headers(v.token), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'Update shop data (admin)', content: btoa(unescape(encodeURIComponent(content))), branch: v.branch, ...(sha ? { sha } : {}) }) });
+      if (!r.ok) throw new Error(r.status + ' ' + ((await r.json().catch(() => ({}))).message || r.statusText));
+      const j = await r.json(); baseline = serverSnap = snapshot(); persistDraft(); renderStatus();
+      say(tx('pu.ok') + (j.commit && j.commit.html_url ? '\n' + j.commit.html_url : ''), 'ok');
+    } catch (e) { say(tx('pu.fail') + ': ' + e.message, 'bad'); } finally { go.disabled = false; }
+  } });
+  const dl = el('button', { type: 'button', class: 'btn btn-ghost', text: tx('pu.download'), onclick: () => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(clean(S), null, 2) + '\n'], { type: 'application/json' })), download: 'shop.json' }); document.body.appendChild(a); a.click(); a.remove(); } });
+  const file = el('input', { type: 'file', accept: 'application/json', hidden: true, onchange: async () => { try { merge(JSON.parse(await file.files[0].text())); say(tx('pu.imported'), 'ok'); renderAll(); } catch (e) { say(tx('pu.fail') + ': ' + e.message, 'bad'); } } });
+  const imp = el('button', { type: 'button', class: 'btn btn-ghost', text: tx('pu.import'), onclick: () => file.click() });
+  card.append(g, field(tx('pu.token'), token), el('label', { class: 'check' }, [rem, el('span', { text: tx('pu.remember') })]), el('p', { class: 'help', text: tx('pu.how') }), el('div', { class: 'ad-actions' }, [test, go, dl, imp, file]), log);
+  p.appendChild(card);
+}
+addEventListener('beforeunload', e => { if (dirty() && !ls.get('afm-admin-draft')) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ───────────── init ───────────── */
+function renderAll() { document.documentElement.lang = L; renderTabs(); renderStatus(); renderPanel(); }
+(async () => {
+  let loaded = false;
+  try { const r = await fetch('../assets/data/shop.json?v=' + Date.now(), { cache: 'no-store' }); if (r.ok) { merge(await r.json()); loaded = true; } } catch (e) { /* offline or file:// */ }
+  baseline = snapshot(); if (loaded) serverSnap = baseline;
+  renderAll();
+  if (!loaded) $('#status-card').appendChild(el('p', { class: 'help', text: tx('pu.local') }));
+  const draft = ls.get('afm-admin-draft');
+  if (draft && draft !== baseline) {
+    const box = el('div', { class: 'ad-warn' }, [el('span', { text: tx('pu.draft') + ' ' }),
+      el('button', { type: 'button', class: 'link-btn', text: tx('pu.restore'), onclick: () => { try { merge(JSON.parse(draft)); } catch (e) {} box.remove(); renderAll(); } }), ' · ',
+      el('button', { type: 'button', class: 'link-btn', text: tx('pu.discard'), onclick: () => { ls.del('afm-admin-draft'); box.remove(); renderStatus(); } })]);
+    $('.ad-main').insertBefore(box, $('#status-card'));
+  }
+})();
+})();
