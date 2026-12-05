@@ -34,7 +34,7 @@
       {
         "id": "postcard",
         "kind": "postcard",
-        "provider": "prodigi",
+        "provider": "gelato",
         "label": {
           "en": "Postcard",
           "es": "Postal",
@@ -66,7 +66,7 @@
       {
         "id": "print",
         "kind": "print",
-        "provider": "prodigi",
+        "provider": "gelato",
         "label": {
           "en": "Fine art print",
           "es": "Impresión de arte",

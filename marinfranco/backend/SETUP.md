@@ -19,7 +19,7 @@ Instead of renting a server we use **Google Apps Script**: a small program that 
 | Website hosting (Cloudflare, Netlify …) | free |
 | Google Apps Script + Drive (the backend and its storage) | free (consumer Gmail limit: about 100 e-mails a day, 15 GB of Drive) |
 | PayPal | a fee on every sale that is paid to Andrés (percentage + fixed fee, check PayPal's current rates). Nothing if nobody buys. |
-| Print partner (Prodigi, Gelato) | no monthly fee. For every order Andrés pays the partner the production + shipping price. The customer pays Andrés through PayPal first. **The price on the website must cover: partner price + partner shipping + PayPal fee + VAT (if any) + Andrés's margin.** |
+| Print partner (Gelato; Prodigi is an optional alternative for paper) | no monthly fee. For every order Andrés pays the partner the production + shipping price. The customer pays Andrés through PayPal first. **The price on the website must cover: partner price + partner shipping + PayPal fee + VAT (if any) + Andrés's margin.** |
 | A domain name (optional, recommended at the end) | about 10–21 € a year |
 
 So the fixed cost is **0 €** (plus the domain); you only pay per order, and each order is paid for by the customer first.
@@ -31,7 +31,7 @@ So the fixed cost is **0 €** (plus the domain); you only pay per order, and ea
 - A **Google account** (free Gmail is fine). The backend runs inside it, and the e-mails to Andrés and to buyers are sent from it. Orders and messages can be delivered to any other address (for example the Hotmail one): that is the `OWNER_EMAIL` setting.
 - A **Google Drive folder** that Andrés can open too (for example `WebMarin`, shared with his own Google address). The backend keeps its files in it: the published data, the version history, the photos uploaded in the admin and the **high-quality originals** (see "Originals" below).
 - A **PayPal Business account** (free) to receive the money.
-- A free **Prodigi** account (prints, postcards) and/or a free **Gelato** account (T-shirts, hoodies, aprons, tote bags, mugs).
+- A free **Gelato** account (prints, postcards, T-shirts, hoodies, aprons, tote bags, mugs: Gelato makes the paper products too, so one partner is enough). A Prodigi account is optional, only if you prefer it for paper.
 
 ---
 
@@ -51,10 +51,10 @@ So the fixed cost is **0 €** (plus the domain); you only pay per order, and ea
    | `PAYPAL_MODE` | `sandbox` (testing) or `live` | prints |
    | `PAYPAL_CLIENT_ID` | the PayPal app's Client ID (the same one that is in the admin, same mode) | prints |
    | `PAYPAL_SECRET` | the PayPal app's **Secret** (never goes anywhere else) | prints |
-   | `PRODIGI_KEY` | API key from the Prodigi dashboard | prints / postcards |
-   | `PRODIGI_SANDBOX` | `yes` while testing, `no` for real orders | prints / postcards |
-   | `GELATO_KEY` | API key from the Gelato dashboard | T-shirts / hoodies |
-   | `GELATO_DRAFT` | `yes` = Gelato only creates a *draft* order (nothing is produced), `no` = real order | T-shirts / hoodies |
+   | `PRODIGI_KEY` | *optional*: API key from the Prodigi dashboard (only if a product uses Prodigi) | prints / postcards |
+   | `PRODIGI_SANDBOX` | *optional*: `yes` while testing, `no` for real orders | prints / postcards |
+   | `GELATO_KEY` | API key from the Gelato dashboard | all products |
+   | `GELATO_DRAFT` | `yes` = Gelato only creates a *draft* order (nothing is produced), `no` = real order | all products |
    | `POD_LIVE` | leave **empty** until everything is tested. `yes` = orders are really sent to the printer | go-live switch |
 
    (`ADMIN_KEY` is created in the next step; you do not type it yourself.)
@@ -96,14 +96,15 @@ PayPal's *sandbox* gives you fake buyer accounts (Dashboard → Testing tools �
 
 > ⚠️ **Verify this part in each partner's sandbox before you go live.** The order messages in `Code.gs` follow the public APIs of Prodigi (v4) and Gelato (v4) as they were known when this was written, but they could not be run against the real services during development (no access from the build environment). A field that changed or that I remembered wrongly shows up as an "ACTION NEEDED" e-mail when the partner refuses the order; the customer's payment is never lost (see "Safety" below).
 
-### Prodigi (fine art prints, postcards)
+### Prodigi (optional alternative for fine art prints and postcards)
+Skip this section if Gelato makes your paper products too (the admin's starter products already use Gelato for all of them).
 1. Create an account at prodigi.com. Dashboard → **API** → copy the **sandbox** key (and later the live key). Put the sandbox key in `PRODIGI_KEY`, `PRODIGI_SANDBOX` = `yes`.
 2. Find the product codes (**SKU**) in Prodigi's product catalogue / SKU list (fine art prints and greeting cards/postcards come in fixed sizes; choose the paper you like). In the admin → Prints & merch, write the SKU in *Product code template*, using `{size}` where the size changes, e.g. `GLOBAL-FAP-{size}`. If the codes do not follow a pattern, put the exact code for each size on its line of the *Sizes* box (sixth column).
 3. Prodigi shipping is charged to you per order; look at the price for a sample order in the dashboard and put your selling price + shipping accordingly.
 
-### Gelato (T-shirts, hoodies, aprons, tote bags, mugs)
-1. Create an account at gelato.com → API → create a key. Put it in `GELATO_KEY`. Keep `GELATO_DRAFT` = `yes` while testing.
-2. Find the **product UID** of the T-shirt, hoodie, apron, tote bag or mug you want in Gelato's catalogue (pick only a few top products; each product is one line in the admin → Prints & merch). **The starter products in the admin carry guessed print areas: replace them with the real values from Gelato's product page.** UIDs contain size and colour, so write the template with `{size}` and `{color}`, and use the *Sizes* / *Colours* boxes to translate (the optional last column is the exact fragment Gelato expects for that size/colour).
+### Gelato (all products: prints, postcards, T-shirts, hoodies, aprons, tote bags, mugs)
+1. Create an account at gelato.com → API → create a key. Put it in `GELATO_KEY` (script properties only, never anywhere else). Keep `GELATO_DRAFT` = `yes` while testing.
+2. Find the **product UID** of the print, postcard, T-shirt, hoodie, apron, tote bag or mug you want in Gelato's product catalogue (dashboard sidebar → *Product catalog* → open the product; the UID is on the product page, and Gelato's API can list them too). Pick only a few top products; each product is one line in the admin → Prints & merch. **The starter products in the admin carry guessed print areas: replace them with the real values from Gelato's product page.** UIDs contain size and colour, so write the template with `{size}` and `{color}`, and use the *Sizes* / *Colours* boxes to translate (the optional last column is the exact fragment Gelato expects for that size/colour).
 3. Gelato prints exactly the one image file it receives for the product's print area: it does not crop. For the **whole artwork** that file is the work's original (or an `apparelFile` set in the admin). For a **detail** the customer chose, the website cuts it from the picture in their browser and the backend stores it (`cutouts/`), checks its shape against the print area and its sharpness, and hands that file to Gelato instead. Check the result in Gelato's draft order preview.
 4. **Print area (cm)** is set per product in the admin (*Print area: width / height*). It gives the frame its shape and the backend its sharpness check (at least 90 dpi at the print area). For paper products (prints, postcards) the chosen paper size is used instead. Tick *Customers may choose a detail* on every product where details make sense.
 
@@ -131,15 +132,15 @@ The printer needs a large, sharp file (an A0 print needs about 5000 × 7000 px; 
 1. In the admin → **Prints & merch**: fill the product table (prices, EU shipping, SKUs), the delivery-time statement, tick **Offer prints & merchandise**, tick the works that should offer prints (Works tab → *Prints* column), put their originals in `originals`, and **Publish**. All the pills in the status card must be green.
 2. Open the site → a work → **Create a product** → pick a product → pay with a *sandbox* PayPal buyer. Do it once with *The whole artwork* and once with *A detail I choose*: in the dry-run e-mail the detail order says "Design: a DETAIL chosen by the customer" and the image sits in `WebMarin/cutouts/` as `paid-<order>.jpg`.
 3. You should receive (a) an e-mail "Shop order … — dry-run" at `OWNER_EMAIL` and (b) a confirmation e-mail at the buyer's address. With `POD_LIVE` empty **nothing is sent to the printer**; the e-mail tells you so and shows the print-file address. A new row appears in the spreadsheet *Marín Franco — shop orders* (created automatically in the Google Drive of the account).
-4. Set `POD_LIVE` = `yes`, keep `PRODIGI_SANDBOX` = `yes` and `GELATO_DRAFT` = `yes`, and place another test order. Open the partner's dashboard: the order should be there, with the right file. Fix any field the partner complains about (the e-mail to Andrés includes the full order that was sent).
+4. Set `POD_LIVE` = `yes`, keep `GELATO_DRAFT` = `yes` (and `PRODIGI_SANDBOX` = `yes` if you use Prodigi), and place another test order. Open the partner's dashboard: the order should be there, with the right file. Fix any field the partner complains about (the e-mail to Andrés includes the full order that was sent).
 
 ### The real test: buying 2–3 items yourself with real money
 
 Do this when step 4 works. It proves PayPal live, the printers and the shipping end to end, and it is cheap if you pick the right items.
 
 1. **Two PayPal accounts.** You cannot pay yourself: the *seller* is Andrés's (or your test) PayPal Business account, the *buyer* must be a **different** PayPal account (a friend's, or a second personal one) with a funded balance or card.
-2. **Go live in four places:** PayPal **Live** app (Client ID in the admin → Shop settings, Client ID + Secret in the script properties, `PAYPAL_MODE` = `live`); Prodigi **live** key with `PRODIGI_SANDBOX` = `no`; Gelato key with `GELATO_DRAFT` = `no` (use `yes` first: Gelato then creates a draft you can inspect without producing anything); `POD_LIVE` = `yes`. Redeploy the backend only if you pasted new code; script properties apply immediately.
-3. **Cheapest, most informative items:** a postcard (A6, Prodigi), a small A5 print (Prodigi), and one T-shirt (Gelato). Together they test both partners, a paper product, a garment and a different shipping price. Ship them **to your own address in the EU**. (A numbered digital edition tests the e-mail + certificate path without any shipping.)
+2. **Go live in four places:** PayPal **Live** app (Client ID in the admin → Shop settings, Client ID + Secret in the script properties, `PAYPAL_MODE` = `live`); (only if you use Prodigi: its **live** key with `PRODIGI_SANDBOX` = `no`); Gelato key with `GELATO_DRAFT` = `no` (use `yes` first: Gelato then creates a draft you can inspect without producing anything); `POD_LIVE` = `yes`. Redeploy the backend only if you pasted new code; script properties apply immediately.
+3. **Cheapest, most informative items:** a postcard (A6), a small A5 print and one T-shirt, all from Gelato. Together they test a paper product, a garment and different shipping prices; add one *detail* order (a customer-chosen cutout) to test that path too. Ship them **to your own address in the EU**. (A numbered digital edition tests the e-mail + certificate path without any shipping.)
 4. **Lower the prices temporarily?** Do not: the real price is part of what you test (partner cost, PayPal fee, margin). If you want to avoid the margin question, test with a *discount* by refunding the difference afterwards.
 5. **What to check on each order:** the e-mail to Andrés and to the buyer; the PayPal activity (amount = price + shipping); the order in the partner's dashboard (right product, size, colour, address and **the right image, not cropped**); the production/shipping status; and finally the parcel itself (colour, sharpness, size, packaging).
 6. **Money back:** you can refund the PayPal payment at any time (PayPal keeps its fixed fee in many cases; check PayPal's current rules). The partner's cost is not refunded once production has started, so expect to spend roughly the partner prices (about 3–25 € per item plus shipping) plus any PayPal fees you cannot recover.
