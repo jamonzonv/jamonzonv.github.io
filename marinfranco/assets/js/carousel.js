@@ -20,7 +20,7 @@ let items = [], sig = '', L = 1, R = 1500, k = .7, cz = 0, pp = 900;
 let u = 0, vel = 0, snapT = null, dragging = false, focus = -1;
 let raf = 0, last = 0, inView = true, suppressClick = 0, liveT = 0;
 
-const thumbUrl = w => `assets/img/works/thumb/${w.id}.webp`;
+const thumbUrl = w => A.thumb(w);
 const wrap = d => d - L * Math.round(d / L);
 
 /* ───────────── build ───────────── */

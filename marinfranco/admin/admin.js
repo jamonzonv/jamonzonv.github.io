@@ -1,5 +1,6 @@
-/* Shop admin — static page. Edits assets/data/shop.json and publishes it by committing to GitHub with a personal access token.
-   Nothing is sent anywhere except api.github.com, and only when you press Publish / Test connection. */
+/* Admin — static page. Sign in with the admin key; everything is stored in the free Google Apps Script backend (backend/Code.gs),
+   so Publish is instant and no GitHub account or token is involved. This file is the core (state, login, saving, shop panels);
+   admin-content.js adds the editors for works, texts, CV, "Ask Claude" and backups. */
 (() => {
 'use strict';
 const WORKS = window.WORKS || [];
@@ -109,13 +110,14 @@ const starterPod = () => ({ enabled: false, products: [
   { id: 'edition', kind: 'digital', provider: '', label: { en: 'Numbered digital edition', es: 'Edición digital numerada', de: 'Nummerierte digitale Edition' }, skuTemplate: 'digital', price: null, edition: 0, enabled: false }
 ] });
 const DEFAULTS = () => ({
-  version: 1, features: { shop: true, circle: false },
-  settings: { currency: 'EUR', paypalClientId: '', paypalSandbox: false, shippingEU: null, delivery: '', returnCost: 'buyer', returnCostEstimate: '', formProvider: '', backendUrl: '', podDelivery: '' },
+  version: 2, features: { shop: true, circle: false },
+  settings: { currency: 'EUR', paypalClientId: '', paypalSandbox: false, shippingEU: null, delivery: '', returnCost: 'buyer', returnCostEstimate: '', formProvider: '', backendUrl: '', podDelivery: '', hosting: '' },
   seller: { name: 'Andrés Felipe Marín Franco', street: '', postcode: '', city: '', country: '', email: 'andresfelipe_marin@hotmail.com', phone: '', vat: 'unset', vatId: '' },
-  items: {}, pod: starterPod()
+  items: {}, pod: starterPod(),
+  works: { added: [], edits: {}, hidden: [] }, texts: { en: {}, es: {}, de: {} }, cv: null, hero: { ids: [] }
 });
-let S = DEFAULTS(), baseline = '', serverSnap = null, tab = 'works';
-const WF = { q: '', status: 'all', cat: 'all', sel: new Set() };
+let S = DEFAULTS(), baseline = '', tab = 'works', REV = 0;
+const WF = { q: '', status: 'all', cat: 'all', vis: 'all', sel: new Set() };
 
 function clean(o) {
   const c = JSON.parse(JSON.stringify(o)); const items = {};
@@ -142,20 +144,46 @@ function clean(o) {
     (p.sizes || []).forEach(sz => ['price', 'w', 'h'].forEach(k => { if (k in sz) sz[k] = nn(sz[k]); }));
     return p;
   });
+  const W = c.works || {}, ed = {}, nz = v => v !== '' && v != null && !(typeof v === 'number' && isNaN(v));
+  Object.entries(W.edits || {}).forEach(([id, e]) => { const r = {}; Object.entries(e || {}).forEach(([k, v]) => { if (nz(v)) r[k] = v; }); if (Object.keys(r).length) ed[id] = r; });
+  c.works = {}; const added = (W.added || []).filter(a => a && a.id && a.title);
+  if (added.length) c.works.added = added; if (Object.keys(ed).length) c.works.edits = ed; if ((W.hidden || []).length) c.works.hidden = [...new Set(W.hidden)];
+  if (!Object.keys(c.works).length) delete c.works;
+  const tt = {}; ['en', 'es', 'de'].forEach(l => { const o = {}; Object.entries((c.texts || {})[l] || {}).forEach(([k, v]) => { if (typeof v === 'string' && v.trim() && !(window.I18N && I18N[l] && I18N[l][k] === v)) o[k] = v; }); if (Object.keys(o).length) tt[l] = o; });
+  if (Object.keys(tt).length) c.texts = tt; else delete c.texts;
+  if (!c.cv || (!Array.isArray(c.cv.edu) && !Array.isArray(c.cv.exh))) delete c.cv;
+  if (!c.hero || !(c.hero.ids || []).length) delete c.hero;
+  c.version = 2; delete c.rev; delete c.updated;
   c.settings.backendUrl = String(c.settings.backendUrl || '').trim(); c.settings.podDelivery = String(c.settings.podDelivery || '').trim();
   c.settings.shippingEU = c.settings.shippingEU === '' || c.settings.shippingEU == null || isNaN(c.settings.shippingEU) ? null : Number(c.settings.shippingEU);
   return c;
 }
 const snapshot = () => JSON.stringify(clean(S));
 const dirty = () => snapshot() !== baseline;
-function persistDraft() { if (dirty()) ls.set('afm-admin-draft', snapshot()); else ls.del('afm-admin-draft'); }
+function persistDraft() { const sn = snapshot(); ls.set('afm-draft', sn); if (sn !== baseline) ls.set('afm-admin-draft', sn); else ls.del('afm-admin-draft'); }   // afm-draft feeds the "Preview" of the site
 function merge(d) {
   const base = DEFAULTS();
   const pod = d.pod && typeof d.pod === 'object' ? { enabled: !!d.pod.enabled, products: Array.isArray(d.pod.products) ? d.pod.products : [] } : base.pod;
-  S = { version: 1, features: { ...base.features, ...(d.features || {}) }, settings: { ...base.settings, ...(d.settings || {}) }, seller: { ...base.seller, ...(d.seller || {}) }, items: { ...(d.items || {}) }, pod: { ...(d.pod || {}), ...pod } };
+  const w = d.works || {}, tx3 = d.texts || {};
+  S = { version: 2, features: { ...base.features, ...(d.features || {}) }, settings: { ...base.settings, ...(d.settings || {}) }, seller: { ...base.seller, ...(d.seller || {}) }, items: { ...(d.items || {}) }, pod: { ...(d.pod || {}), ...pod },
+    works: { added: Array.isArray(w.added) ? w.added : [], edits: w.edits && typeof w.edits === 'object' ? w.edits : {}, hidden: Array.isArray(w.hidden) ? w.hidden : [] },
+    texts: { en: { ...(tx3.en || {}) }, es: { ...(tx3.es || {}) }, de: { ...(tx3.de || {}) } }, cv: d.cv && typeof d.cv === 'object' ? d.cv : null, hero: { ids: Array.isArray(d.hero && d.hero.ids) ? d.hero.ids : [] } };
 }
 const item = id => (S.items[id] ||= {});
-const forSale = () => WORKS.filter(w => (S.items[w.id] || {}).status === 'available' && S.items[w.id].price > 0).length;
+/* the works as the site will show them: shipped works with the edits applied, plus the ones added in the admin (hidden ones are flagged, not removed) */
+const WORK_EDIT_KEYS = ['title', 'year', 'yearLabel', 'cat', 'medium', 'family', 'r', 'c', 'wcm', 'hcm', 'img'];
+function allWorks() {
+  const hid = new Set(S.works.hidden || []);
+  const base = WORKS.map(w => { const e = S.works.edits[w.id] || {}, o = { ...w }; WORK_EDIT_KEYS.forEach(k => { if (e[k] !== undefined && e[k] !== '' && e[k] !== null) o[k] = e[k]; }); o._hidden = hid.has(w.id); o._edited = !!Object.keys(e).length; return o; });
+  return S.works.added.map(a => ({ status: 'inquire', cat: 'painting', family: 'oil', c: '#888888', ...a, _added: true, _hidden: hid.has(a.id) })).concat(base);
+}
+const imgSrc = (w, k) => {
+  const i = w.img;
+  if (i && i[k]) return /^(https?:|data:|blob:)/.test(i[k]) ? i[k] : '../' + i[k];
+  if (i && i.drive && /^[\w-]{10,}$/.test(i.drive)) return `https://lh3.googleusercontent.com/d/${i.drive}=w${k === 't' ? 400 : 1600}`;
+  return `../assets/img/works/${k === 't' ? 'thumb' : 'large'}/${w.id}.webp`;
+};
+const forSale = () => allWorks().filter(w => !w._hidden && (S.items[w.id] || {}).status === 'available' && S.items[w.id].price > 0).length;
 
 /* ───────────── status card ───────────── */
 function checks() {
@@ -178,7 +206,7 @@ function podMissing(p) {
   return m;
 }
 const podSellable = p => p.enabled && !podMissing(p).length;
-const podOffered = () => WORKS.filter(w => (S.items[w.id] || {}).prints).length;
+const podOffered = () => allWorks().filter(w => !w._hidden && (S.items[w.id] || {}).prints).length;
 function podChecks() {
   const s = S.settings, c = S.seller, pd = S.pod;
   return [
@@ -209,19 +237,21 @@ function renderStatus() {
 /* ───────────── tabs ───────────── */
 function renderTabs() {
   const nav = $('#tabs'); nav.innerHTML = '';
-  ['works', 'shop', 'pod', 'seller', 'features', 'publish'].forEach(k => nav.appendChild(el('button', { type: 'button', class: 'chip', role: 'tab', 'aria-pressed': String(tab === k), text: tx('tab.' + k), onclick: () => { tab = k; renderTabs(); renderPanel(); } })));
-  $('#top-publish').textContent = tx('publish'); $('#t-view').textContent = tx('view');
+  ['works', 'texts', 'cv', 'shop', 'pod', 'seller', 'features', 'claude', 'backups'].forEach(k => nav.appendChild(el('button', { type: 'button', class: 'chip', role: 'tab', 'aria-pressed': String(tab === k), text: tx('tab.' + k), onclick: () => { tab = k; renderTabs(); renderPanel(); } })));
+  $('#top-publish').textContent = tx('publish'); $('#t-view').textContent = tx('view'); $('#t-prev').textContent = tx('preview'); $('#t-out').textContent = tx('signout');
   document.querySelectorAll('[data-alang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.alang === L)));
 }
 document.querySelectorAll('[data-alang]').forEach(b => b.addEventListener('click', () => { L = b.dataset.alang; ls.set('afm-admin-lang', L); document.documentElement.lang = L; renderAll(); }));
-$('#top-publish').addEventListener('click', () => { tab = 'publish'; renderTabs(); renderPanel(); });
+$('#top-publish').addEventListener('click', () => publish());
+$('#t-out').addEventListener('click', () => signOut());
+$('#t-prev').addEventListener('click', () => { persistDraft(); window.open('../?preview=1', 'afm-preview'); });
 
 const field = (label, input, help) => el('label', { class: 'field' }, [el('span', { class: 'lbl', text: label }), input, help ? el('small', { class: 'help', text: help }) : null]);
 const bind = (obj, key, input, { num = false } = {}) => { input.value = obj[key] ?? ''; input.addEventListener('input', () => { obj[key] = num ? (input.value === '' ? null : Number(input.value)) : input.value; renderStatus(); }); return input; };
 
 function renderPanel() {
   const p = $('#panel'); p.innerHTML = '';
-  ({ works: panelWorks, shop: panelShop, pod: panelPod, seller: panelSeller, features: panelFeatures, publish: panelPublish })[tab](p);
+  ({ works: panelWorks, shop: panelShop, pod: panelPod, seller: panelSeller, features: panelFeatures, ...ADMIN.panels })[tab](p);
 }
 
 /* works */
@@ -231,24 +261,26 @@ function panelWorks(p) {
   const q = el('input', { type: 'search', value: WF.q, placeholder: tx('w.search') }); q.addEventListener('input', () => { WF.q = q.value.toLowerCase(); fillRows(); });
   const st = el('select'); [['all', tx('w.all')], ...STATUSES.map(s => [s, tx('s.' + s)])].forEach(([v, l]) => st.appendChild(el('option', { value: v, text: l }))); st.value = WF.status; st.addEventListener('change', () => { WF.status = st.value; fillRows(); });
   const ct = el('select'); [['all', tx('w.all')], ['painting', tx('w.paint')], ['drawing', tx('w.draw')]].forEach(([v, l]) => ct.appendChild(el('option', { value: v, text: l }))); ct.value = WF.cat; ct.addEventListener('change', () => { WF.cat = ct.value; fillRows(); });
+  const vs = el('select'); [['all', tx('w.all')], ['shown', tx('w.vis.shown')], ['hidden', tx('w.vis.hidden')]].forEach(([v, l]) => vs.appendChild(el('option', { value: v, text: l }))); vs.value = WF.vis; vs.addEventListener('change', () => { WF.vis = vs.value; fillRows(); });
   const count = el('span', { class: 'cnt' });
   // bulk
   const bs = el('select'); STATUSES.forEach(s => bs.appendChild(el('option', { value: s, text: tx('s.' + s) })));
   const bp = el('input', { type: 'number', min: '0', step: '1', placeholder: '€' });
   const bpr = el('select'); [['', tx('w.bulk.nochange')], ['on', tx('w.bulk.pon')], ['off', tx('w.bulk.poff')]].forEach(([v, l]) => bpr.appendChild(el('option', { value: v, text: l })));
+  const bvis = el('select'); [['', tx('w.bulk.nochange')], ['show', tx('w.bulk.show')], ['hide', tx('w.bulk.hide')]].forEach(([v, l]) => bvis.appendChild(el('option', { value: v, text: l })));
   const selAll = el('input', { type: 'checkbox' });
   const selLbl = el('span', { class: 'cnt' });
-  const apply = el('button', { type: 'button', class: 'btn btn-ghost sm', text: tx('w.bulk.apply'), onclick: () => { WF.sel.forEach(id => { const it = item(id); it.status = bs.value; if (bp.value !== '') it.price = Number(bp.value); if (bpr.value) it.prints = bpr.value === 'on' ? true : undefined; }); fillRows(); renderStatus(); } });
-  bar.append(field(tx('w.search'), q), field(tx('w.status'), st), field(tx('w.cat'), ct), el('div', { class: 'grow' }, count),
-    el('div', { class: 'bulk' }, [el('label', { class: 'check' }, [selAll, el('span', { text: tx('w.sel') })]), field(tx('w.status'), bs), field(tx('w.bulk.price'), bp), field(tx('w.bulk.prints'), bpr), apply, selLbl]));
+  const apply = el('button', { type: 'button', class: 'btn btn-ghost sm', text: tx('w.bulk.apply'), onclick: () => { WF.sel.forEach(id => { const it = item(id); it.status = bs.value; if (bp.value !== '') it.price = Number(bp.value); if (bpr.value) it.prints = bpr.value === 'on' ? true : undefined; if (bvis.value) { const h = S.works.hidden.filter(x => x !== id); if (bvis.value === 'hide') h.push(id); S.works.hidden = h; } }); fillRows(); renderStatus(); } });
+  bar.append(el('button', { type: 'button', class: 'btn btn-primary sm', text: tx('w.add'), onclick: () => window.ADMIN.editWork && window.ADMIN.editWork(null, fillRows) }), field(tx('w.search'), q), field(tx('w.status'), st), field(tx('w.cat'), ct), field(tx('w.vis'), vs), el('div', { class: 'grow' }, count),
+    el('div', { class: 'bulk' }, [el('label', { class: 'check' }, [selAll, el('span', { text: tx('w.sel') })]), field(tx('w.status'), bs), field(tx('w.bulk.price'), bp), field(tx('w.bulk.prints'), bpr), field(tx('w.vis'), bvis), apply, selLbl]));
   p.appendChild(bar);
-  const tbl = el('table', { class: 'wt' }); tbl.appendChild(el('thead', {}, el('tr', {}, ['', '', tx('w.th.work'), tx('w.th.status'), tx('w.th.price'), tx('w.th.ship'), tx('w.th.prints'), tx('w.th.note')].map(h => el('th', { text: h })))));
+  const tbl = el('table', { class: 'wt' }); tbl.appendChild(el('thead', {}, el('tr', {}, ['', '', tx('w.th.work'), tx('w.th.shown'), tx('w.th.status'), tx('w.th.price'), tx('w.th.ship'), tx('w.th.prints'), tx('w.th.note'), ''].map(h => el('th', { text: h })))));
   const body = el('tbody'); tbl.appendChild(body); p.appendChild(tbl);
   let shown = [];
   selAll.addEventListener('change', () => { shown.forEach(w => selAll.checked ? WF.sel.add(w.id) : WF.sel.delete(w.id)); fillRows(); });
   function fillRows() {
     body.innerHTML = '';
-    shown = WORKS.filter(w => (WF.cat === 'all' || w.cat === WF.cat) && (!WF.q || w.title.toLowerCase().includes(WF.q)) && (WF.status === 'all' || ((S.items[w.id] || {}).status || 'inquire') === WF.status));
+    shown = allWorks().filter(w => (WF.cat === 'all' || w.cat === WF.cat) && (!WF.q || w.title.toLowerCase().includes(WF.q)) && (WF.status === 'all' || ((S.items[w.id] || {}).status || 'inquire') === WF.status) && (WF.vis === 'all' || (WF.vis === 'hidden') === !!w._hidden));
     count.textContent = tx('w.count', { n: shown.length }); selLbl.textContent = tx('w.sel1', { n: WF.sel.size });
     shown.forEach(w => {
       const it = S.items[w.id] || {}, tr = el('tr');
@@ -260,11 +292,13 @@ function panelWorks(p) {
       const note = el('input', { type: 'text', class: 'note', placeholder: '' }); note.value = it.note || '';
       const pr = el('input', { type: 'checkbox', 'aria-label': tx('w.th.prints') }); pr.checked = !!it.prints;
       const warn = el('div', { class: 'sub', text: '' });
+      const on = el('input', { type: 'checkbox', class: 'sw-toggle', role: 'switch', 'aria-label': tx('w.th.shown') + ': ' + w.title }); on.checked = !w._hidden; tr.classList.toggle('off', !on.checked);
+      on.addEventListener('change', () => { const h = S.works.hidden.filter(x => x !== w.id); if (!on.checked) h.push(w.id); S.works.hidden = h; tr.classList.toggle('off', !on.checked); renderStatus(); });
       const upd = () => { const cur = item(w.id); cur.status = sel.value; cur.price = price.value === '' ? undefined : Number(price.value); cur.shipping = ship.value === '' ? undefined : Number(ship.value); cur.note = note.value; cur.prints = pr.checked ? true : undefined; warn.textContent = cur.status === 'available' && !(cur.price > 0) ? tx('w.price.req') : ''; mark(); renderStatus(); };
       [sel, price, ship, note, pr].forEach(n => n.addEventListener('input', upd)); sel.addEventListener('change', upd);
-      tr.append(el('td', {}, cb), el('td', {}, el('img', { src: `../assets/img/works/thumb/${w.id}.webp`, alt: '', loading: 'lazy' })),
-        el('td', {}, [el('div', { class: 'ti', text: w.title }), el('div', { class: 'sub', text: [w.yearLabel || w.year || '—', w.wcm ? `${w.hcm} × ${w.wcm} cm` : ''].filter(Boolean).join(' · ') }), warn]),
-        el('td', {}, sel), el('td', {}, price), el('td', {}, ship), el('td', { class: 'pr' }, pr), el('td', {}, note));
+      tr.append(el('td', {}, cb), el('td', {}, el('img', { src: imgSrc(w, 't'), alt: '', loading: 'lazy' })),
+        el('td', {}, [el('div', { class: 'ti', text: w.title }), (w._hidden || w._added || w._edited) ? el('div', { class: 'badges' }, [w._added ? el('span', { class: 'bdg new', text: tx('w.badge.new') }) : null, w._hidden ? el('span', { class: 'bdg off', text: tx('w.badge.hidden') }) : null, w._edited ? el('span', { class: 'bdg', text: tx('w.badge.edited') }) : null]) : null, el('div', { class: 'sub', text: [w.yearLabel || w.year || '—', w.wcm ? `${w.hcm} × ${w.wcm} cm` : ''].filter(Boolean).join(' · ') }), warn]),
+        el('td', { class: 'shown' }, on), el('td', {}, sel), el('td', {}, price), el('td', {}, ship), el('td', { class: 'pr' }, pr), el('td', {}, note), el('td', {}, el('button', { type: 'button', class: 'btn btn-ghost sm', text: tx('w.edit'), onclick: () => window.ADMIN.editWork && window.ADMIN.editWork(w.id, fillRows) })));
       mark(); if (sel.value === 'available' && !(price.value > 0)) warn.textContent = tx('w.price.req');
       body.appendChild(tr);
     });
@@ -370,17 +404,17 @@ function panelPod(p) {
 
   /* 3 · files per work */
   const fc = el('div', { class: 'ad-card' }, [el('h3', { text: tx('pd.files.title') }), el('p', { class: 'help', text: tx('pd.files.help') })]);
-  const offered = WORKS.filter(w => (S.items[w.id] || {}).prints);
+  const offered = allWorks().filter(w => !w._hidden && (S.items[w.id] || {}).prints);
   if (!offered.length) fc.appendChild(el('p', { class: 'ad-warn', text: tx('pd.files.none') }));
   else {
-    const t = el('table', { class: 'wt pf' }); t.appendChild(el('thead', {}, el('tr', {}, ['', tx('w.th.work'), tx('pd.files.print'), tx('pd.files.apparel'), tx('pd.files.edition')].map(h => el('th', { text: h })))));
+    const t = el('table', { class: 'wt pf' }); t.appendChild(el('thead', {}, el('tr', {}, ['', tx('w.th.work'), tx('pd.files.print'), tx('pd.files.apparel'), tx('pd.files.edition'), tx('pd.files.orig')].map(h => el('th', { text: h })))));
     const tb = el('tbody'); t.appendChild(tb);
     offered.forEach(w => {
-      const it = item(w.id), pf = el('input', { type: 'text', placeholder: `assets/img/works/print/${w.id}.jpg`, spellcheck: 'false' }), af = el('input', { type: 'text', placeholder: '', spellcheck: 'false' }), ed = el('input', { type: 'number', min: '0', step: '1', placeholder: '—' });
+      const it = item(w.id), pf = el('input', { type: 'text', placeholder: tx('pd.files.ph'), spellcheck: 'false' }), af = el('input', { type: 'text', placeholder: '', spellcheck: 'false' }), ed = el('input', { type: 'number', min: '0', step: '1', placeholder: '—' });
       pf.value = it.printFile || ''; af.value = it.apparelFile || ''; ed.value = it.edition > 0 ? it.edition : '';
       const upd = () => { it.printFile = pf.value; it.apparelFile = af.value; it.edition = ed.value === '' ? undefined : Number(ed.value); renderStatus(); };
       [pf, af, ed].forEach(n => n.addEventListener('input', upd));
-      tb.appendChild(el('tr', {}, [el('td', {}, el('img', { src: `../assets/img/works/thumb/${w.id}.webp`, alt: '', loading: 'lazy' })), el('td', {}, el('div', { class: 'ti', text: w.title })), el('td', {}, pf), el('td', {}, af), el('td', {}, ed)]));
+      tb.appendChild(el('tr', {}, [el('td', {}, el('img', { src: imgSrc(w, 't'), alt: '', loading: 'lazy' })), el('td', {}, el('div', { class: 'ti', text: w.title })), el('td', {}, pf), el('td', {}, af), el('td', {}, ed), window.ADMIN.origCell ? window.ADMIN.origCell(w) : el('td')]));
     });
     fc.appendChild(t);
   }
@@ -396,6 +430,14 @@ function panelSeller(p) {
     .forEach(([k, lab, type]) => g.appendChild(field(tx(lab), bind(c, k, el('input', { type })))));
   const vat = el('select'); [['unset', tx('se.vat.unset')], ['included', tx('se.vat.included')], ['exempt', tx('se.vat.exempt')], ['outside', tx('se.vat.outside')]].forEach(([v, l]) => vat.appendChild(el('option', { value: v, text: l }))); vat.value = c.vat || 'unset'; vat.addEventListener('change', () => { c.vat = vat.value; renderStatus(); });
   g.appendChild(field(tx('se.vat'), vat, tx('se.vat.help')));
+  const HOSTS = [['', tx('se.host.unset')], ['cloudflare', 'Cloudflare'], ['netlify', 'Netlify'], ['github', 'GitHub Pages'], ['vercel', 'Vercel'], ['__other', tx('se.host.other')]];
+  const host = el('select'); HOSTS.forEach(([v, l]) => host.appendChild(el('option', { value: v, text: l })));
+  const known = HOSTS.some(h => h[0] === S.settings.hosting && h[0] !== '__other');
+  const hostOther = el('input', { type: 'text', placeholder: 'Name (Company, Country)', value: known ? '' : (S.settings.hosting || '') });
+  host.value = known ? S.settings.hosting : (S.settings.hosting ? '__other' : ''); hostOther.hidden = host.value !== '__other';
+  host.addEventListener('change', () => { hostOther.hidden = host.value !== '__other'; S.settings.hosting = host.value === '__other' ? hostOther.value : host.value; renderStatus(); });
+  hostOther.addEventListener('input', () => { S.settings.hosting = hostOther.value; renderStatus(); });
+  g.appendChild(el('div', { class: 'field' }, [el('span', { class: 'lbl', text: tx('se.host') }), host, hostOther, el('small', { class: 'help', text: tx('se.host.help') })]));
   card.appendChild(g); p.appendChild(card);
 }
 
@@ -407,71 +449,97 @@ function panelFeatures(p) {
   p.appendChild(card);
 }
 
-/* publish */
-function ghDefaults() {
-  const host = location.hostname, m = host.match(/^([^.]+)\.github\.io$/);
-  const pre = location.pathname.replace(/admin\/?(index\.html)?$/, '').replace(/^\//, '');
-  return { repo: m ? `${m[1]}/${host}` : '', branch: 'main', path: pre + 'assets/data/shop.json' };
+/* ───────────── backend: sign-in, saving ───────────── */
+const KEY_STORE = 'afm-admin-key', URL_STORE = 'afm-admin-backend';
+let KEY = '', BACKEND = '', HEALTH = null, busy = false;
+const okUrl = u => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/.test((u || '').trim());
+async function api(action, body = {}) {
+  const r = await fetch(BACKEND, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, key: KEY, ...body }) });
+  return r.json();
 }
-function getGH() { const d = ghDefaults(), j = JSON.parse(ls.get('afm-admin-gh') || '{}'); return { ...d, ...j, token: ss.get('afm-admin-token') || ls.get('afm-admin-token') || '' }; }
-function panelPublish(p) {
-  const gh = getGH();
-  const card = el('div', { class: 'ad-card' }, [el('h3', { text: tx('pu.title') }), el('p', { class: 'help', text: tx('pu.help') })]);
-  const repo = el('input', { type: 'text', value: gh.repo, placeholder: 'owner/repo' }), br = el('input', { type: 'text', value: gh.branch }), path = el('input', { type: 'text', value: gh.path });
-  const token = el('input', { type: 'password', value: gh.token, autocomplete: 'off', spellcheck: 'false' });
-  const rem = el('input', { type: 'checkbox' }); rem.checked = !!ls.get('afm-admin-token');
-  const g = el('div', { class: 'ad-grid' }, [field(tx('pu.repo'), repo), field(tx('pu.branch'), br), field(tx('pu.path'), path)]);
-  const log = el('div', { class: 'ad-log', role: 'status', 'aria-live': 'polite' });
-  const say = (m, cls = '') => { log.innerHTML = ''; log.appendChild(el('span', { class: cls, text: m })); };
-  const read = () => { const v = { repo: repo.value.trim(), branch: br.value.trim() || 'main', path: path.value.trim().replace(/^\//, ''), token: token.value.trim() }; ls.set('afm-admin-gh', JSON.stringify({ repo: v.repo, branch: v.branch, path: v.path })); if (rem.checked) { ls.set('afm-admin-token', v.token); ss.del('afm-admin-token'); } else { ss.set('afm-admin-token', v.token); ls.del('afm-admin-token'); } return v; };
-  const headers = t => ({ Authorization: `Bearer ${t}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
-  const test = el('button', { type: 'button', class: 'btn btn-ghost', text: tx('pu.test'), onclick: async () => {
-    const v = read(); if (!v.repo || !v.token) return say(tx('pu.norepo'), 'bad');
-    try { const r = await fetch(`https://api.github.com/repos/${v.repo}`, { headers: headers(v.token) }); if (!r.ok) throw new Error(r.status + ' ' + r.statusText); say(tx('pu.testok', { repo: v.repo }), 'ok'); } catch (e) { say(tx('pu.fail') + ': ' + e.message, 'bad'); }
-  } });
-  const go = el('button', { type: 'button', class: 'btn btn-primary', text: tx('pu.go'), onclick: async () => {
-    const v = read(); if (!v.repo || !v.token || !v.path) return say(tx('pu.norepo'), 'bad');
-    const api = `https://api.github.com/repos/${v.repo}/contents/${v.path.split('/').map(encodeURIComponent).join('/')}`;
-    const content = JSON.stringify(clean(S), null, 2) + '\n';
-    try {
-      go.disabled = true; say('…');
-      let sha; const cur = await fetch(`${api}?ref=${encodeURIComponent(v.branch)}`, { headers: headers(v.token), cache: 'no-store' });
-      if (cur.ok) {
-        const cj = await cur.json(); sha = cj.sha;
-        if (serverSnap && cj.content) {            // somebody else (another device, a manual commit) changed shop.json since this page loaded?
-          let rs = null; const keep = S;
-          try { merge(JSON.parse(decodeURIComponent(escape(atob(cj.content.replace(/\s/g, '')))))); rs = snapshot(); } catch (e) { rs = null; } finally { S = keep; }
-          if (rs !== null && rs !== serverSnap && !confirm(tx('pu.conflict'))) { say(tx('pu.cancelled')); return; }
-        }
-      } else if (cur.status !== 404) throw new Error(cur.status + ' ' + cur.statusText);
-      const r = await fetch(api, { method: 'PUT', headers: { ...headers(v.token), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'Update shop data (admin)', content: btoa(unescape(encodeURIComponent(content))), branch: v.branch, ...(sha ? { sha } : {}) }) });
-      if (!r.ok) throw new Error(r.status + ' ' + ((await r.json().catch(() => ({}))).message || r.statusText));
-      const j = await r.json(); baseline = serverSnap = snapshot(); persistDraft(); renderStatus();
-      say(tx('pu.ok') + (j.commit && j.commit.html_url ? '\n' + j.commit.html_url : ''), 'ok');
-    } catch (e) { say(tx('pu.fail') + ': ' + e.message, 'bad'); } finally { go.disabled = false; }
-  } });
-  const dl = el('button', { type: 'button', class: 'btn btn-ghost', text: tx('pu.download'), onclick: () => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(clean(S), null, 2) + '\n'], { type: 'application/json' })), download: 'shop.json' }); document.body.appendChild(a); a.click(); a.remove(); } });
-  const file = el('input', { type: 'file', accept: 'application/json', hidden: true, onchange: async () => { try { merge(JSON.parse(await file.files[0].text())); say(tx('pu.imported'), 'ok'); renderAll(); } catch (e) { say(tx('pu.fail') + ': ' + e.message, 'bad'); } } });
-  const imp = el('button', { type: 'button', class: 'btn btn-ghost', text: tx('pu.import'), onclick: () => file.click() });
-  card.append(g, field(tx('pu.token'), token), el('label', { class: 'check' }, [rem, el('span', { text: tx('pu.remember') })]), el('p', { class: 'help', text: tx('pu.how') }), el('div', { class: 'ad-actions' }, [test, go, dl, imp, file]), log);
-  p.appendChild(card);
-}
-addEventListener('beforeunload', e => { if (dirty() && !ls.get('afm-admin-draft')) { e.preventDefault(); e.returnValue = ''; } });
+const errText = j => tx('err.' + (j && j.error), { d: j && j.detail }) !== 'err.' + (j && j.error) ? tx('err.' + j.error, { d: j.detail }) : tx('err.other', { e: (j && j.error) || '?' });
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 4200); }
 
-/* ───────────── init ───────────── */
-function renderAll() { document.documentElement.lang = L; renderTabs(); renderStatus(); renderPanel(); }
-(async () => {
-  let loaded = false;
-  try { const r = await fetch('../assets/data/shop.json?v=' + Date.now(), { cache: 'no-store' }); if (r.ok) { merge(await r.json()); loaded = true; } } catch (e) { /* offline or file:// */ }
-  baseline = snapshot(); if (loaded) serverSnap = baseline;
+async function publish() {
+  if (busy) return;
+  const btn = $('#top-publish'); busy = true; btn.disabled = true;
+  try {
+    if (!S.settings.backendUrl) S.settings.backendUrl = BACKEND;
+    let j = await api('admin_save', { data: clean(S), baseRev: REV });
+    if (j && j.error === 'conflict') {
+      if (!confirm(tx('pu.conflict', { n: j.detail }))) { toast(tx('pu.cancelled')); return; }
+      j = await api('admin_save', { data: clean(S), baseRev: parseInt(j.detail, 10) || 0 });
+    }
+    if (!j || !j.ok) { toast(tx('pu.fail') + ': ' + errText(j)); return; }
+    REV = j.rev; baseline = snapshot(); persistDraft(); renderStatus(); toast(tx('pu.ok', { n: REV }));
+    if (window.ADMIN.afterSave) window.ADMIN.afterSave();
+  } catch (e) { toast(tx('pu.fail') + ': ' + (e.message || e)); } finally { busy = false; btn.disabled = false; }
+}
+function signOut() { ss.del(KEY_STORE); ls.del(KEY_STORE); KEY = ''; location.reload(); }
+
+function showLogin(baked, msg) {
+  let box = $('#login'); if (box) box.remove();
+  const key = el('input', { type: 'password', autocomplete: 'current-password', spellcheck: 'false', 'aria-label': tx('lg.key') });
+  const url = el('input', { type: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: 'https://script.google.com/macros/s/…/exec', value: BACKEND });
+  const rem = el('input', { type: 'checkbox' }); rem.checked = !!ls.get(KEY_STORE);
+  const err = el('p', { class: 'lg-err', role: 'alert', text: msg || '' });
+  const go = el('button', { type: 'submit', class: 'btn btn-primary', text: tx('lg.go') });
+  const form = el('form', { class: 'lg-card', onsubmit: async e => {
+    e.preventDefault(); err.textContent = '';
+    BACKEND = url.value.trim(); KEY = key.value;
+    if (!okUrl(BACKEND)) { err.textContent = tx('lg.badurl'); return; }
+    go.disabled = true; go.textContent = tx('lg.checking');
+    try {
+      const j = await api('admin_login');
+      if (!j || !j.ok) { err.textContent = errText(j); return; }
+      ls.set(URL_STORE, BACKEND); (rem.checked ? ls : ss).set(KEY_STORE, KEY); (rem.checked ? ss : ls).del(KEY_STORE);
+      enter(j, baked);
+    } catch (x) { err.textContent = tx('lg.network'); } finally { go.disabled = false; go.textContent = tx('lg.go'); }
+  } }, [
+    el('span', { class: 'mono', text: 'Admin' }), el('h1', { text: 'Andrés Felipe Marín' }), el('p', { class: 'help', text: tx('lg.help') }),
+    field(tx('lg.key'), key), okUrl(BACKEND) ? null : field(tx('lg.url'), url, tx('lg.url.help')),
+    el('label', { class: 'check' }, [rem, el('span', { text: tx('lg.remember') })]), err, go,
+    el('p', { class: 'help', text: tx('lg.lost') })
+  ]);
+  if (okUrl(BACKEND)) form.appendChild(el('button', { type: 'button', class: 'link-btn', text: tx('lg.changeurl'), onclick: () => { BACKEND = ''; showLogin(baked); } }));
+  document.body.appendChild(el('div', { id: 'login', class: 'lg' }, form)); key.focus();
+}
+function enter(j, baked) {
+  const first = !j.data;                                   // nothing saved in the backend yet: start from the file that ships with the site
+  const draft = ls.get('afm-admin-draft');                 // read BEFORE rendering: rendering writes a fresh draft
+  merge(j.data || baked || {}); REV = j.rev || 0; HEALTH = j.health || null;
+  if (!S.settings.backendUrl) S.settings.backendUrl = BACKEND;
+  baseline = first ? '' : snapshot();
+  const lg = $('#login'); if (lg) lg.remove();
+  $('.ad-main').hidden = false; $('.ad-bar').hidden = false;
   renderAll();
-  if (!loaded) $('#status-card').appendChild(el('p', { class: 'help', text: tx('pu.local') }));
-  const draft = ls.get('afm-admin-draft');
-  if (draft && draft !== baseline) {
+  if (draft && draft !== baseline && draft !== snapshot()) {
     const box = el('div', { class: 'ad-warn' }, [el('span', { text: tx('pu.draft') + ' ' }),
-      el('button', { type: 'button', class: 'link-btn', text: tx('pu.restore'), onclick: () => { try { merge(JSON.parse(draft)); } catch (e) {} box.remove(); renderAll(); } }), ' · ',
+      el('button', { type: 'button', class: 'link-btn', text: tx('pu.restore'), onclick: () => { try { merge(JSON.parse(draft)); } catch (e) { /* ignore */ } box.remove(); renderAll(); } }), ' · ',
       el('button', { type: 'button', class: 'link-btn', text: tx('pu.discard'), onclick: () => { ls.del('afm-admin-draft'); box.remove(); renderStatus(); } })]);
     $('.ad-main').insertBefore(box, $('#status-card'));
   }
-})();
+}
+addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ───────────── what the content editors (admin-content.js) can use ───────────── */
+function renderAll() { document.documentElement.lang = L; renderTabs(); renderStatus(); renderPanel(); }
+window.ADMIN = {
+  panels: {}, panelWorks, el, $, ls, ss, field, bind, tx, toast, api, publish, renderStatus, renderPanel, renderAll, allWorks, imgSrc, clean, snapshot, merge, dirty,
+  get S() { return S; }, get L() { return L; }, get REV() { return REV; }, set REV(v) { REV = v; }, get HEALTH() { return HEALTH; }, get BACKEND() { return BACKEND; },
+  markSaved() { baseline = snapshot(); persistDraft(); renderStatus(); },
+  addStrings(o) { Object.keys(o).forEach(l => Object.assign(ADM[l] || (ADM[l] = {}), o[l])); }
+};
+
+/* ───────────── start ───────────── */
+$('.ad-main').hidden = true; $('.ad-bar').hidden = true;
+window.ADMIN.start = async () => {
+  let baked = null;
+  try { const r = await fetch('../assets/data/shop.json?v=' + Date.now(), { cache: 'no-store' }); if (r.ok) baked = await r.json(); } catch (e) { /* file:// or offline */ }
+  BACKEND = ls.get(URL_STORE) || (baked && baked.settings && baked.settings.backendUrl) || '';
+  KEY = ss.get(KEY_STORE) || ls.get(KEY_STORE) || '';
+  if (KEY && okUrl(BACKEND)) {
+    try { const j = await api('admin_login'); if (j && j.ok) return enter(j, baked); showLogin(baked, errText(j)); } catch (e) { showLogin(baked, tx('lg.network')); }
+  } else showLogin(baked);
+};
 })();

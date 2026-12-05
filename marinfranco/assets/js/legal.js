@@ -12,6 +12,7 @@ const L = () => LEGAL[lang];
 const missing = () => `<span class="missing">${esc(L()['ui.missing'])}</span>`;
 const val = v => (v && String(v).trim() ? esc(String(v).trim()) : missing());
 
+const HOSTS = { github: 'GitHub Pages (GitHub, Inc., USA)', cloudflare: 'Cloudflare (Cloudflare, Inc., USA)', netlify: 'Netlify (Netlify, Inc., USA)', vercel: 'Vercel (Vercel, Inc., USA)' };
 const PARTNER = { prodigi: 'Prodigi', gelato: 'Gelato' };
 const partnerNames = () => [...new Set((pod.products || []).filter(p => p.enabled && PARTNER[p.provider]).map(p => PARTNER[p.provider]))].join(', ');
 function vars() {
@@ -31,6 +32,8 @@ function vars() {
     controllernote: seller.vat === 'outside' ? `${esc(ui['ui.controller.outside'])} ${missing()}` : '',
     formsentence: settings.backendUrl && pod.enabled ? esc(ui['ui.forms.backend']) : settings.formProvider ? esc(ui['ui.forms']).replace('{provider}', esc(settings.formProvider)) : '',
     partners: partnerNames() || missing(), poddelivery: val(settings.podDelivery || settings.delivery),
+    hosting: settings.hosting ? esc(HOSTS[settings.hosting] || settings.hosting) : missing(),
+    loadsentence: settings.backendUrl ? esc(ui['ui.load.backend']) : '',
     provider: esc(settings.formProvider || ''), date: ''
   };
 }
@@ -65,6 +68,19 @@ document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click'
 $('#theme').addEventListener('click', () => { const th = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = th; store.set('afm-theme', th); });
 $('#print').addEventListener('click', () => print());
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
-fetch('assets/data/shop.json?v=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => { seller = d.seller || {}; settings = d.settings || {}; pod = d.pod || {}; render(); });
+/* the data comes from the same places as on the site: the file shipped with it, the copy cached in this browser, then the live copy from the backend */
+const useData = d => { seller = d.seller || {}; settings = d.settings || {}; pod = d.pod || {}; render(); };
+(async () => {
+  let base = {}; try { const r = await fetch('assets/data/shop.json?v=' + Date.now(), { cache: 'no-store' }); if (r.ok) base = await r.json(); } catch (e) { /* offline */ }
+  let c = null; try { c = JSON.parse(store.get('afm-site') || 'null'); } catch (e) { /* none */ }
+  const cur = c && c.data && c.rev > (base.rev || 0) ? c.data : base; cur.settings = Object.assign({}, base.settings, cur.settings);
+  useData(cur);
+  const url = /^https:\/\/script\.google\.com\/macros\/s\//.test(cur.settings.backendUrl || '') ? cur.settings.backendUrl : '';
+  if (!url) return;
+  try {
+    const j = await (await fetch(url + (url.includes('?') ? '&' : '?') + 'action=site&since=' + (cur.rev || 0))).json();
+    if (j && j.ok && j.data && j.rev > (cur.rev || 0)) { j.data.settings = Object.assign({}, base.settings, j.data.settings); store.set('afm-site', JSON.stringify({ rev: j.rev, data: j.data })); useData(j.data); }
+  } catch (e) { /* keep what is shown */ }
+})();
 render();
 })();

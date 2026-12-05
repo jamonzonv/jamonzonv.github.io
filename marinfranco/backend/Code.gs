@@ -6,12 +6,14 @@
  *   capture   takes the PayPal payment, then sends the order to the print partner (Prodigi or Gelato)
  *   health    shows which settings are in place (no secrets)
  *   verify    certificate lookup for numbered digital editions
+ *   site      the published website data (prices, availability, texts, new works): the site reads it, the admin writes it
+ *   admin_*   sign-in, save, image upload, originals list, history and restore for the admin page (needs ADMIN_KEY)
  *
  * Setup: backend/SETUP.md.  Secrets live in Project Settings → Script properties, never in this file or on the site.
  * Everything here runs on Google's servers under the account that deploys it.
  */
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const EU = ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE'];
 const FILE_OK = /\.(jpe?g|png|webp|gif|heic|heif|avif|pdf)$/i;
 const LIMITS = { files: 6, fileBytes: 9 * 1048576, totalBytes: 14 * 1048576, message: 8000, perEmailPerHour: 4, allPerHour: 40 };
@@ -21,6 +23,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   try {
     if (p.action === 'verify') return json_(verify_(p.code));
+    if (p.action === 'site') return json_(siteGet_(p));
     return json_(health_());
   } catch (err) { return json_(fail_(err)); }
 }
@@ -33,6 +36,12 @@ function doPost(e) {
       case 'contact': return json_(contact_(b));
       case 'create': return json_(createOrder_(b));
       case 'capture': return json_(captureOrder_(b));
+      case 'admin_login': return json_(adminLogin_(b));
+      case 'admin_save': return json_(adminSave_(b));
+      case 'admin_upload': return json_(adminUpload_(b));
+      case 'admin_originals': return json_(adminOriginals_(b));
+      case 'admin_history': return json_(adminHistory_(b));
+      case 'admin_restore': return json_(adminRestore_(b));
       default: return json_({ ok: false, error: 'unknown_action' });
     }
   } catch (err) { return json_(fail_(err)); }
@@ -75,6 +84,7 @@ function health_() {
     prodigi: { key: !!prop_('PRODIGI_KEY'), sandbox: prop_('PRODIGI_SANDBOX', 'yes') === 'yes' },
     gelato: { key: !!prop_('GELATO_KEY'), draft: prop_('GELATO_DRAFT', 'yes') === 'yes' },
     live: prop_('POD_LIVE') === 'yes',
+    admin: { key: prop_('ADMIN_KEY').length >= 16, folder: !!prop_('DRIVE_FOLDER_ID'), saved: !!prop_('SITE_REV') },
     mailQuota: (() => { try { return MailApp.getRemainingDailyQuota(); } catch (e) { return null; } })()
   };
 }
@@ -107,6 +117,8 @@ function contact_(b) {
 
 /* ───────────── catalogue (the public shop.json is the single source of truth for prices) ───────────── */
 function loadShop_() {
+  const stored = readSite_();                                       // the admin's data lives in this backend: no fetch from the website needed
+  if (stored) return stored;
   const cache = CacheService.getScriptCache(), hit = cache.get('shop');
   if (hit) { try { return JSON.parse(hit); } catch (e) { /* refetch */ } }
   if (!siteUrl_()) throw err_('not_configured', 'SITE_URL');
@@ -217,12 +229,38 @@ function captureOrder_(b) {
 }
 
 /* ───────────── print partners ───────────── */
-function printUrl_(shop, workId, prod) {
+/** A Google Drive share link or file id becomes a direct-download address the printer can fetch. */
+function driveDirect_(f) {
+  const m = String(f).match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);
+  return m ? 'https://drive.usercontent.google.com/download?id=' + m[1] + '&export=download' : f;
+}
+/** The high-quality original of a work: the file <work-id>.jpg (or .png/.tif/…) in the Drive folder "originals". null when there is none. */
+function originalFor_(workId) {
+  if (!prop_('DRIVE_FOLDER_ID')) return null;
+  try {
+    const want = String(workId).toLowerCase(), it = sub_('originals').getFiles();
+    while (it.hasNext()) { const f = it.next(); if (f.getName().replace(/\.[^.]+$/, '').toLowerCase() === want) return f; }
+  } catch (e) { console.error('originals: ' + e); }
+  return null;
+}
+/** Where the print partner downloads the file from. Order of preference: an address set in the admin → the original in Drive → the site's own print folder. */
+function printUrl_(shop, workId, prod, share) {
   const it = (shop.items || {})[workId] || {};
   const own = prod.kind === 'tee' || prod.kind === 'hoodie' ? it.apparelFile : '';
-  const f = own || it.printFile;
+  const f = driveDirect_(own || it.printFile || '');
   if (f) return /^https:\/\//.test(f) ? f : siteUrl_() + '/' + String(f).replace(/^\/+/, '');
+  const o = originalFor_(workId);
+  if (o) {
+    if (share !== false) { try { o.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { console.error('sharing: ' + e); } }   // the printer fetches it by link; the link is unguessable
+    return 'https://drive.usercontent.google.com/download?id=' + o.getId() + '&export=download&confirm=t';
+  }
   return siteUrl_() + '/assets/img/works/print/' + workId + '.jpg';
+}
+/** The same file as bytes (for the digital edition e-mailed to the buyer): straight from Drive when it is there, else downloaded. */
+function printBlob_(shop, workId, prod) {
+  const it = (shop.items || {})[workId] || {};
+  if (!it.printFile) { const o = originalFor_(workId); if (o) return o.getBlob(); }
+  return UrlFetchApp.fetch(printUrl_(shop, workId, prod)).getBlob();
 }
 function splitName_(full) { const p = clean_(full, 120).split(/\s+/); return { first: p.shift() || '', last: p.join(' ') || p[0] || '-' }; }
 
@@ -289,7 +327,7 @@ function mailOrder_(res, ref, paypalId, q, z, shop, buyer, title, partner) {
     'SKU: ' + z.sku + '  via ' + (z.prod.provider || '—'), 'Paid: ' + z.total.toFixed(2) + ' ' + z.currency + '  (items ' + (z.unit * z.qty).toFixed(2) + ' + shipping ' + z.ship.toFixed(2) + ')',
     'Customer: ' + buyer.name + ' <' + buyer.email + '>' + (buyer.phone ? '  ' + buyer.phone : ''),
     'Ship to: ' + [buyer.address.address_line_1, buyer.address.address_line_2, buyer.address.postal_code, buyer.address.admin_area_2, buyer.address.admin_area_1, buyer.address.country_code].filter(Boolean).join(', '),
-    'Print file: ' + (z.digital ? '' : printUrl_(shop, q.workId, z.prod)), ''
+    'Print file: ' + (z.digital ? '' : printUrl_(shop, q.workId, z.prod, false)), ''
   ];
   if (partner && res.status !== 'sent') lines.push('Print order (for a manual order):', JSON.stringify(partner.payload, null, 1));
   if (res.partnerId) lines.push('Partner order id: ' + res.partnerId);
@@ -325,11 +363,152 @@ function deliverDigital_(ref, q, z, shop, buyer, title) {
   setProp_('v_' + code, JSON.stringify({ work: title, n, of: cap || 0, date, id: q.workId }));
   const html = '<div style="font-family:Georgia,serif;padding:48px;border:2px solid #222"><p style="letter-spacing:.2em;font-size:12px">CERTIFICATE OF A NUMBERED DIGITAL EDITION</p><h1 style="font-weight:400;font-style:italic">' + esc_(title) + '</h1><p>Andrés Felipe Marín</p><p style="font-size:22px">Edition ' + n + (cap ? ' of ' + cap : '') + '</p><p>Issued ' + date + '<br>Certificate code <b>' + code + '</b></p><p style="font-size:13px">Check this certificate at ' + esc_(siteUrl_()) + '/verify.html#' + code + '<br>The file is licensed for private, non-commercial use. Copyright stays with the artist.</p></div>';
   const cert = Utilities.newBlob(html, 'text/html', 'certificate.html').getAs('application/pdf').setName('certificate-' + code + '.pdf');
-  const img = UrlFetchApp.fetch(printUrl_(shop, q.workId, z.prod)).getBlob().setName(q.workId + '-edition-' + n + '.jpg');
+  const img = printBlob_(shop, q.workId, z.prod).setName(q.workId + '-edition-' + n + '.jpg');
   return { code, edition: n, attachments: [img, cert] };
 }
 const esc_ = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function verify_(code) {
   const c = clean_(code, 80).toUpperCase(), v = c && prop_('v_' + c);
   return v ? Object.assign({ ok: true, valid: true, code: c }, JSON.parse(v)) : { ok: true, valid: false };
+}
+
+
+/* ───────────── site content store: replaces "publish through GitHub" ─────────────
+ * The admin saves ONE json document (prices, availability, shop and seller settings, prints & merch products, texts, new works, CV).
+ * It lives in the Google Drive folder given by DRIVE_FOLDER_ID (default: a new folder "WebMarin"):
+ *   site-data/site.json        the live document          history/site-r00012.json  the last 40 versions (undo)
+ *   uploads/                   images added through the admin (shared as "anyone with the link": they are shown on the website)
+ * The website reads it with  ?action=site  (cached); only someone with ADMIN_KEY can change it. */
+const IMG_ORIG = /^image\/(jpeg|png|webp|tiff)$/;
+const SITE_KEYS = ['version', 'rev', 'updated', 'features', 'settings', 'seller', 'items', 'pod', 'works', 'texts', 'cv', 'hero'];
+const SITE_MAX = 450000, HISTORY_KEEP = 40, UPLOAD_MAX = 24 * 1048576, IMG_OK = /^image\/(jpeg|png|webp|gif)$/;
+
+/** Run this once from the editor (Run → makeAdminKey → View → Logs) to create the admin password. */
+function makeAdminKey() {
+  if (prop_('ADMIN_KEY').length >= 16) { console.log('ADMIN_KEY is already set. To replace it, delete the script property ADMIN_KEY and run this again.'); return; }
+  const k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 28);
+  setProp_('ADMIN_KEY', k);
+  console.log('Your admin key (copy it now, keep it private): ' + k);
+}
+
+function adminCheck_(key) {
+  const real = prop_('ADMIN_KEY');
+  if (real.length < 16) throw err_('not_configured', 'ADMIN_KEY (at least 16 characters: run makeAdminKey)');
+  const cache = CacheService.getScriptCache(), fails = parseInt(cache.get('adm_fail') || '0', 10);
+  if (fails >= 10) throw err_('locked');                                     // 10 wrong keys in 15 minutes: wait
+  const a = String(key == null ? '' : key);
+  let diff = a.length ^ real.length;                                         // compare in constant time
+  for (let i = 0; i < real.length; i++) diff |= (a.charCodeAt(i) || 0) ^ real.charCodeAt(i);
+  if (diff !== 0) { cache.put('adm_fail', String(fails + 1), 900); Utilities.sleep(1200); throw err_('denied'); }
+  if (fails) cache.remove('adm_fail');
+}
+
+function root_() {
+  const id = prop_('DRIVE_FOLDER_ID');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { throw err_('folder_not_found', 'DRIVE_FOLDER_ID'); } }
+  const f = DriveApp.createFolder('WebMarin'); setProp_('DRIVE_FOLDER_ID', f.getId()); return f;
+}
+function sub_(name) {
+  const r = root_(), it = r.getFoldersByName(name);
+  return it.hasNext() ? it.next() : r.createFolder(name);
+}
+function siteFile_() { const it = sub_('site-data').getFilesByName('site.json'); return it.hasNext() ? it.next() : null; }
+function cacheDrop_() { CacheService.getScriptCache().remove('site:n'); }
+function readSite_() {                                                       // the live document, or null before the first save
+  const cache = CacheService.getScriptCache(), n = parseInt(cache.get('site:n') || '0', 10);
+  if (n) {
+    let txt = '';
+    for (let i = 0; i < n && txt !== null; i++) { const c = cache.get('site:' + i); txt = c == null ? null : txt + c; }
+    if (txt) { try { return JSON.parse(txt); } catch (e) { /* fall through to Drive */ } }
+  }
+  if (!prop_('SITE_REV')) return null;                                       // nothing saved yet: skip Drive entirely (also keeps the shop working without the folder)
+  const f = siteFile_(); if (!f) return null;
+  const txt = f.getBlob().getDataAsString(), data = JSON.parse(txt);
+  const parts = txt.match(/[\s\S]{1,30000}/g) || [];
+  try { parts.forEach((c, i) => cache.put('site:' + i, c, 600)); cache.put('site:n', String(parts.length), 600); } catch (e) { /* cache full: fine */ }
+  return data;
+}
+const pad_ = n => ('00000' + n).slice(-5);
+function sanitizeSite_(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw err_('invalid');
+  const o = {}; SITE_KEYS.forEach(k => { if (d[k] !== undefined) o[k] = d[k]; });
+  ['features', 'settings', 'seller', 'items', 'pod', 'works', 'texts', 'cv', 'hero'].forEach(k => { if (o[k] != null && (typeof o[k] !== 'object' || Array.isArray(o[k]))) throw err_('invalid', k); });
+  if (JSON.stringify(o).length > SITE_MAX) throw err_('too_big');
+  o.version = 2; return o;
+}
+function snapshot_(cur) {
+  const h = sub_('history');
+  h.createFile('site-r' + pad_(cur.rev || 0) + '.json', JSON.stringify(cur), 'application/json');
+  const files = [], it = h.getFiles(); while (it.hasNext()) files.push(it.next());
+  files.sort((a, b) => (a.getName() < b.getName() ? 1 : -1)).slice(HISTORY_KEEP).forEach(f => f.setTrashed(true));
+}
+function saveSite_(data, baseRev) {
+  const next = sanitizeSite_(data), lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const cur = readSite_(), curRev = cur && cur.rev ? cur.rev : 0;
+    if (Number(baseRev || 0) !== curRev) throw err_('conflict', String(curRev));   // somebody else saved since this admin page was loaded
+    next.rev = curRev + 1; next.updated = new Date().toISOString();
+    if (cur) snapshot_(cur);
+    const txt = JSON.stringify(next), f = siteFile_();
+    if (f) f.setContent(txt); else sub_('site-data').createFile('site.json', txt, 'application/json');
+    setProp_('SITE_REV', String(next.rev)); cacheDrop_();
+    return { ok: true, rev: next.rev, updated: next.updated };
+  } finally { lock.releaseLock(); }
+}
+
+function siteGet_(p) {                                                       // public
+  const cur = readSite_();
+  if (!cur) return { ok: true, empty: true };
+  if (p && p.since && Number(p.since) >= (cur.rev || 0)) return { ok: true, unchanged: true, rev: cur.rev };
+  return { ok: true, rev: cur.rev, data: cur };
+}
+function adminLogin_(b) {
+  adminCheck_(b.key);
+  const cur = readSite_();
+  return { ok: true, rev: cur ? cur.rev : 0, data: cur, health: health_(), version: VERSION };
+}
+function adminSave_(b) { adminCheck_(b.key); return saveSite_(b.data, b.baseRev); }
+function adminUpload_(b) {
+  adminCheck_(b.key);
+  const mime = clean_(b.mime, 60);
+  if (b.kind === 'original') return adminUploadOriginal_(b, mime);
+  if (!IMG_OK.test(mime)) throw err_('bad_file');
+  const bytes = Utilities.base64Decode(String(b.b64 || ''));
+  if (!bytes.length || bytes.length > UPLOAD_MAX) throw err_('too_big');
+  const name = clean_(b.name, 100).replace(/[^\w.\-]+/g, '_') || 'image';
+  const file = sub_('uploads').createFile(Utilities.newBlob(bytes, mime, Utilities.formatDate(new Date(), 'UTC', 'yyyyMMdd-HHmmss') + '-' + name));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return { ok: true, id: file.getId(), name: file.getName(), size: bytes.length };
+}
+function adminHistory_(b) {
+  adminCheck_(b.key);
+  const out = [], it = sub_('history').getFiles();
+  while (it.hasNext()) { const f = it.next(), m = f.getName().match(/^site-r(\d+)\.json$/); if (m) out.push({ rev: parseInt(m[1], 10), time: f.getDateCreated().toISOString(), size: f.getSize() }); }
+  return { ok: true, items: out.sort((a, c) => c.rev - a.rev) };
+}
+function adminRestore_(b) {
+  adminCheck_(b.key);
+  const it = sub_('history').getFilesByName('site-r' + pad_(parseInt(b.rev, 10) || 0) + '.json');
+  if (!it.hasNext()) throw err_('not_found');
+  const data = JSON.parse(it.next().getBlob().getDataAsString());
+  return saveSite_(data, b.baseRev);                                          // restoring creates a NEW revision, so it can be undone too
+}
+
+/** The full-quality file of a work, kept in the Drive folder "originals" as <work-id>.<ext>. It is NOT public until a print order needs it. */
+function adminUploadOriginal_(b, mime) {
+  const id = clean_(b.workId, 80);
+  if (!/^[\w-]+$/.test(id) || !IMG_ORIG.test(mime)) throw err_('bad_file');
+  const bytes = Utilities.base64Decode(String(b.b64 || ''));
+  if (!bytes.length || bytes.length > UPLOAD_MAX) throw err_('too_big');
+  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/tiff': 'tif' }[mime], dir = sub_('originals');
+  const old = dir.getFiles(); while (old.hasNext()) { const f = old.next(); if (f.getName().replace(/\.[^.]+$/, '').toLowerCase() === id.toLowerCase()) f.setTrashed(true); }   // replaces the previous original
+  const file = dir.createFile(Utilities.newBlob(bytes, mime, id + '.' + ext));
+  return { ok: true, id: file.getId(), name: file.getName(), size: bytes.length };
+}
+function adminOriginals_(b) {
+  adminCheck_(b.key);
+  const out = [], it = sub_('originals').getFiles();
+  while (it.hasNext()) { const f = it.next(); out.push({ name: f.getName(), size: f.getSize(), id: f.getId() }); }
+  return { ok: true, items: out.sort((a, c) => (a.name.toLowerCase() < c.name.toLowerCase() ? -1 : 1)) };
 }

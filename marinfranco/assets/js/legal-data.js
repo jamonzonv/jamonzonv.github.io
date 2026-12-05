@@ -225,7 +225,8 @@ window.LEGAL = {
     {
      "h": "3. Hosting and server logs",
      "p": [
-      "The website is hosted on GitHub Pages (GitHub, Inc., USA). When you visit, the hosting provider processes technical data such as your IP address, the date and time, the requested page and your browser type in server logs to deliver and secure the site. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a secure and efficient website). Transfers to the USA rely on the EU–US Data Privacy Framework or standard contractual clauses."
+      "The website is hosted on {hosting}. When you visit, the hosting provider processes technical data such as your IP address, the date and time, the requested page and your browser type in server logs to deliver and secure the site. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a secure and efficient website). Transfers to the USA rely on the EU–US Data Privacy Framework or standard contractual clauses.",
+      "{loadsentence}"
      ]
     },
     {
@@ -507,7 +508,8 @@ window.LEGAL = {
     {
      "h": "3. Alojamiento y registros del servidor",
      "p": [
-      "El sitio web está alojado en GitHub Pages (GitHub, Inc., EE. UU.). Cuando lo visita, el proveedor de alojamiento trata datos técnicos, como su dirección IP, la fecha y la hora, la página solicitada y el tipo de navegador, en los registros del servidor para servir y proteger el sitio. Base jurídica: art. 6, apartado 1, letra f), del RGPD (interés legítimo en un sitio web seguro y eficiente). Las transferencias a EE. UU. se basan en el Marco de Privacidad de Datos UE-EE. UU. o en cláusulas contractuales tipo."
+      "El sitio web está alojado en {hosting}. Cuando lo visita, el proveedor de alojamiento trata datos técnicos, como su dirección IP, la fecha y la hora, la página solicitada y el tipo de navegador, en los registros del servidor para servir y proteger el sitio. Base jurídica: art. 6, apartado 1, letra f), del RGPD (interés legítimo en un sitio web seguro y eficiente). Las transferencias a EE. UU. se basan en el Marco de Privacidad de Datos UE-EE. UU. o en cláusulas contractuales tipo.",
+      "{loadsentence}"
      ]
     },
     {
@@ -789,7 +791,8 @@ window.LEGAL = {
     {
      "h": "3. Hosting und Server-Logdateien",
      "p": [
-      "Die Website wird bei GitHub Pages (GitHub, Inc., USA) gehostet. Beim Aufruf verarbeitet der Hosting-Anbieter technische Daten wie Ihre IP-Adresse, Datum und Uhrzeit, die angeforderte Seite und Ihren Browsertyp in Server-Logdateien, um die Website bereitzustellen und abzusichern. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer sicheren und effizienten Website). Übermittlungen in die USA stützen sich auf das EU-US-Datenschutzrahmenabkommen (EU-U.S. Data Privacy Framework) oder auf Standardvertragsklauseln."
+      "Die Website wird bei {hosting} gehostet. Beim Aufruf verarbeitet der Hosting-Anbieter technische Daten wie Ihre IP-Adresse, Datum und Uhrzeit, die angeforderte Seite und Ihren Browsertyp in Server-Logdateien, um die Website bereitzustellen und abzusichern. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer sicheren und effizienten Website). Übermittlungen in die USA stützen sich auf das EU-US-Datenschutzrahmenabkommen (EU-U.S. Data Privacy Framework) oder auf Standardvertragsklauseln.",
+      "{loadsentence}"
      ]
     },
     {
@@ -851,6 +854,7 @@ window.LEGAL = {
 /* ── Addendum for prints, merchandise and numbered digital editions (shown only when pod.enabled in shop.json) ── */
 Object.assign(window.LEGAL.en, {
  "ui.forms.backend": "If you send your message through the contact form of this website instead of your own email program, it is transmitted to our ordering and mail service, which runs on Google Apps Script (Google LLC) and processes it on our behalf to forward it to us by email, including any files you attach.",
+ "ui.load.backend": "When you open the website, its current content (such as prices, availability and texts) is loaded from our content service, which runs on Google Apps Script (Google LLC). For that request Google therefore receives technical data such as your IP address and browser type. Photos of recently added works may be delivered from Google servers (googleusercontent.com). Legal basis: Art. 6(1)(f) GDPR (legitimate interest in showing current content). Transfers to the USA rely on the EU–US Data Privacy Framework or standard contractual clauses.",
  "addendum": {
   "terms": [{
    "h": "Annex A: Prints, merchandise and digital editions",
@@ -884,6 +888,7 @@ Object.assign(window.LEGAL.en, {
 });
 Object.assign(window.LEGAL.es, {
  "ui.forms.backend": "Si envía su mensaje a través del formulario de contacto de este sitio web en lugar de su propio programa de correo, se transmite a nuestro servicio de pedidos y correo, que funciona con Google Apps Script (Google LLC) y lo trata por cuenta nuestra para reenviárnoslo por correo electrónico, junto con los archivos que adjunte.",
+ "ui.load.backend": "Cuando abre el sitio web, su contenido actual (como precios, disponibilidad y textos) se carga desde nuestro servicio de contenidos, que funciona con Google Apps Script (Google LLC). Por ello Google recibe, con esa solicitud, datos técnicos como su dirección IP y el tipo de navegador. Las fotos de obras añadidas recientemente pueden entregarse desde servidores de Google (googleusercontent.com). Base jurídica: art. 6.1.f RGPD (interés legítimo en mostrar contenido actualizado). Las transferencias a EE. UU. se basan en el Marco de Privacidad de Datos UE–EE. UU. o en cláusulas contractuales tipo.",
  "addendum": {
   "terms": [{
    "h": "Anexo A: Impresiones, merchandising y ediciones digitales",
@@ -917,6 +922,7 @@ Object.assign(window.LEGAL.es, {
 });
 Object.assign(window.LEGAL.de, {
  "ui.forms.backend": "Wenn Sie Ihre Nachricht über das Kontaktformular dieser Website statt über Ihr eigenes E-Mail-Programm senden, wird sie an unseren Bestell- und Maildienst übermittelt, der auf Google Apps Script (Google LLC) läuft und sie in unserem Auftrag verarbeitet, um sie uns samt angehängter Dateien per E-Mail weiterzuleiten.",
+ "ui.load.backend": "Beim Aufruf der Website wird deren aktueller Inhalt (z. B. Preise, Verfügbarkeit und Texte) von unserem Inhaltsdienst geladen, der auf Google Apps Script (Google LLC) läuft. Google erhält dafür technische Daten wie Ihre IP-Adresse und Ihren Browsertyp. Fotos neu hinzugefügter Werke können von Google-Servern (googleusercontent.com) ausgeliefert werden. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Anzeige aktueller Inhalte). Übermittlungen in die USA beruhen auf dem EU-US Data Privacy Framework oder Standardvertragsklauseln.",
  "addendum": {
   "terms": [{
    "h": "Anhang A: Prints, Merchandise und digitale Editionen",

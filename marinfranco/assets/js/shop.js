@@ -40,7 +40,7 @@ function loadSdk() {
 
 async function openCheckout(id) {
   co.last = document.activeElement;
-  await A.loadShop();                       // re-check availability and price right before checkout
+  await A.loadShop(true);                   // re-check availability and price right before checkout
   const w = byId.get(id);
   co.id = id; co.el.hidden = false; setInert(true); co.el.firstElementChild.classList.remove('wide'); $('#co-title').textContent = t('checkout.title');
   document.documentElement.classList.add('viewing');
@@ -96,7 +96,7 @@ function renderForm(w) {
   const cur = SHOP.settings.currency || 'EUR';
   // item
   b.appendChild(el('div', { class: 'co-item' }, [
-    el('img', { src: `assets/img/works/thumb/${w.id}.webp`, alt: '' }),
+    el('img', { src: A.thumb(w), alt: '' }),
     el('div', {}, [
       el('p', { class: 'mono', text: t('checkout.order') }),
       el('h3', { text: titleOf(w) }),
@@ -176,7 +176,7 @@ function renderForm(w) {
             const cc = pu && pu.shipping && pu.shipping.address && pu.shipping.address.country_code;
             if (!cc || !EU.includes(cc)) return bad(t('checkout.badcountry'));
             // last look at the live catalogue, then compare what PayPal holds with what the seller is asking now
-            await A.loadShop();
+            await A.loadShop(true);
             const now = totals(w), amt = pu.amount;
             if (!A.isForSale(w) || !SHOP.ready || !amt || amt.currency_code !== cur || pu.custom_id !== w.id || Number(amt.value).toFixed(2) !== now.total.toFixed(2)) return bad(t('checkout.mismatch'));
             const done = await actions.order.capture();

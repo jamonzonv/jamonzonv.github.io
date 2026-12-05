@@ -7,7 +7,7 @@ const CONFIG = {
   emailParts: ['andresfelipe_marin', 'hotmail.com'],   // assembled at runtime (light obfuscation)
   instagram: 'andresfmarin',
   formEndpoint: '',          // optional: https://formspree.io/f/XXXXXXXX  (leave empty to use mailto)
-  heroIds: ['cerro-mecana', 'prowling-the-flowers-of-evil', 'saturday-night-wrist', 'tigrillo-lanudo-entre-heliconias', 'dark-medieval-times-hstkveld', 'bahia-solano'],
+  heroIds: window.HERO_DEFAULT,           // assets/data/site-defaults.js (the admin can override the list)
   panoId: 'tiempo-recobrado',
   shopUrl: 'assets/data/shop.json'
 };
@@ -19,7 +19,9 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { ret
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-const WORKS = window.WORKS;
+const WORKS = window.WORKS;                                   // the LIVE list: works.js + what the admin added/edited/hid (see applyData)
+const BASE = WORKS.slice();                                   // the works as shipped in works.js
+BASE.forEach(w => { Object.defineProperty(w, '_orig', { value: JSON.parse(JSON.stringify(w)), enumerable: false }); });
 const byId = new Map(WORKS.map(w => [w.id, w]));
 const orderIndex = new Map(WORKS.map((w, i) => [w.id, i]));
 const SHOP = { features: { shop: true, circle: false }, settings: {}, seller: {}, pod: { enabled: false, products: [] }, ready: false, podReady: false, loaded: false };
@@ -66,8 +68,15 @@ function sizeOf(w) {
 }
 const sizeShort = w => (w.wcm ? `${num(w.hcm)} × ${num(w.wcm)} cm` : '');
 const isForSale = w => w.status === 'available' && w.price > 0;
-const thumb = w => `assets/img/works/thumb/${w.id}.webp`;
-const large = w => `assets/img/works/large/${w.id}.webp`;
+/* images: shipped works live in assets/img/works/; works added through the admin live in Google Drive (w.img.drive = file id) or at any address (w.img.t / w.img.l) */
+function imgUrl(w, k) {
+  const i = w.img;
+  if (i && i[k]) return i[k];
+  if (i && i.drive && /^[\w-]{10,}$/.test(i.drive)) return `https://lh3.googleusercontent.com/d/${i.drive}=w${k === 't' ? 800 : 2000}`;
+  return `assets/img/works/${k === 't' ? 'thumb' : 'large'}/${w.id}.webp`;
+}
+const thumb = w => imgUrl(w, 't');
+const large = w => imgUrl(w, 'l');
 const altOf = w => [titleOf(w), yearOf(w) !== t('work.undated') ? yearOf(w) : '', mediumOf(w)].filter(Boolean).join(', ');
 function toast(msg) {
   const el = $('#toast'); el.textContent = msg; el.classList.add('on');
@@ -130,8 +139,13 @@ $$('.sec-head, .pano-head, .prose, .facts, .tl, .contact-side, .card, .cv-action
 
 /* ───────────── hero ───────────── */
 const hero = { i: 0, timer: null, items: [] };
+const SITE = { rev: 0, preview: false, heroIds: CONFIG.heroIds.slice(), cv: null, sig: '' };   // what is currently on screen
 function buildHero() {
-  hero.items = CONFIG.heroIds.map(id => byId.get(id)).filter(Boolean);
+  hero.items = SITE.heroIds.map(id => byId.get(id)).filter(Boolean);
+  if (hero.i >= hero.items.length) hero.i = 0;
+  const key = lang + '|' + hero.items.map(w => w.id + '|' + large(w) + '|' + titleOf(w)).join(',');
+  if (key === hero.key && $('#hero-frame').children.length) { renderHeroLabel(); return; }          // nothing changed: do not flash the pictures
+  hero.key = key;
   const frame = $('#hero-frame'), dots = $('#hero-dots');
   frame.innerHTML = ''; dots.innerHTML = '';
   hero.items.forEach((w, i) => {
@@ -179,7 +193,7 @@ if (finePointer && !reduceMotion) {
 /* ───────────── the long drawing (panorama) ───────────── */
 const pano = { sc: $('#pano-sc'), img: $('#pano-img'), bar: $('#pano-bar'), m: $('#pano-m') };
 function buildPano() {
-  const w = byId.get(CONFIG.panoId); if (!w) { $('#pano').hidden = true; return; }
+  const w = byId.get(CONFIG.panoId); $('#pano').hidden = !w; if (!w) return;
   pano.img.alt = `${titleOf(w)}, ${yearOf(w)}`;
   pano.img.src = large(w); imgReady(pano.img);
   const ruler = $('#ruler'); ruler.innerHTML = '';
@@ -382,24 +396,89 @@ function paidIds() {
   const now = Date.now(); Object.keys(o).forEach(k => { if (!(now - o[k] < PAID_TTL)) delete o[k]; }); return o;
 }
 function markPaid(id) { const o = paidIds(); o[id] = Date.now(); store.set(PAID_KEY, JSON.stringify(o)); const w = byId.get(id); if (w) w.status = 'reserved'; }
-const SHOP_KEYS = ['status', 'price', 'shipping', 'note', 'prints', 'printFile', 'apparelFile', 'edition'];
-async function loadShop() {
-  try {
-    const r = await fetch(CONFIG.shopUrl + '?v=' + Date.now(), { cache: 'no-store' });
-    if (r.ok) {
-      const d = await r.json();
-      Object.assign(SHOP.features, d.features || {}); Object.assign(SHOP.settings, d.settings || {}); Object.assign(SHOP.seller, d.seller || {}); SHOP.pod = d.pod && typeof d.pod === 'object' ? d.pod : { enabled: false, products: [] };
-      // start from the catalogue defaults every time, so a work that was taken off sale (or re-priced) in shop.json
-      // cannot keep a stale status/price in a tab that is already open
-      WORKS.forEach(w => { if (!w._base) { w._base = {}; SHOP_KEYS.forEach(k => { if (k in w) w._base[k] = w[k]; }); } SHOP_KEYS.forEach(k => { delete w[k]; }); Object.assign(w, w._base); });
-      Object.entries(d.items || {}).forEach(([id, it]) => { const w = byId.get(id); if (w) Object.assign(w, it); });
-      const paid = paidIds(); Object.keys(paid).forEach(id => { const w = byId.get(id); if (w && w.status === 'available') w.status = 'reserved'; });
-    }
-  } catch (e) { /* file:// or offline — the catalogue still works without shop data */ }
-  SHOP.loaded = true; computeReady(); computePodReady();
-  buildHero(); renderWork(); renderShop(); renderCircle(); renderViewerIfOpen(); fillWorkSelect(); try { renderFiles(); } catch (e) { /* form not ready */ }
+/* ───────────── site data ─────────────
+ * Everything Andrés edits in the admin (prices, availability, texts, new works, CV …) is ONE document.
+ * Order of sources:  assets/data/shop.json (shipped with the site)  →  the copy cached in this browser  →  the live copy from the backend.
+ * The page draws at once from the first two and swaps in the live copy as soon as the backend answers. */
+const CACHE_KEY = 'afm-site', DRAFT_KEY = 'afm-draft';
+const PREVIEW = /[?&]preview=1\b/.test(location.search);
+const _I18N0 = {};                                           // original wording of every text the admin overrode (so it can be undone)
+function applyTexts(texts) {
+  Object.keys(_I18N0).forEach(l => { Object.entries(_I18N0[l]).forEach(([k, v]) => { if (v === undefined) delete I18N[l][k]; else I18N[l][k] = v; }); delete _I18N0[l]; });
+  Object.entries(texts && typeof texts === 'object' ? texts : {}).forEach(([l, o]) => {
+    if (!I18N[l] || !o || typeof o !== 'object') return;
+    Object.entries(o).forEach(([k, v]) => { if (typeof v !== 'string' || !v.trim()) return; const z = _I18N0[l] || (_I18N0[l] = {}); if (!(k in z)) z[k] = I18N[l][k]; I18N[l][k] = v; });
+  });
 }
-
+const replaceProps = (obj, src) => { Object.keys(obj).forEach(k => delete obj[k]); Object.assign(obj, src || {}); };
+const SHOP_DEFAULT = { features: { shop: true, circle: false }, pod: { enabled: false, products: [] } };
+const WORK_FIELDS = ['title', 'year', 'yearLabel', 'cat', 'medium', 'family', 'r', 'c', 'wcm', 'hcm', 'note', 'img', 'status', 'price', 'shipping', 'prints', 'printFile', 'apparelFile', 'edition'];
+const ADDED = new Map();
+const pickFields = o => { const r = {}; WORK_FIELDS.forEach(k => { if (o && o[k] !== undefined && o[k] !== null && o[k] !== '') r[k] = o[k]; }); return r; };
+function applyData(d) {
+  d = d && typeof d === 'object' ? d : {};
+  applyTexts(d.texts);
+  replaceProps(SHOP.features, Object.assign({}, SHOP_DEFAULT.features, d.features)); replaceProps(SHOP.settings, d.settings); replaceProps(SHOP.seller, d.seller);
+  SHOP.pod = d.pod && typeof d.pod === 'object' ? d.pod : { enabled: false, products: [] };
+  // works: the shipped ones (reset first, so nothing stale survives in a tab that is already open), edits, hidden ones, and new ones in front
+  const W = d.works || {}, edits = W.edits || {}, hidden = new Set(W.hidden || []), items = d.items || {};
+  BASE.forEach(w => { Object.keys(w).forEach(k => delete w[k]); Object.assign(w, JSON.parse(JSON.stringify(w._orig))); Object.assign(w, pickFields(edits[w.id])); });
+  const added = (Array.isArray(W.added) ? W.added : []).filter(a => a && /^[\w-]+$/.test(a.id || '') && a.title && a.r > 0).map(a => {
+    const w = ADDED.get(a.id) || ADDED.set(a.id, {}).get(a.id);                                // same object every time, so open dialogs keep pointing at the live work
+    Object.keys(w).forEach(k => delete w[k]); return Object.assign(w, { status: 'inquire', family: 'oil', cat: 'painting', c: '#888888' }, { id: a.id }, pickFields(a));
+  });
+  const live = added.concat(BASE.filter(w => !hidden.has(w.id))).filter((w, i, arr) => arr.findIndex(x => x.id === w.id) === i);
+  WORKS.length = 0; live.forEach(w => WORKS.push(w));
+  byId.clear(); orderIndex.clear(); WORKS.forEach((w, i) => { byId.set(w.id, w); orderIndex.set(w.id, i); });
+  Object.entries(items).forEach(([id, it]) => { const w = byId.get(id); if (w) Object.assign(w, pickFields(it)); });
+  const paid = paidIds(); Object.keys(paid).forEach(id => { const w = byId.get(id); if (w && w.status === 'available') w.status = 'reserved'; });
+  SITE.rev = d.rev || 0; SITE.cv = d.cv && typeof d.cv === 'object' ? d.cv : null;
+  SITE.heroIds = Array.isArray(d.hero && d.hero.ids) && d.hero.ids.length ? d.hero.ids : CONFIG.heroIds.slice();
+  computeReady(); computePodReady();
+  // rebuild the work tiles only when something they show has changed (prices, titles, images, new works …)
+  const sig = JSON.stringify([WORKS.map(w => [w.id, w.title, w.year, w.yearLabel, w.status, w.price, w.cat, w.family, w.medium, w.wcm, w.hcm, w.r, w.c, w.img]), I18N[lang]]);
+  const rebuild = sig !== SITE.sig; SITE.sig = sig;
+  applyStaticLang();
+  if (rebuild) { buildWorkNodes(); }
+  buildHero(); buildPano(); renderCV(); renderWork(); renderShop(); renderCircle(); renderViewerIfOpen(); fillWorkSelect(); try { renderFiles(); } catch (e) { /* form not ready */ }
+  if (V.el.hidden && /^#\/work\//.test(location.hash)) route();       // a link to a work that has just appeared
+  window.dispatchEvent(new CustomEvent('afm:data', { detail: { rev: SITE.rev } }));
+}
+const fetchJson = async (url, ms = 8000) => {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms);
+  try { const r = await fetch(url, { cache: 'no-store', signal: ac.signal }); return r.ok ? await r.json() : null; } catch (e) { return null; } finally { clearTimeout(tm); }
+};
+const readCache = () => { try { const c = JSON.parse(store.get(CACHE_KEY) || 'null'); return c && c.data && c.rev ? c : null; } catch (e) { return null; } };
+const backendOf = d => { const u = d && d.settings && d.settings.backendUrl; return /^https:\/\/script\.google\.com\/macros\/s\//.test(u || '') ? u : ''; };
+let remoteRun = null;
+async function fetchRemote(base) {
+  const url = backendOf(base) || backendOf(readCache() && readCache().data);
+  if (!url) return false;
+  const j = await fetchJson(url + (url.includes('?') ? '&' : '?') + 'action=site&since=' + SITE.rev, 12000);
+  if (!j || !j.ok || !j.data || !(j.rev > SITE.rev)) return false;
+  const d = j.data; d.settings = Object.assign({}, base && base.settings, d.settings);          // the backend address always survives
+  store.set(CACHE_KEY, JSON.stringify({ rev: j.rev, data: d }));
+  applyData(d); return true;
+}
+function previewBanner() {
+  if ($('#afm-prev')) return;
+  const b = el('div', { id: 'afm-prev', role: 'status' }, [el('span', { text: 'PREVIEW · only you see this. Nothing is published until you press Publish in the admin.' }), el('a', { href: 'admin/', text: 'Back to the admin' })]);
+  document.body.appendChild(b);
+}
+async function loadShop(fresh) {
+  if (PREVIEW) {
+    SITE.preview = true; previewBanner();
+    let d = null; try { d = JSON.parse(store.get(DRAFT_KEY) || 'null'); } catch (e) { /* no draft */ }
+    if (d) { applyData(d); SHOP.loaded = true; return; }
+  }
+  const base = await fetchJson(CONFIG.shopUrl + '?v=' + Date.now());           // file:// or offline → null: the catalogue still works
+  const cached = readCache();
+  const first = cached && cached.rev > ((base && base.rev) || 0) ? Object.assign({}, cached.data) : base;
+  if (first) first.settings = Object.assign({}, base && base.settings, first.settings);
+  applyData(first || {});
+  SHOP.loaded = true;
+  if (!SITE.preview) { const run = remoteRun = fetchRemote(first || base); if (fresh) await run; }
+}
 /* ───────────── viewer ───────────── */
 const V = { el: $('#viewer'), stage: $('#v-stage'), img: $('#v-img'), scene: $('#scene'), id: null, zoomed: false, scale: false, last: null, nav: [] };
 const inertEls = () => [$('#main'), $('#bar'), $('.foot'), $('#menu')].filter(Boolean);
@@ -548,22 +627,14 @@ function renderScene(w) {
 }
 
 /* ───────────── CV ───────────── */
-const EDU = [{ y: '2013–2015', k: 'cv.edu.2' }, { y: '2006–2010', k: 'cv.edu.1' }];
-const EXH = [
-  { y: 2018, title: 'Mírala', what: 'drawings_print', kind: 'group', venue: 'Casa Rat Trap', place: 'Bogotá, Colombia' },
-  { y: 2018, title: 'Colours from Beyond', what: 'painting_installation', kind: 'group', venue: 'Más Allá', place: 'Bogotá, Colombia' },
-  { y: 2015, title: 'Houses of the Holy', what: 'paintings', kind: 'solo', venue: 'Alanus Hochschule', place: 'Alfter, Germany' },
-  { y: 2014, title: 'Durcheinander', what: 'paintings', kind: 'group', venue: 'Künstler Forum', place: 'Bonn, Germany' },
-  { y: 2014, title: '%100 Mixed Media', what: 'paintings', kind: 'group', venue: 'Werkshalle der Firma Schoeller Eitorf AG', place: 'Eitorf, Germany' },
-  { y: 2010, title: 'Hvis lyset tar oss (If the light takes us)', what: 'drawings', kind: 'thesis', venue: 'Museum of Contemporary Art', place: 'Bogotá, Colombia' },
-  { y: 2010, title: 'Bastard son of God', what: 'paintings', kind: 'solo', venue: 'Art Projects room, Universidad de los Andes', place: 'Bogotá, Colombia' },
-  { y: 2009, title: 'Hvis lyset tar oss (If the light takes us)', what: 'drawings', kind: 'final', venue: 'Universidad de los Andes', place: 'Bogotá, Colombia' }
-];
+const { edu: EDU, exh: EXH } = window.CV_DEFAULT;   // assets/data/site-defaults.js; the admin can override both lists
 function renderCV() {
+  const cv = SITE.cv || {}, EDUL = Array.isArray(cv.edu) ? cv.edu : EDU, EXHL = Array.isArray(cv.exh) ? cv.exh : EXH;
+  const eduText = e => (e.text ? (e.text[lang] || e.text.en || '') : t(e.k));
   const edu = $('#cv-edu'); edu.innerHTML = '';
-  EDU.forEach(e => edu.appendChild(el('li', {}, [el('span', { class: 'yr', text: e.y }), el('div', {}, el('p', { class: 'ti', text: t(e.k) }))])));
+  EDUL.forEach(e => edu.appendChild(el('li', {}, [el('span', { class: 'yr', text: e.y }), el('div', {}, el('p', { class: 'ti', text: eduText(e) }))])));
   const exh = $('#cv-exh'); exh.innerHTML = '';
-  EXH.forEach(x => exh.appendChild(el('li', {}, [
+  EXHL.forEach(x => exh.appendChild(el('li', {}, [
     el('span', { class: 'yr', text: String(x.y) }),
     el('div', {}, [
       el('p', { class: 'ti' }, el('em', { text: x.title })),
@@ -760,5 +831,5 @@ route();
 setTimeout(layoutGrid, 120);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layoutGrid(); updatePano(); });
 
-window.AFM = { backend, useBackend, podProducts, shopReady, t, money, titleOf, yearOf, mediumOf, sizeOf, byId, SHOP, EMAIL, toast, copyText, goContact, openWork, closeViewer, shipFor, vatLine, get lang() { return lang; }, LOCALE, onLang, isForSale, loadShop, markPaid, visibleWorks, reduceMotion, CONFIG };
+window.AFM = { backend, useBackend, podProducts, shopReady, t, money, titleOf, yearOf, mediumOf, sizeOf, byId, SHOP, EMAIL, toast, copyText, goContact, openWork, closeViewer, shipFor, vatLine, get lang() { return lang; }, LOCALE, onLang, isForSale, loadShop, markPaid, visibleWorks, reduceMotion, CONFIG, thumb, large, SITE, applyData, PREVIEW };
 })();

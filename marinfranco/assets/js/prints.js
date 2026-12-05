@@ -43,7 +43,7 @@ function garment(kind, w, color) {
     root.appendChild(svg('path', { d: 'M122 352L278 352L298 414L102 414Z', fill: 'none', stroke: 'rgba(0,0,0,.28)', 'stroke-width': '1.5' }));
     ['M178 78L173 150', 'M222 78L227 150'].forEach(d => root.appendChild(svg('path', { d, stroke: dark ? '#d8d6d0' : '#777', 'stroke-width': '3', 'stroke-linecap': 'round', fill: 'none' })));
   }
-  const im = svg('image', { href: `assets/img/works/thumb/${w.id}.webp`, x: ax, y: ay, width: aw, height: ah, preserveAspectRatio: 'xMidYMid meet', 'clip-path': `url(#${id}c)` });
+  const im = svg('image', { href: A.thumb(w), x: ax, y: ay, width: aw, height: ah, preserveAspectRatio: 'xMidYMid meet', 'clip-path': `url(#${id}c)` });
   root.appendChild(im);
   return root;
 }
@@ -52,7 +52,7 @@ const shade = (hex, f) => { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/
 
 function mockup(w, c) {
   const box = el('div', { class: 'pm pm-' + c.p.kind });
-  const img = () => el('img', { src: `assets/img/works/thumb/${w.id}.webp`, alt: '', draggable: 'false' });
+  const img = () => el('img', { src: A.thumb(w), alt: '', draggable: 'false' });
   if (c.p.kind === 'tee' || c.p.kind === 'hoodie') { box.appendChild(garment(c.p.kind, w, c.color)); }
   else if (c.p.kind === 'postcard') {
     const s = c.size, ratio = s && s.w && s.h ? s.w / s.h : 1.4;

@@ -511,3 +511,8 @@ select option{background:var(--bg-2);color:var(--ink)}
 
 /* standalone pages (legal, verify) have no burger menu: keep the language switch visible on small screens */
 body.plain .tools .lang{display:inline-flex}
+
+/* admin preview banner (only shown with ?preview=1) */
+#afm-prev{position:fixed;z-index:9999;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:1rem;align-items:center;max-width:calc(100% - 24px);padding:.6rem 1rem;background:#1b1a17;color:#f4f1ea;border:1px solid #d9a441;border-radius:999px;font-size:.78rem;letter-spacing:.02em;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#afm-prev a{color:#d9a441;text-decoration:underline;white-space:nowrap}
+@media (max-width:620px){#afm-prev{border-radius:14px;flex-direction:column;gap:.35rem;text-align:center}}
