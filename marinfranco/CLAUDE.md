@@ -18,7 +18,7 @@ legal.html, verify.html  legal pages (generated from the seller data), certifica
 assets/css/style.css     all styles; colours, spacing, fonts are CSS variables at the top
 assets/js/app.js         the site: works grid/list/carousel, viewer, hero, CV, contact form, shop section; applyData() merges live data
 assets/js/carousel.js    3D carousel view         assets/js/shop.js    PayPal checkout for originals
-assets/js/prints.js      prints & merch dialog    assets/js/i18n.js    EVERY visible text in EN/ES/DE (flat keys)
+assets/js/prints.js      "Create a product" dialog (products, whole artwork or a detail cut in the browser, PayPal)    assets/js/i18n.js    EVERY visible text in EN/ES/DE (flat keys)
 assets/js/legal*.js      legal texts + renderer
 assets/data/works.js     the catalogue (window.WORKS), newest first: id, title, year, cat, medium, family, r, c, wcm, hcm, status, price …
 assets/data/site-defaults.js   default home slideshow (HERO_DEFAULT) and CV lists (CV_DEFAULT)
@@ -65,7 +65,7 @@ Rules of thumb:
 ## Guardrails
 
 - Do not change `backend/Code.gs`, the `admin/` folder, `legal-data.js` or the legal wording unless he explicitly asks. Legal texts need a lawyer's review; say so.
-- Do not remove or weaken: the price re-check before payment, the EU-only shipping check, the withdrawal/terms consent in checkout, the honeypot and rate limits.
+- Do not remove or weaken: the price re-check before payment, the EU-only shipping check, the withdrawal/terms consent in checkout (including the extra consent for a customer-chosen detail), the validation of the detail image in the backend (JPEG, shape of the print area, minimum dpi, size), the honeypot and rate limits.
 - Do not put prints or originals into the website folder (`assets/img/works/print/` is excluded from the package): the originals live in the shared Drive folder `originals/`, named `<work id>.<ext>`.
 - Image URLs of admin-added works come from `imgUrl()` in `app.js` / `imgSrc()` in `admin/admin.js` (Google Drive `lh3.googleusercontent.com/d/<id>=w<size>`); if pictures of new works ever stop showing, those two functions are the place to look.
 - Keep everything free and in English in code comments. Do not add analytics, ads, cookies banners that are not needed, or CDNs.

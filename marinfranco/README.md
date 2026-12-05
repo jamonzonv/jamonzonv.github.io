@@ -3,7 +3,7 @@
 A static, build-free portfolio (HTML, CSS and vanilla JS) for any static host (Cloudflare, Netlify, GitHub Pages…).
 It has the full archive of 95 works, a 10 m "Tiempo Recobrado" panorama with a scale ruler, a true-scale wall view,
 a CV (online + PDF), contact / commission / acquire forms (with file attachments), an optional shop with PayPal checkout
-for originals, **optional prints / postcards / T-shirts / hoodies / numbered digital editions made to order by print partners**,
+for originals, **an optional "Create a product" feature (prints, postcards, T-shirts, hoodies, aprons, tote bags, mugs, numbered digital editions, made to order by print partners, with the whole artwork or a detail the customer cuts out)**,
 **an admin page (`/admin/`, protected by a key) where the artist adds works, switches them on/off, sets for-sale status and prices, edits
 texts, CV and home slideshow, and publishes instantly**, and EU legal pages. EN / ES / DE, dark and light theme.
 
@@ -104,9 +104,9 @@ the German text against the official model forms. They are not legal advice.
 
 ## Prints, merchandise and digital editions (print on demand)
 
-Visitors can order a **fine art print (A5–A0)**, **postcard**, **T-shirt**, **hoodie** or a **numbered digital edition** of any work
+Visitors can open a work and press **Create a product**: they pick a **fine art print (A5–A0)**, **postcard**, **T-shirt**, **hoodie**, **apron**, **tote bag**, **mug** or a **numbered digital edition**, choose **the whole artwork or a detail** (a frame they drag and zoom over the picture, with a live preview on the product and a print-quality line), see the price and pay. It is offered for every work
 Andrés switches on (admin → Works → *Prints* column). The order is paid with PayPal and sent automatically to a
-print-on-demand partner (Prodigi for paper, Gelato for garments), which makes and ships it. No stock, no monthly fee:
+print-on-demand partner (Prodigi for paper, Gelato for garments and goods), which makes and ships it. No stock, no monthly fee:
 the customer pays first, then Andrés pays the partner for that one order.
 
 **It needs the free backend** (`backend/Code.gs`, a Google Apps Script web app) because prices and payments must be checked on a server
@@ -116,6 +116,7 @@ VAT, return cost, at least one sellable product) the buttons are simply not show
 
 - **Admin → Prints & merch**: backend address (+ "Test backend" button), products (price, EU shipping, partner product codes, sizes, colours), numbered-edition size, and the image file for each work.
 - **Digital edition** (an "NFT-style" alternative without any blockchain): a numbered high-resolution file plus a PDF certificate, e-mailed at once; the certificate code is checked at `verify.html`. The terms state that it is *not* an NFT, share or investment.
+- **Details (cutouts)**: the detail is cut in the visitor's browser from a sharp 4096 px copy that the admin makes when the original is uploaded (`masters/` in Drive; otherwise from the website picture), sent with the order, and validated by the backend (JPEG, shape of the print area, at least 90 dpi); it is stored in `cutouts/` and handed to the print partner as the print file. Products opt in with *Customers may choose a detail* and a *print area* (cm) in the admin.
 - **Print files**: put the full-quality file of each work into the Drive folder `originals/`, named `<work id>.<ext>` (or choose it when adding a work in the admin). When an order needs it, the backend makes that one file downloadable by an unguessable link and passes the link to the print partner; digital editions attach the file directly. Other options, in order of priority: an explicit address entered in the admin (Prints & merch → print file; a Google Drive share link is converted automatically), or the older route of `python3 tools/make-print-files.py <folder> --enable`, which keeps sharp JPEGs under hard-to-guess names inside the site (`assets/img/works/print/`, publicly reachable by anyone who knows the address). An A0 print needs ≈ 5000 × 7000 px.
 - **Safety**: the server re-prices every order from the stored admin data (never from what the browser sends), creates the PayPal order itself and re-checks the amount before capturing it; test mode (`POD_LIVE` empty) accepts orders but does not send anything to the printers; if a printer refuses an order after payment the sale is kept and Andrés gets an "ACTION NEEDED" e-mail with the full order; a retried payment is never sent twice; physical items ship inside the EU only.
 - **Tests**: `node backend/test.js` runs the whole backend flow offline with faked Google/PayPal/Prodigi/Gelato services.

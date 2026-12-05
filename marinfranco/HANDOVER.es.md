@@ -31,7 +31,7 @@ La pestaña *Obras* es cada pintura y dibujo, una fila por obra.
   - *Reservada*, *Vendida*, *En colección privada*
   Opcionalmente elige el **original en alta calidad** (ver sección 7). Guarda y luego **Publica**.
 - **Interruptor «En el sitio»** (en cada fila): apaga una obra para ocultarla del sitio sin borrar nada; enciéndela y vuelve con su precio y sus datos. También puedes ocultar o mostrar muchas a la vez con las herramientas de selección.
-- **Estado y precio** están en la misma fila. **Impresiones**: márcala si los visitantes pueden pedir láminas, postales o camisetas de esa obra.
+- **Estado y precio** están en la misma fila. **Impresiones**: márcala si los visitantes pueden pulsar *Crear un producto* en esa obra (láminas, postales, camisetas, sudaderas, delantales, bolsas de tela, tazas; la obra completa o un detalle que ellos eligen).
 - **Editar**: cambia título, año, medidas, técnica, foto… «Deshacer mis cambios» devuelve una obra original del sitio a sus datos de fábrica. Las obras que tú añadiste se pueden borrar.
 - **Presentación de la portada** (la tarjeta encima de la tabla): elige y ordena las imágenes que aparecen arriba en la página de inicio.
 
@@ -40,7 +40,7 @@ La pestaña *Obras* es cada pintura y dibujo, una fila por obra.
 - **Textos**: todas las frases del sitio en inglés, español y alemán. Elige la parte del sitio, cambia el texto, Publica. «Restaurar el original» devuelve la primera versión. Deja tal cual las palabras entre `{ }`.
 - **CV**: estudios y exposiciones. Pulsa *Editar esta lista*, añade una entrada (va arriba), ordena por año, Publica.
 - **Ajustes de la tienda, Vendedor y legal, Funciones**: PayPal, envíos, IVA, tu dirección, el proveedor de alojamiento de la política de privacidad. Los puntos verdes/rojos de arriba muestran lo que aún falta para abrir el pago.
-- **Impresiones y merchandising**: productos, precios, envíos y la lista de **originales** (verde = encontrado, rojo = falta).
+- **Impresiones y merchandising**: productos, precios, envíos, *Los clientes pueden elegir un detalle* y la *zona de impresión* de cada producto, y la lista de **originales** (verde = encontrado, rojo = falta) con la **imagen de detalle** (verde = detalles nítidos posibles, ámbar = falta: sube el archivo nítido una vez).
 
 ## 5. Cuando alguien compra
 
@@ -60,9 +60,12 @@ Tu carpeta compartida de Google Drive (`G:\Meine Ablage\WebMarin` en el PC que t
 
 - los archivos del sitio y estas guías,
 - **`originals/`**: **los archivos de máxima calidad de tus obras.** Nombra cada archivo exactamente como la obra (el admin te muestra el nombre, por ejemplo `bahia-solano.jpg`). Se usan para las impresiones y las ediciones digitales. Nunca se muestran en el sitio y solo se vuelven descargables, por un enlace imposible de adivinar, cuando alguien pide esa obra.
-- `uploads/` (las fotos que subiste en el admin), `site-data/` (tus datos en vivo), `history/` (las últimas 40 versiones). Esas tres déjalas quietas.
+- **`masters/`**: una copia nítida de 4096 px de cada obra que el admin crea por ti cuando subes el original de alta calidad. Los clientes recortan su «detalle» de ahí. Déjala quieta.
+- `uploads/` (las fotos que subiste en el admin), `site-data/` (tus datos en vivo), `history/` (las últimas 40 versiones), `cutouts/` (los detalles que eligieron los clientes; los no pagados desaparecen a los 3 días). Esas cuatro déjalas quietas.
 
 Para una lámina A0 nítida el archivo debería medir unos 5000 × 7000 px. Un archivo pequeño sirve para láminas pequeñas.
+
+**Consejo para los detalles:** para que los clientes puedan elegir detalles nítidos, sube el original a través del admin (Obras → editar una obra, o Impresiones y merchandising → *Subir el archivo nítido…*) en lugar de solo copiarlo a la carpeta: así el admin crea también la *imagen de detalle*.
 
 ## 8. Si algo se ve mal
 

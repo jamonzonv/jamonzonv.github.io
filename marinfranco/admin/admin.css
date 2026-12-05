@@ -56,7 +56,7 @@ table.wt{width:100%;border-collapse:collapse}
 .pd-prod{border:1px solid var(--line-2);border-radius:12px;padding:1rem 1.1rem 1.2rem;display:grid;gap:1rem;margin:0;min-width:0}
 .pd-prod legend{padding:0 .5rem}
 .pd-state{display:block;font-size:.78rem;margin-top:.15rem}
-.pd-state.ok{color:#4cc38a}.pd-state.bad{color:#e5484d}
+.pd-state.ok{color:#4cc38a}.pd-state.bad{color:#e5484d}.pd-state.warn{color:#e5a73c}
 .mono-ta{font:400 .82rem/1.55 var(--f-mono);width:100%;resize:vertical;white-space:pre}
 
 /* sign-in */

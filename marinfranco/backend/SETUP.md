@@ -4,7 +4,7 @@ The website itself is static (plain files on any free host). A small free **back
 
 1. **The admin**: Andrés signs in with a key and changes works, prices, availability, texts, the CV and the shop settings. The changes are stored by the backend and go live **the moment he presses Publish**. No GitHub, no tokens, no uploads of files.
 2. **The contact / commission form with attachments** (a visitor's reference images arrive in Andrés's inbox).
-3. **Prints, postcards, T-shirts, hoodies and numbered digital editions**: the order is priced on the server, paid with PayPal, then sent automatically to a print-on-demand partner.
+3. **Create a product** (prints, postcards, T-shirts, hoodies, aprons, tote bags, mugs and numbered digital editions): a visitor opens a work, picks a product, chooses the **whole artwork or a detail** they cut out themselves, sees the price and pays. The order is priced on the server, paid with PayPal, then sent automatically to a print-on-demand partner (the detail image is cut in the visitor's browser and checked by the backend).
 
 Instead of renting a server we use **Google Apps Script**: a small program that lives in a Google account, runs for free, can send e-mail (with attachments), keep files in Google Drive, call other services and keep a spreadsheet. The file is `backend/Code.gs`. You paste it in once.
 
@@ -31,7 +31,7 @@ So the fixed cost is **0 €** (plus the domain); you only pay per order, and ea
 - A **Google account** (free Gmail is fine). The backend runs inside it, and the e-mails to Andrés and to buyers are sent from it. Orders and messages can be delivered to any other address (for example the Hotmail one): that is the `OWNER_EMAIL` setting.
 - A **Google Drive folder** that Andrés can open too (for example `WebMarin`, shared with his own Google address). The backend keeps its files in it: the published data, the version history, the photos uploaded in the admin and the **high-quality originals** (see "Originals" below).
 - A **PayPal Business account** (free) to receive the money.
-- A free **Prodigi** account (prints, postcards) and/or a free **Gelato** account (T-shirts, hoodies).
+- A free **Prodigi** account (prints, postcards) and/or a free **Gelato** account (T-shirts, hoodies, aprons, tote bags, mugs).
 
 ---
 
@@ -39,8 +39,8 @@ So the fixed cost is **0 €** (plus the domain); you only pay per order, and ea
 
 1. Open <https://script.google.com> signed in to the Google account from above → **New project**. Name it `marinfranco-backend`.
 2. Delete the little sample code in the editor. Open `backend/Code.gs`, copy **all** of it and paste it in. Save (disk icon).
-3. **The Drive folder.** In Google Drive open (or create) the folder, e.g. `WebMarin`. Open it and look at the address bar: `https://drive.google.com/drive/folders/`**`1AbC…xyz`**. The long part after `folders/` is the folder ID. (If the folder is on your PC as `G:\Meine Ablage\WebMarin`, it is the same folder.) The backend will create four folders **inside** it and touch nothing else:
-   `site-data` (the live data), `history` (the last 40 versions), `uploads` (photos added in the admin), `originals` (full-quality files).
+3. **The Drive folder.** In Google Drive open (or create) the folder, e.g. `WebMarin`. Open it and look at the address bar: `https://drive.google.com/drive/folders/`**`1AbC…xyz`**. The long part after `folders/` is the folder ID. (If the folder is on your PC as `G:\Meine Ablage\WebMarin`, it is the same folder.) The backend will create six folders **inside** it and touch nothing else:
+   `site-data` (the live data), `history` (the last 40 versions), `uploads` (photos added in the admin), `originals` (full-quality files), `masters` (a sharp 4000 px copy of each work, used for details, made by the admin) and `cutouts` (the details customers chose; unpaid ones are deleted after 3 days).
 4. Left menu → **Project settings** (gear) → *Script properties* → **Add script property**. Add these (names must be exact):
 
    | Name | Value | Needed for |
@@ -101,10 +101,19 @@ PayPal's *sandbox* gives you fake buyer accounts (Dashboard → Testing tools �
 2. Find the product codes (**SKU**) in Prodigi's product catalogue / SKU list (fine art prints and greeting cards/postcards come in fixed sizes; choose the paper you like). In the admin → Prints & merch, write the SKU in *Product code template*, using `{size}` where the size changes, e.g. `GLOBAL-FAP-{size}`. If the codes do not follow a pattern, put the exact code for each size on its line of the *Sizes* box (sixth column).
 3. Prodigi shipping is charged to you per order; look at the price for a sample order in the dashboard and put your selling price + shipping accordingly.
 
-### Gelato (T-shirts, hoodies)
+### Gelato (T-shirts, hoodies, aprons, tote bags, mugs)
 1. Create an account at gelato.com → API → create a key. Put it in `GELATO_KEY`. Keep `GELATO_DRAFT` = `yes` while testing.
-2. Find the **product UID** of the T-shirt/hoodie you want in Gelato's catalogue. UIDs contain size and colour, so write the template with `{size}` and `{color}`, and use the *Sizes* / *Colours* boxes to translate (the optional last column is the exact fragment Gelato expects for that size/colour).
-3. The artwork on the garment is placed by the partner as a print file (the work's original, or an `apparelFile` set in the admin). Check the result in Gelato's draft order preview.
+2. Find the **product UID** of the T-shirt, hoodie, apron, tote bag or mug you want in Gelato's catalogue (pick only a few top products; each product is one line in the admin → Prints & merch). **The starter products in the admin carry guessed print areas: replace them with the real values from Gelato's product page.** UIDs contain size and colour, so write the template with `{size}` and `{color}`, and use the *Sizes* / *Colours* boxes to translate (the optional last column is the exact fragment Gelato expects for that size/colour).
+3. Gelato prints exactly the one image file it receives for the product's print area: it does not crop. For the **whole artwork** that file is the work's original (or an `apparelFile` set in the admin). For a **detail** the customer chose, the website cuts it from the picture in their browser and the backend stores it (`cutouts/`), checks its shape against the print area and its sharpness, and hands that file to Gelato instead. Check the result in Gelato's draft order preview.
+4. **Print area (cm)** is set per product in the admin (*Print area: width / height*). It gives the frame its shape and the backend its sharpness check (at least 90 dpi at the print area). For paper products (prints, postcards) the chosen paper size is used instead. Tick *Customers may choose a detail* on every product where details make sense.
+
+### Details chosen by customers: the sharp "detail picture"
+The website only has a 2000 px picture of each work. A detail cut from that is soft on a big product, so the admin makes a second, sharper copy:
+
+- When Andrés uploads the **high-quality original** of a work (add/edit a work, or Prints & merch → *Upload the sharp file…*), the admin also makes a **4096 px JPEG** (the "detail picture") in `WebMarin/masters/<work id>.jpg`. The Prints & merch table shows *Detail picture ready* (green) or *No detail picture yet* (amber). Without it customers can still choose details, but only as sharp as the website picture allows (the quality line under the frame tells them).
+- If a detail would be too soft for the chosen product or size, it is not offered; the customer can still order the whole artwork.
+- Files copied into `originals/` by hand do **not** create a detail picture: upload the file through the admin once.
+
 
 ### Originals: where the high-quality images live
 The printer needs a large, sharp file (an A0 print needs about 5000 × 7000 px; A2 about 2500 × 3500 px). The website only carries small web versions. The full-quality originals live in your Drive folder:
@@ -112,7 +121,7 @@ The printer needs a large, sharp file (an A0 print needs about 5000 × 7000 px; 
 - Put the original of each work in `WebMarin/originals/` and **name it exactly like the work**: `bahia-solano.jpg`, `cerro-mecana.tif` … (the admin shows the exact file name for every work: Prints & merch → *Original in Drive*, and in the add/edit dialog of a work). Any extension works (jpg, png, tif, webp); capital letters do not matter.
 - Or upload it in the admin (add/edit a work → *High-quality original*, up to about 20 MB; larger files: copy them into the folder yourself from your computer, e.g. `G:\Meine Ablage\WebMarin\originals`).
 - When an order arrives, the backend makes **that one file** downloadable by link (an unguessable address) and hands it to the printer; a numbered digital edition e-mails the same file to the buyer. Files that never sold are never public.
-- The *Original in Drive* column in Prints & merch shows green (found) / red (missing) for every work that offers prints. **A work that offers prints without an original cannot be fulfilled.** The two address fields next to it are only for special cases and win over the original.
+- The *Original and detail picture* column in Prints & merch shows green (found) / red (missing) for every work that offers prints, and whether its detail picture exists. **A work that offers prints without an original cannot be fulfilled.** The two address fields next to it are only for special cases and win over the original.
 - Drive may show a "can't scan for viruses" page for files over about 25 MB. The address the backend gives the printer includes `confirm=t` to skip that page, which is the usual trick, but it is **not verified** against the real partners: this is exactly what the first live test order checks (Step 4). If a printer cannot fetch a huge file, use a smaller JPEG (quality 85–90) for that work.
 
 ---
@@ -120,7 +129,7 @@ The printer needs a large, sharp file (an A0 print needs about 5000 × 7000 px; 
 ## Step 4: test, then go live
 
 1. In the admin → **Prints & merch**: fill the product table (prices, EU shipping, SKUs), the delivery-time statement, tick **Offer prints & merchandise**, tick the works that should offer prints (Works tab → *Prints* column), put their originals in `originals`, and **Publish**. All the pills in the status card must be green.
-2. Open the site → a work → **Prints & merch** → pick a product → pay with a *sandbox* PayPal buyer.
+2. Open the site → a work → **Create a product** → pick a product → pay with a *sandbox* PayPal buyer. Do it once with *The whole artwork* and once with *A detail I choose*: in the dry-run e-mail the detail order says "Design: a DETAIL chosen by the customer" and the image sits in `WebMarin/cutouts/` as `paid-<order>.jpg`.
 3. You should receive (a) an e-mail "Shop order … — dry-run" at `OWNER_EMAIL` and (b) a confirmation e-mail at the buyer's address. With `POD_LIVE` empty **nothing is sent to the printer**; the e-mail tells you so and shows the print-file address. A new row appears in the spreadsheet *Marín Franco — shop orders* (created automatically in the Google Drive of the account).
 4. Set `POD_LIVE` = `yes`, keep `PRODIGI_SANDBOX` = `yes` and `GELATO_DRAFT` = `yes`, and place another test order. Open the partner's dashboard: the order should be there, with the right file. Fix any field the partner complains about (the e-mail to Andrés includes the full order that was sent).
 
@@ -166,6 +175,9 @@ Every error comes back as a short code (shown to the visitor or in the admin as 
 | `pod_off` / `work_not_offered` / `product_off` | Prints & merch not ticked in the admin / the work is not ticked / the product is not enabled, or you did not publish. |
 | `no_price` / `no_shipping` / `no_sku` | Product table incomplete (the admin shows what is missing). |
 | `price_changed` | The price on the site changed while the buyer was paying. Nothing was charged. |
+| `cut_off` / `no_area` | A detail was ordered for a product that does not offer details / has no print area set. Fix in the admin (the product line) and publish. |
+| `cut_missing` / `cut_big` / `cut_bad` / `cut_shape` / `cut_small` | The detail image was missing, too large, not a JPEG, the wrong shape for the print area, or not sharp enough (below 90 dpi). Nothing was charged; the customer is asked to choose the detail again. |
+| `no_master` | (harmless) the work has no detail picture; the site uses the website picture instead. |
 | `not_eu` | The shipping address is outside the EU. |
 | `sold_out` | The numbered edition is full. |
 | ACTION NEEDED e-mail | The partner refused the order or could not be reached. The e-mail holds the details. |

@@ -31,7 +31,7 @@ Version history: every Publish keeps the previous version. **Backups → Show th
   - *Reserved*, *Sold*, *In a private collection*
   Optionally choose the **high-quality original** (see section 7). Save, then **Publish**.
 - **On website switch** (every row): switch a work off to hide it from the website without deleting anything; switch it on and it comes back with its price and details. You can also hide or show many at once with the bulk tools.
-- **Status and price** are right in the row. **Prints**: tick it if visitors may order prints / postcards / T-shirts of that work.
+- **Status and price** are right in the row. **Prints**: tick it if visitors may press *Create a product* on that work (prints, postcards, T-shirts, hoodies, aprons, tote bags, mugs; the whole artwork or a detail they choose).
 - **Edit**: change title, year, size, medium, photo… “Undo my changes” returns a shipped work to its original details. Works you added can be deleted.
 - **Home-page slideshow** (the card above the table): choose and order the pictures on the top of the home page.
 
@@ -40,7 +40,7 @@ Version history: every Publish keeps the previous version. **Backups → Show th
 - **Texts**: every wording of the site in English, Spanish and German. Pick the part of the site, change the text, Publish. “Restore the original” puts the first version back. Keep words in `{ }` as they are.
 - **CV**: education and exhibitions. Press *Edit this list*, add an entry (it goes to the top), sort by year, Publish.
 - **Shop settings, Seller & legal, Features**: PayPal, shipping, VAT, your address, the privacy policy's hosting provider. The green/red dots at the top show what is still missing before checkout can open.
-- **Prints & merch**: products, prices, shipping and the list of **originals** (green = found, red = missing).
+- **Prints & merch**: products, prices, shipping, *Customers may choose a detail* and the *print area* of each product, and the list of **originals** (green = found, red = missing) with the **detail picture** (green = sharp details possible, amber = missing: upload the sharp file once).
 
 ## 5. When someone buys
 
@@ -60,9 +60,12 @@ Your shared Google Drive folder (`G:\Meine Ablage\WebMarin` on the PC that has D
 
 - the website files and these guides,
 - **`originals/`**: **the full-quality files of your works.** Name each file exactly like the work (the admin shows the name: e.g. `bahia-solano.jpg`). They are used for prints and for digital editions. They are never shown on the website and only become downloadable by an unguessable link when someone orders that work.
-- `uploads/` (the photos you added in the admin), `site-data/` (your live data), `history/` (the last 40 versions). Leave these three alone.
+- **`masters/`**: a sharp 4096 px copy of each work that the admin makes for you when you upload the high-quality original. Customers cut their "detail" from it. Leave it alone.
+- `uploads/` (the photos you added in the admin), `site-data/` (your live data), `history/` (the last 40 versions), `cutouts/` (the details customers chose; unpaid ones disappear after 3 days). Leave these four alone.
 
 For a sharp A0 print the file should be about 5000 × 7000 px. A small file still works for small prints.
+
+**Tip for details:** to let customers choose sharp details, upload the original through the admin (Works → edit a work, or Prints & merch → *Upload the sharp file…*) instead of only copying it into the folder: the admin then also makes the *detail picture*.
 
 ## 8. If something looks wrong
 

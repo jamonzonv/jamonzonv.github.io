@@ -45,6 +45,7 @@
         "shipEU": null,
         "shipExtra": null,
         "enabled": false,
+        "cutout": true,
         "sizes": [
           {
             "key": "A6",
@@ -76,6 +77,7 @@
         "shipEU": null,
         "shipExtra": null,
         "enabled": false,
+        "cutout": true,
         "sizes": [
           {
             "key": "A5",
@@ -135,6 +137,9 @@
         "shipExtra": null,
         "price": null,
         "enabled": false,
+        "cutout": true,
+        "areaW": 30,
+        "areaH": 40,
         "sizes": [
           {
             "key": "S",
@@ -189,6 +194,9 @@
         "shipExtra": null,
         "price": null,
         "enabled": false,
+        "cutout": true,
+        "areaW": 28,
+        "areaH": 35,
         "sizes": [
           {
             "key": "S",
@@ -230,6 +238,84 @@
         ]
       },
       {
+        "id": "apron",
+        "kind": "apron",
+        "provider": "gelato",
+        "label": {
+          "en": "Apron",
+          "es": "Delantal",
+          "de": "Schürze"
+        },
+        "skuTemplate": "",
+        "shipEU": null,
+        "shipExtra": null,
+        "price": null,
+        "enabled": false,
+        "cutout": true,
+        "areaW": 28,
+        "areaH": 32,
+        "colors": [
+          {
+            "key": "white",
+            "label": "White",
+            "hex": "#f4f3ef"
+          },
+          {
+            "key": "black",
+            "label": "Black",
+            "hex": "#1a1a1a"
+          }
+        ]
+      },
+      {
+        "id": "tote",
+        "kind": "tote",
+        "provider": "gelato",
+        "label": {
+          "en": "Tote bag",
+          "es": "Bolsa de tela",
+          "de": "Stoffbeutel"
+        },
+        "skuTemplate": "",
+        "shipEU": null,
+        "shipExtra": null,
+        "price": null,
+        "enabled": false,
+        "cutout": true,
+        "areaW": 30,
+        "areaH": 30,
+        "colors": [
+          {
+            "key": "natural",
+            "label": "Natural",
+            "hex": "#e6dcc8"
+          },
+          {
+            "key": "black",
+            "label": "Black",
+            "hex": "#1a1a1a"
+          }
+        ]
+      },
+      {
+        "id": "mug",
+        "kind": "mug",
+        "provider": "gelato",
+        "label": {
+          "en": "Mug",
+          "es": "Taza",
+          "de": "Tasse"
+        },
+        "skuTemplate": "",
+        "shipEU": null,
+        "shipExtra": null,
+        "price": null,
+        "enabled": false,
+        "cutout": true,
+        "areaW": 21,
+        "areaH": 9
+      },
+      {
         "id": "edition",
         "kind": "digital",
         "provider": "",
@@ -240,6 +326,7 @@
         },
         "skuTemplate": "digital",
         "price": null,
+        "edition": 0,
         "enabled": false
       }
     ]

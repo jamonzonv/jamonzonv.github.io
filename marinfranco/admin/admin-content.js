@@ -43,8 +43,8 @@ X.addStrings({
     'bk.dl': 'Download everything (JSON)', 'bk.dl.site': 'Download shop.json for the site files', 'bk.dl.site.help': 'The website reads its data live from the backend. This file is the same data, to put into assets/data/shop.json so the page also works when the backend is slow. tools/build-deploy.py can do it for you.', 'bk.import': 'Import a JSON file', 'bk.imported': 'Imported. Press Publish to make it live.', 'bk.importfail': 'That file could not be read.',
     'bk.backend': 'Backend', 'bk.backend.v': 'Backend version {v}. Drive folder: {f}. Admin key: {k}.', 'bk.yes': 'set', 'bk.no': 'missing',
     'pd.files.help': 'The printer needs a large, sharp file (an A0 print needs roughly 5000 × 7000 px). The easiest way: keep the full-quality original of each work in your shared Google Drive folder “originals” and name it exactly like the work (the file name is shown below, e.g. bahia-solano.jpg). The order then uses it automatically, and the numbered digital edition sends that same file to the buyer. The two address fields are only for special cases: anything you type there wins over the original.',
-    'pd.files.orig': 'Original in Drive', 'pd.files.ph': 'empty = the original in Drive',
-    'or.found': 'Found: {n} ({s})', 'or.missing': 'Missing. Name the file {n}', 'or.up': 'Upload…', 'or.up.busy': 'Uploading…', 'or.toobig': 'This file is too large to upload here (about 20 MB at most). Copy it by hand into the Drive folder “originals” and name it {n}.', 'or.done': 'Original saved in Drive.', 'or.check': 'Checking the Drive folder…', 'or.nobackend': 'Could not read the folder.',
+    'pd.files.orig': 'Original and detail picture', 'pd.files.ph': 'empty = the original in Drive',
+    'or.found': 'Found: {n} ({s})', 'or.missing': 'Missing. Name the file {n}', 'ms.ready': 'Detail picture ready (sharp details possible).', 'ms.missing': 'No detail picture yet: customers can only cut details from the website picture (lower quality). Upload the sharp file to make it.', 'ms.err': 'The original was saved, but this browser could not read the file to make the detail picture. Use a JPG, PNG or WebP file.', 'or.up': 'Upload the sharp file…', 'or.up.busy': 'Uploading…', 'or.toobig': 'This file is too large to upload here (about 20 MB at most). Copy it by hand into the Drive folder “originals” and name it {n}.', 'or.done': 'Saved in Drive (original and detail picture).', 'or.check': 'Checking the Drive folder…', 'or.nobackend': 'Could not read the folder.',
     'we.orig': 'High-quality original (optional)', 'we.orig.help': 'Kept in your Drive folder “originals”, never shown on the website. It is what gets printed and what buyers of a digital edition receive. Up to about 20 MB here; larger files: copy them into that folder yourself and name them {n}.', 'we.orig.pick': 'Choose the original file', 'we.orig.chosen': 'Will be saved with the work: {n}'
   },
   es: {
@@ -83,8 +83,8 @@ X.addStrings({
     'bk.dl': 'Descargar todo (JSON)', 'bk.dl.site': 'Descargar shop.json para los archivos del sitio', 'bk.dl.site.help': 'El sitio lee sus datos en vivo desde el backend. Este archivo contiene los mismos datos, para ponerlo en assets/data/shop.json y que la página también funcione si el backend va lento. tools/build-deploy.py puede hacerlo por ti.', 'bk.import': 'Importar un archivo JSON', 'bk.imported': 'Importado. Pulsa Publicar para ponerlo en línea.', 'bk.importfail': 'No se pudo leer ese archivo.',
     'bk.backend': 'Backend', 'bk.backend.v': 'Versión del backend {v}. Carpeta de Drive: {f}. Clave de administrador: {k}.', 'bk.yes': 'definida', 'bk.no': 'falta',
     'pd.files.help': 'La imprenta necesita un archivo grande y nítido (una impresión A0 necesita unos 5000 × 7000 px). Lo más fácil: guarda el original en máxima calidad de cada obra en tu carpeta compartida de Google Drive «originals» y llámalo exactamente como la obra (abajo se muestra el nombre, p. ej. bahia-solano.jpg). El pedido lo usa automáticamente, y la edición digital numerada envía ese mismo archivo al comprador. Los dos campos de dirección son solo para casos especiales: lo que escribas ahí tiene prioridad sobre el original.',
-    'pd.files.orig': 'Original en Drive', 'pd.files.ph': 'vacío = el original en Drive',
-    'or.found': 'Encontrado: {n} ({s})', 'or.missing': 'Falta. Llama al archivo {n}', 'or.up': 'Subir…', 'or.up.busy': 'Subiendo…', 'or.toobig': 'Este archivo es demasiado grande para subirlo aquí (unos 20 MB como máximo). Cópialo a mano a la carpeta de Drive «originals» y llámalo {n}.', 'or.done': 'Original guardado en Drive.', 'or.check': 'Comprobando la carpeta de Drive…', 'or.nobackend': 'No se pudo leer la carpeta.',
+    'pd.files.orig': 'Original e imagen de detalle', 'pd.files.ph': 'vacío = el original en Drive',
+    'or.found': 'Encontrado: {n} ({s})', 'or.missing': 'Falta. Llama al archivo {n}', 'ms.ready': 'Imagen de detalle lista (se pueden elegir detalles nítidos).', 'ms.missing': 'Aún no hay imagen de detalle: los clientes solo pueden recortar detalles de la imagen del sitio (menor calidad). Sube el archivo nítido para crearla.', 'ms.err': 'El original se guardó, pero este navegador no pudo leer el archivo para crear la imagen de detalle. Usa un archivo JPG, PNG o WebP.', 'or.up': 'Subir el archivo nítido…', 'or.up.busy': 'Subiendo…', 'or.toobig': 'Este archivo es demasiado grande para subirlo aquí (unos 20 MB como máximo). Cópialo a mano a la carpeta de Drive «originals» y llámalo {n}.', 'or.done': 'Guardado en Drive (original e imagen de detalle).', 'or.check': 'Comprobando la carpeta de Drive…', 'or.nobackend': 'No se pudo leer la carpeta.',
     'we.orig': 'Original en alta calidad (opcional)', 'we.orig.help': 'Se guarda en tu carpeta de Drive «originals» y nunca se muestra en el sitio. Es lo que se imprime y lo que reciben quienes compran una edición digital. Hasta unos 20 MB aquí; archivos más grandes: cópialos tú a esa carpeta y llámalos {n}.', 'we.orig.pick': 'Elegir el archivo original', 'we.orig.chosen': 'Se guardará con la obra: {n}'
   }
 });
@@ -140,13 +140,13 @@ async function uploadPhoto(p) {
 }
 
 /* ───────────── high-quality originals (Google Drive folder "originals") ───────────── */
-const ORIG = { map: null, busy: null };
+const ORIG = { map: null, masters: new Set(), busy: null };
 const stem = n => String(n).replace(/\.[^.]+$/, '').toLowerCase();
 const mb = n => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
 const ORIG_MAX = 20 * 1048576;
 function loadOriginals(force) {
   if (ORIG.map && !force) return Promise.resolve(ORIG.map);
-  if (!ORIG.busy || force) ORIG.busy = X.api('admin_originals').then(j => { if (!j || !j.ok) throw new Error((j && j.error) || 'x'); ORIG.map = new Map(j.items.map(f => [stem(f.name), f])); return ORIG.map; }).finally(() => { ORIG.busy = null; });
+  if (!ORIG.busy || force) ORIG.busy = X.api('admin_originals').then(j => { if (!j || !j.ok) throw new Error((j && j.error) || 'x'); ORIG.map = new Map(j.items.map(f => [stem(f.name), f])); ORIG.masters = new Set(j.masters || []); return ORIG.map; }).finally(() => { ORIG.busy = null; });
   return ORIG.busy;
 }
 async function sendOriginal(workId, file) {
@@ -156,17 +156,46 @@ async function sendOriginal(workId, file) {
   if (!j || !j.ok) throw Object.assign(new Error('upload'), { j });
   await loadOriginals(true); return j;
 }
+/* the "detail picture": about 4000 px, made here from the sharp file. Visitors' browsers cut their chosen detail from it; the original itself never leaves Drive */
+async function makeMaster(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 4096 / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bmp, 0, 0, w, h);
+  let q = 0.9, blob; for (;;) { blob = await new Promise(res => c.toBlob(res, 'image/jpeg', q)); if (!blob) throw new Error('encode'); if (blob.size <= 8.5 * 1048576 || q < 0.6) break; q -= 0.1; }
+  return blob;
+}
+async function sendMaster(workId, file) {
+  const blob = await makeMaster(file);
+  const j = await X.api('admin_upload', { kind: 'master', workId, mime: 'image/jpeg', b64: await toB64(blob) });
+  if (!j || !j.ok) throw Object.assign(new Error('upload'), { j });
+  await loadOriginals(true); return j;
+}
+/** The original (when it is small enough to upload here) and the detail picture. Returns what happened to each. */
+async function sendBoth(workId, file) {
+  const r = { orig: 'skip', master: 'skip' };
+  if (file.size <= ORIG_MAX) { try { await sendOriginal(workId, file); r.orig = 'ok'; } catch (e) { r.orig = 'err'; r.origErr = e; } } else r.orig = 'big';
+  try { await sendMaster(workId, file); r.master = 'ok'; } catch (e) { r.master = 'err'; r.masterErr = e; }
+  return r;
+}
 const fileName = id => id + '.jpg';
 X.origCell = w => {
   const td = el('td', { class: 'orig' }), st = el('div', { class: 'pd-state', role: 'status' }), pick = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/tiff', hidden: true });
-  const draw = () => { const f = ORIG.map && ORIG.map.get(w.id.toLowerCase()); st.className = 'pd-state ' + (f ? 'ok' : 'bad'); st.textContent = f ? tx('or.found', { n: f.name, s: mb(f.size) }) : tx('or.missing', { n: fileName(w.id) }); };
+  const ms = el('div', { class: 'pd-state', role: 'status' });
+  const draw = () => {
+    const f = ORIG.map && ORIG.map.get(w.id.toLowerCase()); st.className = 'pd-state ' + (f ? 'ok' : 'bad'); st.textContent = f ? tx('or.found', { n: f.name, s: mb(f.size) }) : tx('or.missing', { n: fileName(w.id) });
+    const m = ORIG.masters.has(w.id.toLowerCase()); ms.className = 'pd-state ' + (m ? 'ok' : 'warn'); ms.textContent = tx(m ? 'ms.ready' : 'ms.missing');
+  };
   const btn = el('button', { type: 'button', class: 'btn btn-ghost sm', text: tx('or.up'), onclick: () => pick.click() });
   pick.addEventListener('change', async () => {
     const f = pick.files[0]; if (!f) return; btn.disabled = true; btn.textContent = tx('or.up.busy');
-    try { await sendOriginal(w.id, f); X.toast(tx('or.done')); } catch (e) { st.className = 'pd-state bad'; st.textContent = e.big ? tx('or.toobig', { n: fileName(w.id) }) : (e.j ? tx('err.' + e.j.error) : tx('or.nobackend')); btn.disabled = false; btn.textContent = tx('or.up'); return; }
-    btn.disabled = false; btn.textContent = tx('or.up'); draw();
+    const r = await sendBoth(w.id, f); btn.disabled = false; btn.textContent = tx('or.up'); draw();
+    const bad = r.orig === 'err' ? r.origErr : r.master === 'err' ? r.masterErr : null;
+    if (r.orig === 'big') { st.className = 'pd-state bad'; st.textContent = tx('or.toobig', { n: fileName(w.id) }); }
+    if (bad) { st.className = 'pd-state bad'; st.textContent = bad.j ? tx('err.' + bad.j.error) : (r.master === 'err' && r.orig !== 'err' ? tx('ms.err') : tx('or.nobackend')); }
+    else X.toast(tx('or.done'));
   });
-  st.className = 'pd-state'; st.textContent = tx('or.check'); td.append(st, btn, pick);
+  st.className = 'pd-state'; st.textContent = tx('or.check'); td.append(st, ms, btn, pick);
   loadOriginals().then(draw).catch(() => { st.className = 'pd-state bad'; st.textContent = tx('or.nobackend'); });
   return td;
 };
@@ -278,7 +307,7 @@ X.editWork = function editWork(id, done) {
       const it = S.items[id] || (S.items[id] = {});
       it.status = st.value; it.price = st.value === 'available' ? Number(price.value) : (price.value === '' ? undefined : Number(price.value)); it.shipping = ship.value === '' ? undefined : Number(ship.value); it.prints = prints.checked ? true : undefined;
       S.works.hidden = S.works.hidden.filter(h => h !== id); if (hide.checked) S.works.hidden.push(id);
-      if (orig && orig.size <= ORIG_MAX) { save.textContent = tx('or.up.busy'); try { await sendOriginal(id, orig); } catch (e) { X.toast(e.j ? tx('err.' + e.j.error) : tx('or.nobackend')); } }
+      if (orig) { save.textContent = tx('or.up.busy'); const r = await sendBoth(id, orig), bad = r.orig === 'err' ? r.origErr : r.master === 'err' ? r.masterErr : null; if (bad) X.toast(bad.j ? tx('err.' + bad.j.error) : tx('or.nobackend')); else if (r.orig === 'big') X.toast(tx('or.toobig', { n: fileName(id) })); }
       m.close(); X.renderStatus(); done && done(); X.renderPanel(); X.toast(tx('we.saved'));
     } catch (e) { err.textContent = e.j ? (tx('err.' + e.j.error, { d: e.j.detail }) !== 'err.' + e.j.error ? tx('err.' + e.j.error, { d: e.j.detail }) : tx('err.other', { e: e.j.error })) : (e.message || String(e)); }
     finally { save.disabled = false; save.textContent = old; }

@@ -11,9 +11,10 @@ const SHOP = {
   pod: {
     enabled: true,
     products: [
-      { id: 'print', kind: 'print', provider: 'prodigi', label: { en: 'Fine art print' }, skuTemplate: 'GLOBAL-FAP-{size}', shipEU: 7.5, shipExtra: 3, enabled: true, sizes: [{ key: 'A3', label: 'A3', price: 60 }, { key: 'A2', label: 'A2', price: 95 }] },
-      { id: 'tee', kind: 'tee', provider: 'gelato', label: { en: 'T-shirt' }, skuTemplate: 'tee_{size}_{color}', shipEU: 6, shipExtra: 2, enabled: true, price: 32, sizes: [{ key: 'm', label: 'M' }, { key: 'l', label: 'L' }], colors: [{ key: 'black', label: 'Black' }] },
+      { id: 'print', kind: 'print', provider: 'prodigi', label: { en: 'Fine art print' }, skuTemplate: 'GLOBAL-FAP-{size}', shipEU: 7.5, shipExtra: 3, enabled: true, sizes: [{ key: 'A3', label: 'A3', price: 60, w: 29.7, h: 42 }, { key: 'A2', label: 'A2', price: 95, w: 42, h: 59.4 }], cutout: true },
+      { id: 'tee', kind: 'tee', provider: 'gelato', label: { en: 'T-shirt' }, skuTemplate: 'tee_{size}_{color}', shipEU: 6, shipExtra: 2, enabled: true, price: 32, cutout: true, areaW: 30, areaH: 40, sizes: [{ key: 'm', label: 'M' }, { key: 'l', label: 'L' }], colors: [{ key: 'black', label: 'Black' }] },
       { id: 'edition', kind: 'digital', label: { en: 'Digital edition' }, skuTemplate: 'digital', price: 40, enabled: true },
+      { id: 'tote', kind: 'tote', provider: 'gelato', label: { en: 'Tote bag' }, skuTemplate: 'tote_natural', shipEU: 5, shipExtra: 1, enabled: true, price: 25, cutout: true, areaW: 30, areaH: 30 },
       { id: 'off', kind: 'print', provider: 'prodigi', skuTemplate: 'X', shipEU: 1, price: 5, enabled: false }
     ]
   },
@@ -26,7 +27,7 @@ function world(extraProps) {
   /* a tiny in-memory Google Drive: folders hold folders and files; files have a name, content, sharing, trash flag */
   let fid = 0; const byId = {};
   const mkFile = (name, content, mime, parent) => { const f = { id: 'F' + (++fid), name, content: Buffer.isBuffer(content) ? content : Buffer.from(String(content)), mime, parent, trashed: false, sharing: null, created: new Date(Date.UTC(2026, 11, 5, 10, 0, fid)) };
-    const o = { getId: () => f.id, getName: () => f.name, getSize: () => f.content.length, getDateCreated: () => f.created, setContent(c) { f.content = Buffer.from(String(c)); return o; }, setTrashed(t) { f.trashed = t; return o; }, setSharing(a, p) { f.sharing = [a, p]; return o; }, getBlob: () => ({ getDataAsString: () => f.content.toString(), bytes: f.content, name: f.name, setName(n) { this.name = n; return this; } }), _f: f };
+    const o = { getId: () => f.id, getName: () => f.name, getSize: () => f.content.length, getDateCreated: () => f.created, setContent(c) { f.content = Buffer.from(String(c)); return o; }, setTrashed(t) { f.trashed = t; return o; }, setSharing(a, p) { f.sharing = [a, p]; return o; }, setName(n) { f.name = n; return o; }, setDescription(d) { f.description = d; return o; }, getBlob: () => ({ getBytes: () => [...f.content], getDataAsString: () => f.content.toString(), bytes: f.content, name: f.name, setName(n) { this.name = n; return this; } }), _f: f };
     byId[f.id] = { kind: 'file', o, f }; parent._files.push(o); return o; };
   const iter = arr => { let i = 0; return { hasNext: () => i < arr.length, next: () => arr[i++] }; };
   const mkFolder = (name, parent) => { const d = { id: 'D' + (++fid), name, _files: [], _dirs: [] };
@@ -78,7 +79,7 @@ function world(extraProps) {
   const get = p => JSON.parse(ctx.doGet({ parameter: p }).text);
   /** pretend the buyer approved the order on PayPal's page */
   const approve = (id, cc) => { paypal.orders[id].status = 'APPROVED'; paypal.orders[id].purchase_units[0].shipping = { name: { full_name: 'Eva Muster' }, address: { address_line_1: 'Hauptstr. 1', postal_code: '10115', admin_area_2: 'Berlin', country_code: cc || 'DE' } }; };
-  return { post, get, props, mails, calls, rows, paypal, approve, cache, drive, sleeps, byId };
+  return { post, get, props, mails, calls, rows, paypal, approve, cache, drive, sleeps, byId, ctx };
 }
 
 let n = 0; const ok = (m) => { n++; console.log('ok  ' + m); };
@@ -106,7 +107,7 @@ let n = 0; const ok = (m) => { n++; console.log('ok  ' + m); };
   const r = w.post({ action: 'create', workId: 'bahia-solano', productId: 'print', size: 'A3', qty: 2, title: 'Bahía Solano', lang: 'es', price: 1 });
   assert(r.ok && r.total === 60 * 2 + 7.5 + 3, JSON.stringify(r));
   const body = JSON.parse(w.calls.find(c => c.url.endsWith('/v2/checkout/orders') && c.method === 'post').body), pu = body.purchase_units[0];
-  assert.strictEqual(pu.amount.value, '130.50'); assert.strictEqual(pu.amount.breakdown.shipping.value, '10.50'); assert.strictEqual(pu.custom_id, 'p1|bahia-solano|print|A3|-|2|es'); assert.strictEqual(body.application_context.shipping_preference, 'GET_FROM_FILE');
+  assert.strictEqual(pu.amount.value, '130.50'); assert.strictEqual(pu.amount.breakdown.shipping.value, '10.50'); assert.strictEqual(pu.custom_id, 'p1|bahia-solano|print|A3|-|2|es|f'); assert.strictEqual(body.application_context.shipping_preference, 'GET_FROM_FILE');
   assert.strictEqual(w.post({ action: 'create', workId: 'nope', productId: 'print', size: 'A3', qty: 1 }).error, 'work_not_offered');
   assert.strictEqual(w.post({ action: 'create', workId: 'bahia-solano', productId: 'off', qty: 1 }).error, 'product_off');
   assert.strictEqual(w.post({ action: 'create', workId: 'bahia-solano', productId: 'print', size: 'A9', qty: 1 }).error, 'bad_size');
@@ -279,6 +280,85 @@ const KEY = 'k'.repeat(24);
   // a work without an original keeps using the site's print folder; an address set in the admin wins over the original
   assert.strictEqual(w.post({ action: 'create', workId: 'nope', productId: 'print', size: 'A3', qty: 1 }).error, 'work_not_offered');
   ok('originals: upload/replace, hand-dropped files found, print order links the Drive original, digital edition attaches it');
+}
+
+/* ───── a detail of the work chosen by the customer ───── */
+const jpeg = (w, h, pad) => Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xFF, 0xC0, 0, 17, 8, h >> 8, h & 255, w >> 8, w & 255, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1]), Buffer.alloc(pad || 400, 7), Buffer.from([0xFF, 0xD9])]);
+const cutWorld = props => {
+  const w = world(Object.assign({ ADMIN_KEY: KEY, POD_LIVE: 'yes' }, props || {})), A = o => w.post(Object.assign({ key: KEY }, o));
+  w.props.DRIVE_FOLDER_ID = w.drive.createFolder('WebMarin').getId();
+  A({ action: 'admin_save', baseRev: 0, data: { pod: SHOP.pod, items: { 'bahia-solano': { prints: true, edition: 2 }, 'cerro-mecana': { prints: true } }, settings: { currency: 'EUR' } } });
+  const dir = n => w.drive.getFolderById(w.props.DRIVE_FOLDER_ID).getFoldersByName(n).next();
+  return { w, A, dir };
+};
+{
+  const jh = jpeg(1200, 1600); const sz = ctxSize(jh); assert(sz.w === 1200 && sz.h === 1600);
+  function ctxSize(b) { return world().ctx.jpegSize_([...b].map(x => (x > 127 ? x - 256 : x))); }   // Apps Script hands out signed bytes
+  assert.strictEqual(ctxSize(Buffer.from('not a jpeg at all')), null);
+  const { w, A, dir } = cutWorld();
+  const cut = jh.toString('base64'), crop = { x: 0.2, y: 0.1, w: 0.5, h: 0.5 };
+  const c = w.post({ action: 'create', workId: 'bahia-solano', productId: 'tee', size: 'm', color: 'black', qty: 1, title: 'Bahía', design: 'cut', cut, crop });
+  assert(c.ok && c.total === 32 + 6, JSON.stringify(c));
+  const pu = JSON.parse(w.calls.find(x => x.url.endsWith('/v2/checkout/orders') && x.method === 'post').body).purchase_units[0];
+  assert(/\|c$/.test(pu.custom_id), pu.custom_id);
+  const saved = dir('cutouts').getFilesByName('cut-' + c.orderId + '.jpg'); assert(saved.hasNext(), 'the detail image is stored in Drive');
+  const file = saved.next(); assert.strictEqual(file._f.sharing, null, 'private until paid'); assert(/"crop":\[0\.2,0\.1,0\.5,0\.5\]/.test(file._f.description) && /1200x1600/.test(file._f.description));
+  w.approve(c.orderId, 'DE'); const r = w.post({ action: 'capture', orderId: c.orderId });
+  assert(r.ok && r.status === 'sent', JSON.stringify(r));
+  const g = JSON.parse(w.calls.find(x => x.url === 'https://order.gelatoapis.com/v4/orders').body);
+  assert.strictEqual(g.items[0].files[0].url, 'https://drive.usercontent.google.com/download?id=' + file.getId() + '&export=download&confirm=t');
+  assert.strictEqual(file._f.name, 'paid-' + c.orderId + '.jpg'); assert.deepStrictEqual(file._f.sharing, ['LINK', 'VIEW'], 'shared by an unguessable link only now, for the printer');
+  assert(!JSON.stringify(g).includes('bahia-solano.jpg') && !g.items[0].files[0].url.includes('site.test'), 'not the work\'s own file');
+  const lr = w.rows[w.rows.length - 1]; assert.strictEqual(lr[lr.length - 1], 'cut'); const mail = w.mails.find(m => m.to === 'andres@example.com'); assert(/DETAIL chosen by the customer/.test(mail.body) && /paid-/.test(mail.body));
+  const rep2 = w.post({ action: 'capture', orderId: c.orderId }); assert(rep2.repeat && w.calls.filter(x => x.url === 'https://order.gelatoapis.com/v4/orders').length === 1, 'a retry is never sent twice');
+  // the whole artwork is still ordered the old way
+  const full = w.post({ action: 'create', workId: 'bahia-solano', productId: 'tee', size: 'm', color: 'black', qty: 1, title: 'B' });
+  assert(full.ok && !dir('cutouts').getFilesByName('cut-' + full.orderId + '.jpg').hasNext());
+  ok('detail order: image checked and stored, printer gets the detail (not the original), made public only when paid, ledger + mail say so');
+}
+{
+  const { w } = cutWorld(), mk = (cut, extra) => w.post(Object.assign({ action: 'create', workId: 'bahia-solano', productId: 'tee', size: 'm', color: 'black', qty: 1, design: 'cut', cut }, extra || {}));
+  const b = (x, y) => jpeg(x, y).toString('base64');
+  assert.strictEqual(mk(undefined).error, 'cut_missing');
+  assert.strictEqual(mk(Buffer.from('x'.repeat(300)).toString('base64')).error, 'cut_bad');                 // not a JPEG
+  assert.strictEqual(mk(b(1600, 1600)).error, 'cut_shape');                                                     // proportions of the print area are kept
+  assert.strictEqual(mk(b(600, 800)).error, 'cut_small');                                                       // 51 dpi: would print blurry
+  assert.strictEqual(mk('A'.repeat(9 * 1048576)).error, 'cut_big');
+  assert.strictEqual(w.post({ action: 'create', workId: 'bahia-solano', productId: 'edition', qty: 1, design: 'cut', cut: b(1200, 1600) }).error, 'cut_off');   // no detail for a digital edition
+  assert.strictEqual(w.post({ action: 'create', workId: 'bahia-solano', productId: 'print', size: 'A3', qty: 1, design: 'cut', cut: b(1100, 1556) }).ok, true);   // paper: the area is the paper size (A3 → 94 dpi)
+  assert.strictEqual(w.post({ action: 'create', workId: 'bahia-solano', productId: 'print', size: 'A2', qty: 1, design: 'cut', cut: b(1100, 1556) }).error, 'cut_small');   // the same image is too small for A2
+  assert.strictEqual(w.post({ action: 'create', workId: 'bahia-solano', productId: 'tote', qty: 1, design: 'cut', cut: b(1100, 1100) }).ok, true);
+  assert.strictEqual(w.calls.filter(x => x.url.endsWith('/v2/checkout/orders') && x.method === 'post').length, 2, 'no PayPal order was created for a refused image');
+  ok('detail order: wrong, too small, badly shaped or oversized images are refused before any money moves; sizes are checked against the print area');
+}
+{
+  const { w, dir } = cutWorld(), cutB = jpeg(1200, 1600).toString('base64');
+  const mk = () => w.post({ action: 'create', workId: 'bahia-solano', productId: 'tee', size: 'm', color: 'black', qty: 1, design: 'cut', cut: cutB });
+  const a = mk(), b = mk(); w.approve(b.orderId, 'DE'); w.post({ action: 'capture', orderId: b.orderId });   // b is paid, a is abandoned
+  const fa = dir('cutouts').getFilesByName('cut-' + a.orderId + '.jpg').next(), fb = dir('cutouts').getFilesByName('paid-' + b.orderId + '.jpg').next();
+  fa._f.created = new Date(Date.now() - 5 * 86400000); fb._f.created = new Date(Date.now() - 5 * 86400000);
+  const c = mk(); assert(c.ok);
+  assert(fa._f.trashed && !fb._f.trashed, 'an unpaid detail older than 3 days is removed, a paid one stays');
+  w.approve(c.orderId, 'DE'); dir('cutouts').getFilesByName('cut-' + c.orderId + '.jpg').next().setTrashed(true);
+  const before = w.calls.filter(x => x.url.endsWith('/capture')).length;
+  assert.strictEqual(w.post({ action: 'capture', orderId: c.orderId }).error, 'cut_missing');
+  assert.strictEqual(w.calls.filter(x => x.url.endsWith('/capture')).length, before, 'the payment is not captured when the detail image is gone');
+  ok('detail order: abandoned images are pruned, paid ones kept; a missing image stops the payment');
+}
+{
+  const { w, A, dir } = cutWorld(), m = jpeg(4000, 2800, 5000).toString('base64');
+  assert.strictEqual(A({ action: 'admin_upload', kind: 'master', workId: 'bahia-solano', mime: 'image/png', b64: m }).error, 'bad_file');
+  assert.strictEqual(A({ action: 'admin_upload', kind: 'master', workId: 'bahia-solano', mime: 'image/jpeg', b64: Buffer.from('nope nope').toString('base64') }).error, 'too_big');
+  assert.strictEqual(w.post({ action: 'admin_upload', kind: 'master', workId: 'bahia-solano', mime: 'image/jpeg', b64: m }).error, 'denied');
+  const r = A({ action: 'admin_upload', kind: 'master', workId: 'bahia-solano', mime: 'image/jpeg', b64: m }); assert(r.ok && r.name === 'bahia-solano.jpg', JSON.stringify(r));
+  const old = r.id; A({ action: 'admin_upload', kind: 'master', workId: 'bahia-solano', mime: 'image/jpeg', b64: m }); assert(w.byId[old].f.trashed, 'replaces the previous master');
+  assert.deepStrictEqual(A({ action: 'admin_originals' }).masters, ['bahia-solano']);
+  const g = w.get({ action: 'master', id: 'bahia-solano' }); assert(g.ok && g.mime === 'image/jpeg' && Buffer.from(g.b64, 'base64').equals(Buffer.from(m, 'base64')), 'customers\' browsers can read the master');
+  assert.strictEqual(w.get({ action: 'master', id: 'cerro-mecana' }).error, 'no_master');
+  assert.strictEqual(w.get({ action: 'master', id: 'nope' }).error, 'work_not_offered');
+  assert.strictEqual(w.get({ action: 'master', id: '../x' }).error, 'invalid');
+  assert.strictEqual(dir('masters').getFiles().hasNext(), true);
+  ok('masters: uploaded by the admin (JPEG only, replaced on re-upload), served only for works that offer products, listed in the admin');
 }
 
 console.log('\nall ' + n + ' groups passed');

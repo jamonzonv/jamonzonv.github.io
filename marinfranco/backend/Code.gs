@@ -13,7 +13,7 @@
  * Everything here runs on Google's servers under the account that deploys it.
  */
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const EU = ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE'];
 const FILE_OK = /\.(jpe?g|png|webp|gif|heic|heif|avif|pdf)$/i;
 const LIMITS = { files: 6, fileBytes: 9 * 1048576, totalBytes: 14 * 1048576, message: 8000, perEmailPerHour: 4, allPerHour: 40 };
@@ -24,6 +24,7 @@ function doGet(e) {
   try {
     if (p.action === 'verify') return json_(verify_(p.code));
     if (p.action === 'site') return json_(siteGet_(p));
+    if (p.action === 'master') return json_(masterGet_(p));
     return json_(health_());
   } catch (err) { return json_(fail_(err)); }
 }
@@ -142,6 +143,10 @@ function quote_(shop, q) {
   const color = colors.length ? colors.find(c => c.key === q.color) : null;
   if (colors.length && !color) throw err_('bad_color');
   const digital = prod.kind === 'digital';
+  const design = q.design === 'cut' ? 'cut' : 'full';                // 'cut' = a detail of the work chosen by the customer (an image made in the browser)
+  const area = size && Number(size.w) > 0 && Number(size.h) > 0 ? { w: Number(size.w), h: Number(size.h) } : Number(prod.areaW) > 0 && Number(prod.areaH) > 0 ? { w: Number(prod.areaW), h: Number(prod.areaH) } : null;
+  if (design === 'cut' && (digital || !prod.cutout)) throw err_('cut_off');
+  if (design === 'cut' && !area) throw err_('no_area');
   if (digital) { const cap = Number(item.edition || prod.edition || 0); if (cap && parseInt(prop_('ed_' + q.workId, '0'), 10) >= cap) throw err_('sold_out'); }   // refuse before any money moves
   const qty = digital ? 1 : int_(q.qty, 1, 5);
   const unit = Number(size && size.price != null && size.price !== '' ? size.price : prod.price);
@@ -151,7 +156,7 @@ function quote_(shop, q) {
   const cur = (shop.settings && shop.settings.currency) || 'EUR';
   const sku = String(prod.skuTemplate || '').replace('{size}', size ? size.sku || size.key : '').replace('{color}', color ? color.sku || color.key : '');
   if (!sku) throw err_('no_sku');
-  return { prod, item, size, color, qty, unit, ship, total: round2_(unit * qty + ship), currency: cur, sku, digital };
+  return { prod, item, size, color, qty, unit, ship, total: round2_(unit * qty + ship), currency: cur, sku, digital, design, area };
 }
 
 /* ───────────── PayPal (server side: the price is decided here) ───────────── */
@@ -174,20 +179,22 @@ function pp_(method, path, body, requestId) {
 }
 
 /** custom_id carries the order's parameters; it is re-priced from the catalogue again at capture time. */
-const packRef_ = q => ['p1', q.workId, q.productId, q.size || '-', q.color || '-', q.qty, q.lang || 'en'].join('|');
+const packRef_ = q => ['p1', q.workId, q.productId, q.size || '-', q.color || '-', q.qty, q.lang || 'en', q.design === 'cut' ? 'c' : 'f'].join('|');
 function unpackRef_(s) {
   const a = String(s || '').split('|');
   if (a[0] !== 'p1' || a.length < 7) throw err_('bad_ref');
-  return { workId: a[1], productId: a[2], size: a[3] === '-' ? '' : a[3], color: a[4] === '-' ? '' : a[4], qty: a[5], lang: a[6] };
+  return { workId: a[1], productId: a[2], size: a[3] === '-' ? '' : a[3], color: a[4] === '-' ? '' : a[4], qty: a[5], lang: a[6], design: a[7] === 'c' ? 'cut' : 'full' };
 }
 const SAFE_ID = /^[\w-]{1,80}$/;
 
 function createOrder_(b) {
   throttle_('rl:create', 150);
-  const q = { workId: String(b.workId || ''), productId: String(b.productId || ''), size: String(b.size || ''), color: String(b.color || ''), qty: b.qty, lang: /^(en|es|de)$/.test(b.lang) ? b.lang : 'en' };
+  const q = { workId: String(b.workId || ''), productId: String(b.productId || ''), size: String(b.size || ''), color: String(b.color || ''), qty: b.qty, lang: /^(en|es|de)$/.test(b.lang) ? b.lang : 'en', design: b.design === 'cut' ? 'cut' : 'full' };
   if (!SAFE_ID.test(q.workId) || !SAFE_ID.test(q.productId) || !/^[\w.-]{0,40}$/.test(q.size + q.color)) throw err_('invalid');
   const shop = loadShop_(), z = quote_(shop, q);
   q.qty = z.qty;
+  let cut = null;
+  if (z.design === 'cut') { throttle_('rl:cut', 60); cut = checkCut_(b.cut, z.area); }   // refuse a bad image before any money moves
   const title = clean_(b.title, 90) || q.workId;
   const label = clean_(z.prod.label && (z.prod.label.en || z.prod.label) || z.prod.kind, 40);
   const name = (label + ' — ' + title).slice(0, 127);
@@ -199,6 +206,7 @@ function createOrder_(b) {
   };
   const r = pp_('post', '/v2/checkout/orders', { intent: 'CAPTURE', purchase_units: [pu], application_context: { shipping_preference: z.digital ? 'NO_SHIPPING' : 'GET_FROM_FILE', user_action: 'PAY_NOW', brand_name: 'Andrés Felipe Marín' } });
   if (r.code >= 300 || !r.json || !r.json.id) throw err_('paypal_create', r.text);
+  if (cut) saveCut_(r.json.id, cut, b.crop);
   return { ok: true, orderId: r.json.id, total: z.total, currency: cur };
 }
 
@@ -218,6 +226,7 @@ function captureOrder_(b) {
     if (!pu.amount || pu.amount.currency_code !== z.currency || Number(pu.amount.value).toFixed(2) !== z.total.toFixed(2)) throw err_('price_changed');
     const ship = pu.shipping || {}, addr = ship.address || {};
     if (!z.digital && EU.indexOf(addr.country_code) < 0) throw err_('not_eu');
+    if (z.design === 'cut') { if (!cutFor_(id)) throw err_('cut_missing'); q.cut = id; }
     const cap = pp_('post', '/v2/checkout/orders/' + id + '/capture', {}, 'cap-' + id);
     if (cap.code >= 300 || !cap.json || cap.json.status !== 'COMPLETED') throw err_('paypal_capture', cap.text);
     const buyer = { name: (ship.name && ship.name.full_name) || (ord.payer && ord.payer.name && [ord.payer.name.given_name, ord.payer.name.surname].filter(Boolean).join(' ')) || '', email: (ord.payer && ord.payer.email_address) || '', phone: (ord.payer && ord.payer.phone && ord.payer.phone.phone_number && ord.payer.phone.phone_number.national_number) || '', address: addr };
@@ -226,6 +235,48 @@ function captureOrder_(b) {
     setProp_('o_' + id, JSON.stringify(result));
     return Object.assign({ ok: true }, result);
   } finally { lock.releaseLock(); }
+}
+
+/* ───────────── a customer's chosen detail of a work ───────────── */
+/** Width and height of a JPEG, read from its header. null when it is not a JPEG. */
+function jpegSize_(b) {
+  if (!b || b.length < 4 || (b[0] & 255) !== 0xFF || (b[1] & 255) !== 0xD8) return null;
+  let i = 2;
+  while (i + 9 < b.length) {
+    if ((b[i] & 255) !== 0xFF) { i++; continue; }
+    const m = b[i + 1] & 255;
+    if (m === 0xFF) { i++; continue; }
+    if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { i += 2; continue; }
+    const len = ((b[i + 2] & 255) << 8) | (b[i + 3] & 255);
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { h: ((b[i + 5] & 255) << 8) | (b[i + 6] & 255), w: ((b[i + 7] & 255) << 8) | (b[i + 8] & 255) };
+    i += 2 + len;
+  }
+  return null;
+}
+/** The image the browser made of the chosen detail: a JPEG, not too big, sharp enough for the print area, with the right proportions. */
+function checkCut_(b64, area) {
+  if (typeof b64 !== 'string' || b64.length < 100) throw err_('cut_missing');
+  if (b64.length > CUT_MAX * 1.4) throw err_('cut_big');
+  let bytes; try { bytes = Utilities.base64Decode(b64); } catch (e) { throw err_('cut_bad'); }
+  if (bytes.length > CUT_MAX) throw err_('cut_big');
+  const d = jpegSize_(bytes);
+  if (!d || !(d.w > 0 && d.h > 0)) throw err_('cut_bad');
+  if (Math.abs((d.w / d.h) / (area.w / area.h) - 1) > 0.04) throw err_('cut_shape');
+  if (d.w / (area.w / 2.54) < CUT_MIN_DPI || d.h / (area.h / 2.54) < CUT_MIN_DPI) throw err_('cut_small', d.w + 'x' + d.h);
+  return { bytes, w: d.w, h: d.h };
+}
+function saveCut_(ppId, cut, crop) {
+  const dir = sub_('cutouts'), limit = Date.now() - CUT_KEEP_DAYS * 86400000, it = dir.getFiles();
+  while (it.hasNext()) { const f = it.next(); if (f.getName().indexOf('cut-') === 0 && f.getDateCreated().getTime() < limit) f.setTrashed(true); }   // detail images of orders that were never paid
+  const f = dir.createFile(Utilities.newBlob(cut.bytes, 'image/jpeg', 'cut-' + ppId + '.jpg'));
+  const c = crop && typeof crop === 'object' ? ['x', 'y', 'w', 'h'].map(k => Math.round(Math.min(1, Math.max(0, Number(crop[k]) || 0)) * 1000) / 1000) : null;
+  try { f.setDescription(JSON.stringify({ px: cut.w + 'x' + cut.h, crop: c })); } catch (e) { /* not important */ }
+}
+function cutFor_(ppId) {
+  if (!prop_('DRIVE_FOLDER_ID')) return null;
+  const dir = sub_('cutouts');
+  for (const n of ['cut-' + ppId + '.jpg', 'paid-' + ppId + '.jpg']) { const it = dir.getFilesByName(n); if (it.hasNext()) return it.next(); }
+  return null;
 }
 
 /* ───────────── print partners ───────────── */
@@ -244,7 +295,12 @@ function originalFor_(workId) {
   return null;
 }
 /** Where the print partner downloads the file from. Order of preference: an address set in the admin → the original in Drive → the site's own print folder. */
-function printUrl_(shop, workId, prod, share) {
+function printUrl_(shop, workId, prod, share, q) {
+  if (q && q.cut) {                                                          // a detail chosen by the customer: its own image, not the work's original
+    const cf = cutFor_(q.cut); if (!cf) throw err_('cut_missing');
+    if (share !== false) { try { cf.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { console.error('sharing: ' + e); } }
+    return 'https://drive.usercontent.google.com/download?id=' + cf.getId() + '&export=download&confirm=t';
+  }
   const it = (shop.items || {})[workId] || {};
   const own = prod.kind === 'tee' || prod.kind === 'hoodie' ? it.apparelFile : '';
   const f = driveDirect_(own || it.printFile || '');
@@ -271,7 +327,7 @@ function sendToProdigi_(ref, q, z, shop, buyer) {
   const payload = {
     merchantReference: ref, idempotencyKey: ref, shippingMethod: z.prod.shippingMethod || 'Standard',
     recipient: { name: buyer.name, email: buyer.email, phoneNumber: buyer.phone || undefined, address: { line1: a.address_line_1 || '', line2: a.address_line_2 || '', postalOrZipCode: a.postal_code || '', countryCode: a.country_code, townOrCity: a.admin_area_2 || '', stateOrCounty: a.admin_area_1 || '' } },
-    items: [{ merchantReference: ref + '-1', sku: z.sku, copies: z.qty, sizing: z.prod.sizing || 'fitPrintArea', assets: [{ printArea: 'default', url: printUrl_(shop, q.workId, z.prod) }] }]
+    items: [{ merchantReference: ref + '-1', sku: z.sku, copies: z.qty, sizing: z.prod.sizing || 'fitPrintArea', assets: [{ printArea: 'default', url: printUrl_(shop, q.workId, z.prod, undefined, q) }] }]
   };
   return { payload, send: () => http_(base + '/Orders', { method: 'post', contentType: 'application/json', headers: { 'X-API-Key': key }, payload: JSON.stringify(payload) }), ok: r => r.code < 300 && r.json && (r.json.outcome === 'Created' || r.json.outcome === 'CreatedWithIssues'), id: r => r.json && r.json.order && r.json.order.id };
 }
@@ -280,7 +336,7 @@ function sendToGelato_(ref, q, z, shop, buyer) {
   const a = buyer.address, n = splitName_(buyer.name);
   const payload = {
     orderType: prop_('GELATO_DRAFT', 'yes') === 'yes' ? 'draft' : 'order', orderReferenceId: ref, customerReferenceId: ref, currency: z.currency,
-    items: [{ itemReferenceId: ref + '-1', productUid: z.sku, files: [{ type: 'default', url: printUrl_(shop, q.workId, z.prod) }], quantity: z.qty }],
+    items: [{ itemReferenceId: ref + '-1', productUid: z.sku, files: [{ type: 'default', url: printUrl_(shop, q.workId, z.prod, undefined, q) }], quantity: z.qty }],
     shipmentMethodUid: z.prod.shippingMethod || 'normal',
     shippingAddress: { firstName: n.first, lastName: n.last, addressLine1: a.address_line_1 || '', addressLine2: a.address_line_2 || '', city: a.admin_area_2 || '', postCode: a.postal_code || '', state: a.admin_area_1 || '', country: a.country_code, email: buyer.email, phone: buyer.phone || '' }
   };
@@ -293,6 +349,7 @@ function fulfil_(paypalId, q, z, shop, buyer, req) {
   const title = clean_(req && req.title, 90) || q.workId;
   const res = { ref, status: 'manual', provider: z.prod.provider || '', note: '' };
   let printOrder = null, partner = null;
+  if (q.cut) { try { const cf = cutFor_(q.cut); if (cf && cf.getName().indexOf('cut-') === 0) cf.setName('paid-' + q.cut + '.jpg'); } catch (e) { console.error(e); } }   // paid: no longer pruned
   try {
     if (z.digital) {
       res.status = 'digital'; Object.assign(res, deliverDigital_(ref, q, z, shop, buyer, title));
@@ -306,7 +363,7 @@ function fulfil_(paypalId, q, z, shop, buyer, req) {
       else { res.status = 'failed'; res.note = 'The print partner refused the order: ' + String(printOrder.text).slice(0, 400); }
     }
   } catch (e) { res.status = 'failed'; res.note = 'Could not reach the print partner: ' + (e.code || e.message) + (e.detail ? ' (' + e.detail + ')' : ''); }
-  try { ledger_([new Date(), ref, paypalId, res.status, title, z.prod.id, z.sku, z.qty, z.total, z.currency, buyer.name, buyer.email, JSON.stringify(buyer.address), res.partnerId || '', res.note]); } catch (e) { console.error(e); }
+  try { ledger_([new Date(), ref, paypalId, res.status, title, z.prod.id, z.sku, z.qty, z.total, z.currency, buyer.name, buyer.email, JSON.stringify(buyer.address), res.partnerId || '', res.note, z.design]); } catch (e) { console.error(e); }
   try { mailOrder_(res, ref, paypalId, q, z, shop, buyer, title, partner); } catch (e) { console.error(e); }
   delete res.attachments;                                                     // blobs must not end up in the stored result
   return res;
@@ -327,7 +384,8 @@ function mailOrder_(res, ref, paypalId, q, z, shop, buyer, title, partner) {
     'SKU: ' + z.sku + '  via ' + (z.prod.provider || '—'), 'Paid: ' + z.total.toFixed(2) + ' ' + z.currency + '  (items ' + (z.unit * z.qty).toFixed(2) + ' + shipping ' + z.ship.toFixed(2) + ')',
     'Customer: ' + buyer.name + ' <' + buyer.email + '>' + (buyer.phone ? '  ' + buyer.phone : ''),
     'Ship to: ' + [buyer.address.address_line_1, buyer.address.address_line_2, buyer.address.postal_code, buyer.address.admin_area_2, buyer.address.admin_area_1, buyer.address.country_code].filter(Boolean).join(', '),
-    'Print file: ' + (z.digital ? '' : printUrl_(shop, q.workId, z.prod, false)), ''
+    'Design: ' + (z.design === 'cut' ? 'a DETAIL chosen by the customer (image in the Drive folder cutouts, named paid-' + paypalId + '.jpg)' : 'the whole artwork'),
+    'Print file: ' + (z.digital ? '' : printUrl_(shop, q.workId, z.prod, false, q)), ''
   ];
   if (partner && res.status !== 'sent') lines.push('Print order (for a manual order):', JSON.stringify(partner.payload, null, 1));
   if (res.partnerId) lines.push('Partner order id: ' + res.partnerId);
@@ -345,7 +403,7 @@ function mailOrder_(res, ref, paypalId, q, z, shop, buyer, title, partner) {
 function ledger_(row) {
   let id = prop_('LEDGER_ID'), ss;
   if (id) ss = SpreadsheetApp.openById(id);
-  else { ss = SpreadsheetApp.create('Marín Franco — shop orders'); id = ss.getId(); setProp_('LEDGER_ID', id); ss.getActiveSheet().appendRow(['time', 'ref', 'paypal', 'status', 'work', 'product', 'sku', 'qty', 'total', 'currency', 'customer', 'email', 'address', 'partner id', 'note']); }
+  else { ss = SpreadsheetApp.create('Marín Franco — shop orders'); id = ss.getId(); setProp_('LEDGER_ID', id); ss.getActiveSheet().appendRow(['time', 'ref', 'paypal', 'status', 'work', 'product', 'sku', 'qty', 'total', 'currency', 'customer', 'email', 'address', 'partner id', 'note', 'design']); }
   ss.getActiveSheet().appendRow(row);
 }
 
@@ -381,6 +439,7 @@ function verify_(code) {
  * The website reads it with  ?action=site  (cached); only someone with ADMIN_KEY can change it. */
 const IMG_ORIG = /^image\/(jpeg|png|webp|tiff)$/;
 const SITE_KEYS = ['version', 'rev', 'updated', 'features', 'settings', 'seller', 'items', 'pod', 'works', 'texts', 'cv', 'hero'];
+const CUT_MAX = 6 * 1048576, CUT_MIN_DPI = 90, MASTER_MAX = 9 * 1048576, CUT_KEEP_DAYS = 3;   // a customer's chosen detail: size limit, lowest accepted print resolution, days an unpaid one is kept
 const SITE_MAX = 450000, HISTORY_KEEP = 40, UPLOAD_MAX = 24 * 1048576, IMG_OK = /^image\/(jpeg|png|webp|gif)$/;
 
 /** Run this once from the editor (Run → makeAdminKey → View → Logs) to create the admin password. */
@@ -473,6 +532,7 @@ function adminUpload_(b) {
   adminCheck_(b.key);
   const mime = clean_(b.mime, 60);
   if (b.kind === 'original') return adminUploadOriginal_(b, mime);
+  if (b.kind === 'master') return adminUploadMaster_(b, mime);
   if (!IMG_OK.test(mime)) throw err_('bad_file');
   const bytes = Utilities.base64Decode(String(b.b64 || ''));
   if (!bytes.length || bytes.length > UPLOAD_MAX) throw err_('too_big');
@@ -510,5 +570,27 @@ function adminOriginals_(b) {
   adminCheck_(b.key);
   const out = [], it = sub_('originals').getFiles();
   while (it.hasNext()) { const f = it.next(); out.push({ name: f.getName(), size: f.getSize(), id: f.getId() }); }
-  return { ok: true, items: out.sort((a, c) => (a.name.toLowerCase() < c.name.toLowerCase() ? -1 : 1)) };
+  const masters = [], mi = sub_('masters').getFiles();
+  while (mi.hasNext()) masters.push(mi.next().getName().replace(/\.[^.]+$/, '').toLowerCase());
+  return { ok: true, items: out.sort((a, c) => (a.name.toLowerCase() < c.name.toLowerCase() ? -1 : 1)), masters: masters.sort() };
+}
+/** A medium-size JPEG of a work (about 4000 px, made in the admin from the original). Customers' browsers cut their chosen detail from it; the real original never leaves Drive. */
+function adminUploadMaster_(b, mime) {
+  const id = clean_(b.workId, 80);
+  if (!/^[\w-]+$/.test(id) || mime !== 'image/jpeg') throw err_('bad_file');
+  const bytes = Utilities.base64Decode(String(b.b64 || ''));
+  if (!bytes.length || bytes.length > MASTER_MAX || !jpegSize_(bytes)) throw err_('too_big');
+  const dir = sub_('masters'), old = dir.getFilesByName(id + '.jpg'); while (old.hasNext()) old.next().setTrashed(true);
+  const file = dir.createFile(Utilities.newBlob(bytes, 'image/jpeg', id + '.jpg'));
+  return { ok: true, id: file.getId(), name: file.getName(), size: bytes.length };
+}
+function masterGet_(p) {                                                     // public: only for works that offer prints
+  throttle_('rl:master', 900);
+  const id = clean_(p.id, 80); if (!SAFE_ID.test(id)) throw err_('invalid');
+  const it0 = ((loadShop_().items || {})[id] || {});
+  if (!it0.prints) throw err_('work_not_offered');
+  if (!prop_('DRIVE_FOLDER_ID')) return { ok: false, error: 'no_master' };
+  const it = sub_('masters').getFilesByName(id + '.jpg');
+  if (!it.hasNext()) return { ok: false, error: 'no_master' };
+  return { ok: true, mime: 'image/jpeg', b64: Utilities.base64Encode(it.next().getBlob().getBytes()) };
 }
