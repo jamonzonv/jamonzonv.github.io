@@ -13,7 +13,7 @@
     "returnCost": "buyer",
     "returnCostEstimate": "",
     "formProvider": "",
-    "backendUrl": "",
+    "backendUrl": "https://script.google.com/macros/s/AKfycbyglPGj3wc47tJ284m4eMqpNHV82DmztctJ6QcbCd4BhzguFUUTfHq6QU1hb1uB_-8v/exec",
     "podDelivery": ""
   },
   "seller": {
