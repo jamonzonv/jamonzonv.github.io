@@ -40,7 +40,7 @@ Version history: every Publish keeps the previous version. **Backups → Show th
 - **Texts**: every wording of the site in English, Spanish and German. Pick the part of the site, change the text, Publish. “Restore the original” puts the first version back. Keep words in `{ }` as they are.
 - **CV**: education and exhibitions. Press *Edit this list*, add an entry (it goes to the top), sort by year, Publish.
 - **Shop settings, Seller & legal, Features**: PayPal, shipping, VAT, your address, the privacy policy's hosting provider. The green/red dots at the top show what is still missing before checkout can open.
-- **Prints & merch**: products, prices, shipping, *Customers may choose a detail* and the *print area* of each product, and the list of **originals** (green = found, red = missing) with the **detail picture** (green = sharp details possible, amber = missing: upload the sharp file once).
+- **Prints & merch**: to add a product, scroll to the bottom of the list, press *Add a new product* and paste its **Product UID** from Gelato. Products, prices, shipping, *Customers may choose a detail* and the *print area* of each product, and the list of **originals** (green = found, red = missing) with the **detail picture** (green = sharp details possible, amber = missing: upload the sharp file once).
 
 ## 5. When someone buys
 

@@ -51,7 +51,8 @@ const ADM = {
     'pd.prod.title': 'Products', 'pd.prod.none': 'No products yet.', 'pd.prod.starter': 'Add the starter products', 'pd.prod.enabled': 'Sell this product', 'pd.prod.label': 'Name ({lang})', 'pd.prod.provider': 'Print partner', 'pd.prod.none.p': 'None (digital)', 'pd.prod.sku': 'Product code (SKU) template', 'pd.prod.sku.help': 'The print partner’s own code for this product. Write {size} and {color} where they belong, e.g. GLOBAL-FAP-{size}. Take exact codes from the partner’s catalogue (Prodigi: SKU, Gelato: product UID). Test in the partner’s sandbox.',
     'pd.prod.ship': 'Shipping inside the EU (EUR, per order)', 'pd.prod.shipx': 'Extra shipping per additional item (EUR)', 'pd.prod.price': 'Price (EUR)', 'pd.prod.price.help': 'Used for every size that has no price of its own. Include VAT as chosen in Seller & legal.', 'pd.prod.edition': 'Edition size (0 = open edition)', 'pd.prod.edition.help': 'The certificate says “No. 7 of 50”. A work can override this in the file list below.',
     'pd.prod.sizes': 'Sizes', 'pd.prod.sizes.help': 'One per line: key | label | price | width cm | height cm | optional SKU. Leave a part empty to skip it.', 'pd.prod.colors': 'Colours', 'pd.prod.colors.help': 'One per line: key | label | #hex colour | optional SKU.',
-    'pd.prod.ok': 'Ready to sell', 'pd.prod.miss': 'Missing: {x}', 'pd.m.price': 'price', 'pd.m.sku': 'product code (SKU)',     'pd.prod.cutout': 'Customers may choose a detail of the work', 'pd.prod.cutout.help': 'Besides the whole artwork, the buyer can pick a part of it with a frame. The detail picture is cut in their browser and checked by the backend.', 'pd.prod.area.w': 'Print area: width (cm)', 'pd.prod.area.h': 'Print area: height (cm)', 'pd.prod.area.help': 'The part of the product that is printed (see the product page at your print partner). It sets the shape of the frame and the sharpness check. For paper products the chosen paper size is used instead.', 'pd.m.area': 'print area (cm)', 'pd.prod.addmissing': 'Add the new starter products ({n})', 'pd.m.ship': 'EU shipping', 'pd.m.sizepl': '{size} in the code', 'pd.m.colorpl': '{color} in the code',
+    'pd.prod.ok': 'Ready to sell', 'pd.prod.miss': 'Missing: {x}', 'pd.m.price': 'price', 'pd.m.sku': 'product code (SKU)',     'pd.uid.title': 'Add a new product', 'pd.uid.help': 'Open the product in Gelato (Product catalog) and copy its Product UID, a long text with underscores such as flat_a3_200-gsm-80lb-uncoated_4-0_ver. Paste it here and press Add: the admin recognises the kind of product and fills in the rest. Then set the name, price and shipping, check the print area (see the template on the product page in Gelato) and tick Sell this product. Pasting another size or colour of a product you already have adds it to that product.', 'pd.uid.ph': 'Paste the product UID from Gelato here', 'pd.uid.add': 'Add product', 'pd.uid.bad': 'That does not look like a Gelato product UID. Copy the whole text, without spaces.', 'pd.uid.double': 'This product prints on both sides or on many pages (cards, calendars, books). That is not supported yet: ask Claude to add it.', 'pd.uid.dup': 'This product is already in the list.', 'pd.uid.added': 'Added: {n}. Now set its price and shipping, then tick “Sell this product”.', 'pd.uid.size': 'Added the size {s} to {n}.', 'pd.uid.color': 'Added the colour {s} to {n}.',
+    'pd.prod.cutout': 'Customers may choose a detail of the work', 'pd.prod.cutout.help': 'Besides the whole artwork, the buyer can pick a part of it with a frame. The detail picture is cut in their browser and checked by the backend.', 'pd.prod.area.w': 'Print area: width (cm)', 'pd.prod.area.h': 'Print area: height (cm)', 'pd.prod.area.help': 'The part of the product that is printed (see the product page at your print partner). It sets the shape of the frame and the sharpness check. For paper products the chosen paper size is used instead.', 'pd.m.area': 'print area (cm)', 'pd.prod.addmissing': 'Add the new starter products ({n})', 'pd.m.ship': 'EU shipping', 'pd.m.sizepl': '{size} in the code', 'pd.m.colorpl': '{color} in the code',
     'pd.files.title': 'Image files for printing', 'pd.files.help': 'The printer needs a large, sharp file (an A0 print needs roughly 5000 × 7000 px). Leave a field empty to use the default path assets/img/works/print/<id>.jpg (apparel: the same file). Or paste any public https:// address. The printer downloads the file from that address, so anyone who knows it can download it too: use hard-to-guess file names. The script tools/make-print-files.py prepares the files and fills this list for you. Many large files do not belong in the website repository: see backend/SETUP.md.', 'pd.files.none': 'Switch “Prints” on for some works in the Works tab first.',
     'pd.files.print': 'Print file (URL or path)', 'pd.files.apparel': 'Apparel file (optional)', 'pd.files.edition': 'Edition size'
   },
@@ -90,7 +91,8 @@ const ADM = {
     'pd.prod.title': 'Productos', 'pd.prod.none': 'Todavía no hay productos.', 'pd.prod.starter': 'Añadir los productos iniciales', 'pd.prod.enabled': 'Vender este producto', 'pd.prod.label': 'Nombre ({lang})', 'pd.prod.provider': 'Socio de impresión', 'pd.prod.none.p': 'Ninguno (digital)', 'pd.prod.sku': 'Plantilla del código de producto (SKU)', 'pd.prod.sku.help': 'El código propio del socio de impresión para este producto. Escribe {size} y {color} donde corresponda, p. ej. GLOBAL-FAP-{size}. Toma los códigos exactos del catálogo del socio (Prodigi: SKU, Gelato: product UID). Pruébalo en el sandbox del socio.',
     'pd.prod.ship': 'Envío dentro de la UE (EUR, por pedido)', 'pd.prod.shipx': 'Envío extra por cada artículo adicional (EUR)', 'pd.prod.price': 'Precio (EUR)', 'pd.prod.price.help': 'Se usa para cada talla o tamaño sin precio propio. Incluye el IVA según lo elegido en Vendedor y legal.', 'pd.prod.edition': 'Tirada de la edición (0 = abierta)', 'pd.prod.edition.help': 'El certificado dice «N.º 7 de 50». Una obra puede cambiarlo en la lista de archivos de abajo.',
     'pd.prod.sizes': 'Tamaños / tallas', 'pd.prod.sizes.help': 'Una por línea: clave | nombre | precio | ancho cm | alto cm | SKU opcional. Deja vacía una parte para omitirla.', 'pd.prod.colors': 'Colores', 'pd.prod.colors.help': 'Uno por línea: clave | nombre | color #hex | SKU opcional.',
-    'pd.prod.ok': 'Listo para vender', 'pd.prod.miss': 'Falta: {x}', 'pd.m.price': 'precio', 'pd.m.sku': 'código de producto (SKU)',     'pd.prod.cutout': 'Los clientes pueden elegir un detalle de la obra', 'pd.prod.cutout.help': 'Además de la obra completa, el comprador puede elegir una parte con un marco. El detalle se recorta en su navegador y el backend lo comprueba.', 'pd.prod.area.w': 'Zona de impresión: ancho (cm)', 'pd.prod.area.h': 'Zona de impresión: alto (cm)', 'pd.prod.area.help': 'La parte del producto que se imprime (mira la ficha del producto en tu socio de impresión). Define la forma del marco y la comprobación de nitidez. En los productos de papel se usa el tamaño de papel elegido.', 'pd.m.area': 'zona de impresión (cm)', 'pd.prod.addmissing': 'Añadir los productos nuevos del inicio ({n})', 'pd.m.ship': 'envío UE', 'pd.m.sizepl': '{size} en el código', 'pd.m.colorpl': '{color} en el código',
+    'pd.prod.ok': 'Listo para vender', 'pd.prod.miss': 'Falta: {x}', 'pd.m.price': 'precio', 'pd.m.sku': 'código de producto (SKU)',     'pd.uid.title': 'Añadir un producto nuevo', 'pd.uid.help': 'Abre el producto en Gelato (Product catalog) y copia su Product UID, un texto largo con guiones bajos como flat_a3_200-gsm-80lb-uncoated_4-0_ver. Pégalo aquí y pulsa Añadir: el admin reconoce el tipo de producto y rellena el resto. Después pon el nombre, el precio y el envío, revisa la zona de impresión (mira la plantilla en la página del producto en Gelato) y marca Vender este producto. Si pegas otro tamaño o color de un producto que ya tienes, se añade a ese producto.', 'pd.uid.ph': 'Pega aquí el UID del producto de Gelato', 'pd.uid.add': 'Añadir producto', 'pd.uid.bad': 'Eso no parece un UID de producto de Gelato. Copia el texto completo, sin espacios.', 'pd.uid.double': 'Este producto se imprime por las dos caras o en muchas páginas (tarjetas, calendarios, libros). Todavía no es compatible: pide a Claude que lo añada.', 'pd.uid.dup': 'Este producto ya está en la lista.', 'pd.uid.added': 'Añadido: {n}. Ahora pon el precio y el envío y marca «Vender este producto».', 'pd.uid.size': 'Se añadió el tamaño {s} a {n}.', 'pd.uid.color': 'Se añadió el color {s} a {n}.',
+    'pd.prod.cutout': 'Los clientes pueden elegir un detalle de la obra', 'pd.prod.cutout.help': 'Además de la obra completa, el comprador puede elegir una parte con un marco. El detalle se recorta en su navegador y el backend lo comprueba.', 'pd.prod.area.w': 'Zona de impresión: ancho (cm)', 'pd.prod.area.h': 'Zona de impresión: alto (cm)', 'pd.prod.area.help': 'La parte del producto que se imprime (mira la ficha del producto en tu socio de impresión). Define la forma del marco y la comprobación de nitidez. En los productos de papel se usa el tamaño de papel elegido.', 'pd.m.area': 'zona de impresión (cm)', 'pd.prod.addmissing': 'Añadir los productos nuevos del inicio ({n})', 'pd.m.ship': 'envío UE', 'pd.m.sizepl': '{size} en el código', 'pd.m.colorpl': '{color} en el código',
     'pd.files.title': 'Archivos de imagen para imprimir', 'pd.files.help': 'La imprenta necesita un archivo grande y nítido (una impresión A0 necesita unos 5000 × 7000 px). Deja un campo vacío para usar la ruta por defecto assets/img/works/print/<id>.jpg (ropa: el mismo archivo). O pega cualquier dirección pública https://. La imprenta descarga el archivo de esa dirección, así que cualquiera que la conozca también puede descargarlo: usa nombres de archivo difíciles de adivinar. El script tools/make-print-files.py prepara los archivos y rellena esta lista por ti. Muchos archivos grandes no deben ir en el repositorio del sitio: ver backend/SETUP.md.', 'pd.files.none': 'Activa «Impresiones» en algunas obras en la pestaña Obras primero.',
     'pd.files.print': 'Archivo de impresión (URL o ruta)', 'pd.files.apparel': 'Archivo para ropa (opcional)', 'pd.files.edition': 'Tirada'
   }
@@ -102,14 +104,18 @@ const tx = (k, v) => (ADM[L][k] ?? ADM.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) 
 const A_SIZES = [['A6', 10.5, 14.8], ['A5', 14.8, 21], ['A4', 21, 29.7], ['A3', 29.7, 42], ['A2', 42, 59.4], ['A1', 59.4, 84.1], ['A0', 84.1, 118.9]];
 const aSizes = keys => A_SIZES.filter(a => keys.includes(a[0])).map(([key, w, h]) => ({ key, label: `${key} · ${w} × ${h} cm`, w, h, price: null }));
 const tshirtSizes = () => ['S', 'M', 'L', 'XL', 'XXL'].map(key => ({ key, label: key }));
+const GEL_SIZES = () => [['S', 's'], ['M', 'm'], ['L', 'l'], ['XL', 'xl'], ['XXL', '2xl']].map(([key, sku]) => ({ key, label: key, sku }));
 const starterPod = () => ({ enabled: false, products: [
-  { id: 'postcard', kind: 'postcard', provider: 'gelato', label: { en: 'Postcard', es: 'Postal', de: 'Postkarte' }, skuTemplate: '', sizing: 'fitPrintArea', shipEU: null, shipExtra: null, enabled: false, cutout: true, sizes: aSizes(['A6', 'A5']) },
-  { id: 'print', kind: 'print', provider: 'gelato', label: { en: 'Fine art print', es: 'Impresión de arte', de: 'Fine-Art-Druck' }, skuTemplate: '', sizing: 'fitPrintArea', shipEU: null, shipExtra: null, enabled: false, cutout: true, sizes: aSizes(['A5', 'A4', 'A3', 'A2', 'A1', 'A0']) },
-  { id: 'tee', kind: 'tee', provider: 'gelato', label: { en: 'T-shirt', es: 'Camiseta', de: 'T-Shirt' }, skuTemplate: '', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: true, areaW: 30, areaH: 40, sizes: tshirtSizes(), colors: [{ key: 'white', label: 'White', hex: '#f4f3ef' }, { key: 'black', label: 'Black', hex: '#1a1a1a' }, { key: 'navy', label: 'Navy', hex: '#1f2a44' }] },
-  { id: 'hoodie', kind: 'hoodie', provider: 'gelato', label: { en: 'Hoodie', es: 'Sudadera con capucha', de: 'Kapuzenpullover' }, skuTemplate: '', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: true, areaW: 28, areaH: 35, sizes: tshirtSizes(), colors: [{ key: 'black', label: 'Black', hex: '#1a1a1a' }, { key: 'grey', label: 'Heather grey', hex: '#9a9a98' }, { key: 'navy', label: 'Navy', hex: '#1f2a44' }] },
-  { id: 'apron', kind: 'apron', provider: 'gelato', label: { en: 'Apron', es: 'Delantal', de: 'Schürze' }, skuTemplate: '', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: true, areaW: 28, areaH: 32, colors: [{ key: 'white', label: 'White', hex: '#f4f3ef' }, { key: 'black', label: 'Black', hex: '#1a1a1a' }] },
-  { id: 'tote', kind: 'tote', provider: 'gelato', label: { en: 'Tote bag', es: 'Bolsa de tela', de: 'Stoffbeutel' }, skuTemplate: '', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: true, areaW: 30, areaH: 30, colors: [{ key: 'natural', label: 'Natural', hex: '#e6dcc8' }, { key: 'black', label: 'Black', hex: '#1a1a1a' }] },
-  { id: 'mug', kind: 'mug', provider: 'gelato', label: { en: 'Mug', es: 'Taza', de: 'Tasse' }, skuTemplate: '', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: true, areaW: 21, areaH: 9 },
+  { id: 'postcard', kind: 'postcard', provider: 'gelato', label: { en: 'Postcard', es: 'Postal', de: 'Postkarte' }, skuTemplate: 'flat_{size}_200-gsm-80lb-uncoated_4-0_ver', shipEU: null, shipExtra: null, enabled: false, cutout: true, sizes: [{ key: '13x18', label: '13 × 18 cm', w: 13, h: 18, price: null, sku: '130x180-mm-5r' }] },
+  { id: 'print', kind: 'print', provider: 'gelato', label: { en: 'Fine art print', es: 'Impresión de arte', de: 'Fine-Art-Druck' }, skuTemplate: 'flat_{size}_200-gsm-80lb-uncoated_4-0_ver', shipEU: null, shipExtra: null, enabled: false, cutout: true, sizes: [
+    { key: 'A3', label: 'A3 · 29.7 × 42 cm', w: 29.7, h: 42, price: null, sku: 'a3' }, { key: '40x60', label: '40 × 60 cm', w: 40, h: 60, price: null, sku: '400x600-mm-16x24-inch' },
+    { key: 'A2', label: 'A2 · 42 × 59.4 cm', w: 42, h: 59.4, price: null, sku: 'a2' }, { key: 'A0', label: 'A0 · 84.1 × 118.9 cm', w: 84.1, h: 118.9, price: null, sku: 'a0' }] },
+  { id: 'tee', kind: 'tee', provider: 'gelato', label: { en: 'T-shirt', es: 'Camiseta', de: 'T-Shirt' }, skuTemplate: 'apparel_product_gca_t-shirt_gsc_crewneck_gcu_unisex_gqa_heavy-weight_gsi_{size}_gco_{color}_gpr_4-0_gildan_5000', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: true, areaW: 30, areaH: 40, sizes: GEL_SIZES(), colors: [{ key: 'light-blue', label: 'Light blue', hex: '#a9c4e4' }] },
+  { id: 'hoodie', kind: 'hoodie', provider: 'gelato', label: { en: 'Hoodie', es: 'Sudadera con capucha', de: 'Kapuzenpullover' }, skuTemplate: 'apparel_product_gca_hoodie_gsc_pullover_gcu_unisex_gqa_softstyle_gsi_{size}_gco_{color}_gpr_4-0_gildan_sf500', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: true, areaW: 28, areaH: 35, sizes: GEL_SIZES(), colors: [{ key: 'white', label: 'White', hex: '#f4f3ef' }] },
+  { id: 'apron', kind: 'apron', provider: 'gelato', label: { en: 'Apron', es: 'Delantal', de: 'Schürze' }, skuTemplate: '', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: true, areaW: 28, areaH: 32, colors: [{ key: 'white', label: 'White', hex: '#f4f3ef' }] },
+  { id: 'tote', kind: 'tote', provider: 'gelato', label: { en: 'Tote bag', es: 'Bolsa de tela', de: 'Stoffbeutel' }, skuTemplate: 'bag_product_bsc_tote-bag_bqa_prm_bsi_std-t_bco_{color}_bpr_4-0', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: true, areaW: 30, areaH: 30, colors: [{ key: 'natural', label: 'Natural', hex: '#e6dcc8' }] },
+  { id: 'mug', kind: 'mug', provider: 'gelato', label: { en: 'Mug', es: 'Taza', de: 'Tasse' }, skuTemplate: 'mug_product_msz_11-oz_mmat_ceramic-white_cl_4-0', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: true, areaW: 21, areaH: 9 },
+  { id: 'travelmug', kind: 'mug', provider: 'gelato', label: { en: 'Travel mug', es: 'Taza de viaje', de: 'Thermobecher' }, skuTemplate: 'mug_product_msz_15-oz-travel_mmat_stainless-steel-white_cl_4-0', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: false },
   { id: 'edition', kind: 'digital', provider: '', label: { en: 'Numbered digital edition', es: 'Edición digital numerada', de: 'Nummerierte digitale Edition' }, skuTemplate: 'digital', price: null, edition: 0, enabled: false }
 ] });
 const DEFAULTS = () => ({
@@ -328,6 +334,59 @@ function panelShop(p) {
   p.appendChild(card);
 }
 
+/* add a product by pasting its Gelato product UID: the kind, size/colour placeholders and a first guess of the print area are read from the code itself */
+const UID_LABEL = {
+  tee: { en: 'T-shirt', es: 'Camiseta', de: 'T-Shirt' }, hoodie: { en: 'Hoodie', es: 'Sudadera con capucha', de: 'Kapuzenpullover' },
+  tote: { en: 'Tote bag', es: 'Bolsa de tela', de: 'Stoffbeutel' }, mug: { en: 'Mug', es: 'Taza', de: 'Tasse' }, print: { en: 'Print', es: 'Impresión', de: 'Druck' }
+};
+const UID_PAPER = { a0: [84.1, 118.9], a1: [59.4, 84.1], a2: [42, 59.4], a3: [29.7, 42], a4: [21, 29.7], a5: [14.8, 21], a6: [10.5, 14.8] };
+const UID_HEX = { white: '#f4f3ef', black: '#1a1a1a', navy: '#1f2a44', 'light-blue': '#a9c4e4', natural: '#e6dcc8', grey: '#9a9a98', red: '#b3261e', green: '#2e6b3a', yellow: '#e8c547', pink: '#e8a0b8' };
+const uidTitle = w => String(w || '').replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase());
+const uidNum = n => String(Math.round(n * 10) / 10);
+function parseUid(raw, products) {
+  const uid = String(raw || '').trim();
+  if (!/^[a-z0-9][a-z0-9_.\-]{8,220}$/i.test(uid) || !uid.includes('_')) return { error: 'bad' };
+  if (/(^|_)4-4(_|$)/.test(uid) || /^(wall_calendar|calendar|photo_book|photobook|pack_of_cards|cards_|folded)/i.test(uid)) return { error: 'double' };
+  const seg = key => { const m = uid.match(new RegExp('(?:^|_)' + key + '_([^_]+)')); return m ? m[1] : ''; };
+  const idFor = b => { let id = b, n = 1; const have = new Set(products.map(x => x.id)); while (have.has(id)) id = b + '-' + (++n); return id; };
+  const common = { provider: 'gelato', shipEU: null, shipExtra: null, enabled: false };
+  const sameAll = tpl => products.filter(x => x.skuTemplate === tpl), sameTpl = tpl => { const all = sameAll(tpl); return all.find(x => x.kind === 'print') || all[0]; };   // a size goes to the main print product
+  const mk = (kind, label, tpl, extra) => ({ id: idFor(kind), kind, label: label, skuTemplate: tpl, price: null, ...common, ...extra });
+  if (/^apparel_product_/.test(uid)) {
+    const cat = seg('gca'), kind = /hood|sweat|zip/.test(cat) ? 'hoodie' : 'tee', size = seg('gsi'), color = seg('gco');
+    const tpl = uid.replace(/(_gsi_)[^_]+/, '$1{size}').replace(/(_gco_)[^_]+/, '$1{color}');
+    const col = color ? { key: color, label: uidTitle(color), hex: UID_HEX[color] || '#cccccc' } : null, old = sameTpl(tpl);
+    if (old) { if (col && !(old.colors || []).some(c => c.key === col.key)) return { merge: old.id, kind: 'color', item: col, name: col.label }; return { error: 'dup' }; }
+    const area = kind === 'hoodie' ? [28, 35] : [30, 40];
+    return { product: mk(kind, UID_LABEL[kind] || { en: uidTitle(cat), es: uidTitle(cat), de: uidTitle(cat) }, tpl, { cutout: true, areaW: area[0], areaH: area[1], sizes: size ? [['S', 's'], ['M', 'm'], ['L', 'l'], ['XL', 'xl'], ['XXL', '2xl']].map(([key, sku]) => ({ key, label: key, sku })) : [], colors: col ? [col] : [] }) };
+  }
+  if (/^flat_/.test(uid)) {
+    const frag = (uid.match(/^flat_([^_]+)_/) || [])[1] || '', tpl = uid.replace(/^flat_[^_]+_/, 'flat_{size}_'), hor = /_hor$/.test(uid);
+    let w = 0, h = 0, key = '', label = '';
+    const m = frag.match(/^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)-(mm|cm|in|inch)/);
+    if (UID_PAPER[frag.split('-')[0]]) { const d = UID_PAPER[frag.split('-')[0]]; [w, h] = hor ? [d[1], d[0]] : d; key = frag.split('-')[0].toUpperCase(); label = key + ' · ' + uidNum(w) + ' × ' + uidNum(h) + ' cm'; }
+    else if (m) { const f = m[3] === 'mm' ? .1 : m[3] === 'cm' ? 1 : 2.54; [w, h] = hor ? [+m[2] * f, +m[1] * f] : [+m[1] * f, +m[2] * f]; key = m[1] + 'x' + m[2]; label = uidNum(w) + ' × ' + uidNum(h) + ' cm'; }
+    else { key = frag || 'size'; label = uidTitle(frag); }
+    const size = { key, label, price: null, sku: frag }; if (w && h) { size.w = w; size.h = h; }
+    const old = sameTpl(tpl);
+    if (old) { if (sameAll(tpl).some(o => (o.sizes || []).some(z => z.key === key || z.sku === frag))) return { error: 'dup' }; return { merge: old.id, kind: 'size', item: size, name: label }; }
+    return { product: mk('print', UID_LABEL.print, tpl, { cutout: !!(w && h), sizes: [size] }) };
+  }
+  if (/^mug_/.test(uid)) {
+    if (sameTpl(uid)) return { error: 'dup' };
+    const travel = /travel/.test(uid), oz = (seg('msz').match(/^(\d+)/) || [])[1], t = (travel ? 'Travel mug' : 'Mug') + (oz ? ' ' + oz + ' oz' : '');
+    return { product: mk('mug', { en: t, es: t, de: t }, uid, travel ? { cutout: false } : { cutout: true, areaW: 21, areaH: 9 }) };
+  }
+  if (/^bag_/.test(uid)) {
+    const color = seg('bco'), tpl = uid.replace(/(_bco_)[^_]+/, '$1{color}'), col = color ? { key: color, label: uidTitle(color), hex: UID_HEX[color] || '#cccccc' } : null, old = sameTpl(tpl);
+    if (old) { if (col && !(old.colors || []).some(c => c.key === col.key)) return { merge: old.id, kind: 'color', item: col, name: col.label }; return { error: 'dup' }; }
+    return { product: mk('tote', UID_LABEL.tote, color ? tpl : uid, { cutout: true, areaW: 30, areaH: 30, colors: col ? [col] : [] }) };
+  }
+  if (sameTpl(uid)) return { error: 'dup' };
+  const t = uidTitle(uid.split('_')[0]);
+  return { product: mk('print', { en: t, es: t, de: t }, uid, { cutout: false }) };
+}
+
 /* prints, merchandise & digital editions */
 const parseSizes = txt => txt.split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a[0]).map(a => {
   const o = { key: a[0], label: a[1] || a[0] };
@@ -413,6 +472,18 @@ function panelPod(p) {
   });
   const have = new Set(pd.products.map(x => x.id)), missing = starterPod().products.filter(x => !have.has(x.id));
   if (pd.products.length && missing.length) prodCard.append(el('div', { class: 'ad-actions' }, [el('button', { type: 'button', class: 'btn btn-ghost', text: tx('pd.prod.addmissing', { n: missing.map(x => x.label.en).join(', ') }), onclick: () => { pd.products.push(...missing); renderStatus(); renderPanel(); } })]));
+
+  /* add a product: paste the UID from Gelato */
+  const uidIn = el('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', class: 'mono-ta', placeholder: tx('pd.uid.ph') }), uidMsg = el('p', { class: 'pd-state', role: 'status' });
+  const uidGo = () => {
+    const r = parseUid(uidIn.value, pd.products);
+    if (r.error) { uidMsg.className = 'pd-state bad'; uidMsg.textContent = tx('pd.uid.' + r.error); return; }
+    if (r.merge) { const t = pd.products.find(x => x.id === r.merge); (t[r.kind === 'size' ? 'sizes' : 'colors'] = t[r.kind === 'size' ? 'sizes' : 'colors'] || []).push(r.item); if (r.kind === 'size' && t.sizes.every(z => z.w > 0 && z.h > 0)) t.sizes.sort((x, y) => x.w * x.h - y.w * y.h); toast(tx(r.kind === 'size' ? 'pd.uid.size' : 'pd.uid.color', { s: r.name, n: (t.label && (t.label[L] || t.label.en)) || t.id })); }
+    else { pd.products.splice(Math.max(0, pd.products.findIndex(x => x.kind === 'digital')) || pd.products.length, 0, r.product); toast(tx('pd.uid.added', { n: r.product.label[L] || r.product.label.en })); }
+    renderStatus(); renderPanel();
+  };
+  uidIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); uidGo(); } });
+  prodCard.append(el('div', { class: 'pd-uid' }, [el('h3', { text: tx('pd.uid.title') }), el('p', { class: 'help', text: tx('pd.uid.help') }), el('div', { class: 'ad-actions' }, [uidIn, el('button', { type: 'button', class: 'btn btn-primary', text: tx('pd.uid.add'), onclick: uidGo })]), uidMsg]));
   p.appendChild(prodCard);
 
   /* 3 · files per work */

@@ -655,12 +655,14 @@ function masterGet_(p) {                                                     // 
 </textarea></details>
 </div>
 
-<div class="step"><span class="n">3</span><h3>Find the number of your folder</h3>
+<div class="step"><span class="n">3</span><h3>Find the number of your Drive folder</h3>
+<p><b>Which folder?</b> The folder called <code>WebMarin</code>: the shared folder you gave Andrés access to, the one where you extracted the project (you will see <code>index.html</code>, <code>admin</code>, <code>assets</code>, <code>backend</code>… inside it). It is <b>not</b> the <code>backend</code> folder inside it, and it is not the Apps Script page. The program will create its own sub-folders (<code>site-data</code>, <code>history</code>, <code>uploads</code>, <code>originals</code>…) inside <code>WebMarin</code>.</p>
 <ol>
-<li>Open <a href="https://drive.google.com" target="_blank" rel="noopener">drive.google.com</a>, and open the folder <code>WebMarin</code> (the same one that is on your PC as <code>G:\Meine Ablage\WebMarin</code>).</li>
+<li>Open <a href="https://drive.google.com" target="_blank" rel="noopener">drive.google.com</a> <b>in your browser</b> (the number can only be seen there, not in the Windows folder window). Open the folder <code>WebMarin</code>; it is the same folder as <code>G:\Meine Ablage\WebMarin</code> on your PC.</li>
 <li>Look at the web address at the top of the browser. It looks like <code>https://drive.google.com/drive/folders/<b>1AbCdEf…xyz</b></code></li>
-<li>The long part after <code>folders/</code> is the <b>folder ID</b>. Select it, copy it and keep it ready for the next step. (If the address has a <code>?</code> at the end, copy only what comes before it.)</li>
-</ol></div>
+<li>The long part after <code>folders/</code> is the <b>folder ID</b> (the “number”). Select it, copy it and keep it ready for the next step. (If the address has a <code>?</code> at the end, copy only what comes before it.)</li>
+</ol>
+<p class="small">Not sure you are in the right folder? It is the one that contains <code>index.html</code> and <code>admin</code> directly. If you see only one folder called <code>WebMarin-project</code> or <code>marinfranco</code> inside it, that is fine too: still copy the ID of <code>WebMarin</code>, the one one level above.</p></div>
 
 <div class="step"><span class="n">4</span><h3>Give the program three settings</h3>
 <ol>
@@ -713,7 +715,7 @@ function masterGet_(p) {                                                     // 
 <ol>
 <li><b>Gelato key:</b> you have it already. It goes <b>only</b> here (as <code>GELATO_KEY</code>), nowhere else.</li>
 <li><b>PayPal test keys:</b> open <a href="https://developer.paypal.com" target="_blank" rel="noopener">developer.paypal.com</a>, log in with the PayPal Business account → <b>Apps &amp; Credentials</b> → choose <b>Sandbox</b> → <b>Create App</b>. Copy the <b>Client ID</b> and the <b>Secret</b>. The Client ID also goes into the admin (<b>Shop settings → PayPal Client ID</b>).</li>
-<li><b>Products:</b> in the admin open <b>Prints &amp; merch</b>. For every product enter the <b>Gelato product code (product UID)</b>, your price and the shipping price, tick <b>Sell this product</b>, tick the works that should offer products (Works tab, column <i>Prints</i>), then <b>Publish</b>. The page shows what is still missing.</li>
+<li><b>Products:</b> in the admin open <b>Prints &amp; merch</b>. The Gelato product codes you chose are already filled in. For every product enter your price and the shipping price, tick <b>Sell this product</b>, tick the works that should offer products (Works tab, column <i>Prints</i>), then <b>Publish</b>. The page shows what is still missing. <b>More products later:</b> at the bottom of the product list use <b>Add a new product</b>: paste the <b>Product UID</b> from Gelato and press Add.</li>
 <li>Press <b>Test backend</b> in the same page: it should say that PayPal and Gelato are connected.</li>
 <li>Place a test order on the website with a PayPal <i>sandbox</i> buyer. You receive an e-mail; with <code>POD_LIVE</code> empty nothing is sent to Gelato.</li>
 </ol>

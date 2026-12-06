@@ -40,7 +40,7 @@ La pestaña *Obras* es cada pintura y dibujo, una fila por obra.
 - **Textos**: todas las frases del sitio en inglés, español y alemán. Elige la parte del sitio, cambia el texto, Publica. «Restaurar el original» devuelve la primera versión. Deja tal cual las palabras entre `{ }`.
 - **CV**: estudios y exposiciones. Pulsa *Editar esta lista*, añade una entrada (va arriba), ordena por año, Publica.
 - **Ajustes de la tienda, Vendedor y legal, Funciones**: PayPal, envíos, IVA, tu dirección, el proveedor de alojamiento de la política de privacidad. Los puntos verdes/rojos de arriba muestran lo que aún falta para abrir el pago.
-- **Impresiones y merchandising**: productos, precios, envíos, *Los clientes pueden elegir un detalle* y la *zona de impresión* de cada producto, y la lista de **originales** (verde = encontrado, rojo = falta) con la **imagen de detalle** (verde = detalles nítidos posibles, ámbar = falta: sube el archivo nítido una vez).
+- **Impresiones y merchandising**: para añadir un producto, baja al final de la lista, pulsa *Añadir un producto nuevo* y pega su **Product UID** de Gelato. Productos, precios, envíos, *Los clientes pueden elegir un detalle* y la *zona de impresión* de cada producto, y la lista de **originales** (verde = encontrado, rojo = falta) con la **imagen de detalle** (verde = detalles nítidos posibles, ámbar = falta: sube el archivo nítido una vez).
 
 ## 5. Cuando alguien compra
 

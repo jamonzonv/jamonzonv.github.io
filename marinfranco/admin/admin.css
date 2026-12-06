@@ -112,3 +112,5 @@ td.orig{min-width:200px}td.orig .pd-state{margin-bottom:.3rem}
 .field input[type=number],.field input[type=url],.field input[type=password],.lg-card input[type=password]{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line-2);border-radius:0;padding:.65rem 0;font:400 1rem var(--f-body);color:var(--ink)}
 .field input[type=number]{-moz-appearance:textfield}
 .tx-f textarea{min-height:0}
+
+.pd-uid{margin-top:1.4rem;padding-top:1rem;border-top:1px solid var(--line,#33302a)}.pd-uid .ad-actions{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}.pd-uid input{flex:1 1 22rem;min-width:0}
