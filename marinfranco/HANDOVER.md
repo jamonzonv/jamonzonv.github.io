@@ -31,7 +31,7 @@ Version history: every Publish keeps the previous version. **Backups → Show th
   - *Reserved*, *Sold*, *In a private collection*
   Optionally choose the **high-quality original** (see section 7). Save, then **Publish**.
 - **On website switch** (every row): switch a work off to hide it from the website without deleting anything; switch it on and it comes back with its price and details. You can also hide or show many at once with the bulk tools.
-- **Status and price** are right in the row. **Prints**: tick it if visitors may press *Create a product* on that work (prints, postcards, T-shirts, hoodies, aprons, tote bags, mugs; the whole artwork or a detail they choose).
+- **Status and price** are right in the row. **Prints**: tick it if visitors may press *Create a product* on that work (prints, postcards, T-shirts, hoodies, tote bags, mugs; the whole artwork or a detail they choose).
 - **Edit**: change title, year, size, medium, photo… “Undo my changes” returns a shipped work to its original details. Works you added can be deleted.
 - **Home-page slideshow** (the card above the table): choose and order the pictures on the top of the home page.
 
@@ -41,6 +41,7 @@ Version history: every Publish keeps the previous version. **Backups → Show th
 - **CV**: education and exhibitions. Press *Edit this list*, add an entry (it goes to the top), sort by year, Publish.
 - **Shop settings, Seller & legal, Features**: PayPal, shipping, VAT, your address, the privacy policy's hosting provider. The green/red dots at the top show what is still missing before checkout can open.
 - **Prints & merch**: to add a product, scroll to the bottom of the list, press *Add a new product* and paste its **Product UID** from Gelato. Products, prices, shipping, *Customers may choose a detail* and the *print area* of each product, and the list of **originals** (green = found, red = missing) with the **detail picture** (green = sharp details possible, amber = missing: upload the sharp file once).
+  **Product photos:** under each physical product you can upload a plain photo of the real Gelato product (light product on a plain or transparent background). Then drag the dashed frame to where the print goes and set its size. Customers then see their artwork on that real photo instead of a drawing. *Use the drawing again* removes the photo; *Remove this product* takes a product out of the list.
 
 ## 5. When someone buys
 

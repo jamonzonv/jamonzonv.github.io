@@ -31,7 +31,7 @@ La pestaña *Obras* es cada pintura y dibujo, una fila por obra.
   - *Reservada*, *Vendida*, *En colección privada*
   Opcionalmente elige el **original en alta calidad** (ver sección 7). Guarda y luego **Publica**.
 - **Interruptor «En el sitio»** (en cada fila): apaga una obra para ocultarla del sitio sin borrar nada; enciéndela y vuelve con su precio y sus datos. También puedes ocultar o mostrar muchas a la vez con las herramientas de selección.
-- **Estado y precio** están en la misma fila. **Impresiones**: márcala si los visitantes pueden pulsar *Crear un producto* en esa obra (láminas, postales, camisetas, sudaderas, delantales, bolsas de tela, tazas; la obra completa o un detalle que ellos eligen).
+- **Estado y precio** están en la misma fila. **Impresiones**: márcala si los visitantes pueden pulsar *Crear un producto* en esa obra (láminas, postales, camisetas, sudaderas, bolsas de tela, tazas; la obra completa o un detalle que ellos eligen).
 - **Editar**: cambia título, año, medidas, técnica, foto… «Deshacer mis cambios» devuelve una obra original del sitio a sus datos de fábrica. Las obras que tú añadiste se pueden borrar.
 - **Presentación de la portada** (la tarjeta encima de la tabla): elige y ordena las imágenes que aparecen arriba en la página de inicio.
 
@@ -41,6 +41,7 @@ La pestaña *Obras* es cada pintura y dibujo, una fila por obra.
 - **CV**: estudios y exposiciones. Pulsa *Editar esta lista*, añade una entrada (va arriba), ordena por año, Publica.
 - **Ajustes de la tienda, Vendedor y legal, Funciones**: PayPal, envíos, IVA, tu dirección, el proveedor de alojamiento de la política de privacidad. Los puntos verdes/rojos de arriba muestran lo que aún falta para abrir el pago.
 - **Impresiones y merchandising**: para añadir un producto, baja al final de la lista, pulsa *Añadir un producto nuevo* y pega su **Product UID** de Gelato. Productos, precios, envíos, *Los clientes pueden elegir un detalle* y la *zona de impresión* de cada producto, y la lista de **originales** (verde = encontrado, rojo = falta) con la **imagen de detalle** (verde = detalles nítidos posibles, ámbar = falta: sube el archivo nítido una vez).
+  **Fotos de producto:** bajo cada producto físico puedes subir una foto sencilla del producto real de Gelato (producto claro sobre fondo liso o transparente). Después arrastra el marco discontinuo hasta donde va la impresión y ajusta su tamaño. Los clientes verán su obra sobre esa foto real en lugar de un dibujo. *Volver a usar el dibujo* quita la foto; *Quitar este producto* lo saca de la lista.
 
 ## 5. Cuando alguien compra
 

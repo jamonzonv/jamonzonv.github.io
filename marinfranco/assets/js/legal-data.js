@@ -859,7 +859,7 @@ Object.assign(window.LEGAL.en, {
   "terms": [{
    "h": "Annex A: Prints, merchandise and digital editions",
    "p": [
-    "A1. Scope. This annex applies to reproductions and merchandise sold through this website: fine art prints, postcards, T-shirts, hoodies, aprons, tote bags, mugs and numbered digital editions (“reproductions”). They are not original works. Sections 2 and 11 above do not apply to them; this annex applies instead.",
+    "A1. Scope. This annex applies to reproductions and merchandise sold through this website: fine art prints, postcards, T-shirts, hoodies, tote bags, mugs and numbered digital editions (“reproductions”). They are not original works. Sections 2 and 11 above do not apply to them; this annex applies instead.",
     "A2. Made to order. Physical reproductions are produced on demand after your payment by an independent print partner ({partners}) and shipped to the address you give in PayPal. Delivery: {poddelivery}. Colours, paper and fabric may differ slightly from your screen. Sizes are nominal.",
     "A3. Prices and checkout. The price and the shipping cost of each item are shown before you pay and are checked again by our server before the payment is taken. Physical items are shipped within the European Union only. {vatline}",
     "A4. Conclusion of the contract. As in section 3 above, your payment is a binding offer; the contract is concluded when we confirm the order by email (or deliver the digital edition). If an item cannot be produced or delivered, we will inform you without delay and refund any payment in full.",
@@ -872,7 +872,7 @@ Object.assign(window.LEGAL.en, {
   "withdrawal": [{
    "h": "Prints, merchandise and digital editions",
    "p": [
-    "The right of withdrawal described above also applies to prints, postcards, T-shirts, hoodies, aprons, tote bags and mugs that show the whole artwork. These are standard products and are not personalised. Please write to {email} before you send anything back: we will tell you where to return the goods. The same rules on the 14-day period, refunds and return costs apply.",
+    "The right of withdrawal described above also applies to prints, postcards, T-shirts, hoodies, tote bags and mugs that show the whole artwork. These are standard products and are not personalised. Please write to {email} before you send anything back: we will tell you where to return the goods. The same rules on the 14-day period, refunds and return costs apply.",
     "Details you choose: if you choose a detail of a work yourself, the product is made to your specifications and there is no right of withdrawal (Art. 16(c) of Directive 2011/83/EU; § 312g (2) no. 1 BGB). The checkout asks for your confirmation before you pay; without it such a product cannot be ordered. Your rights in case of defects remain unaffected.",
     "Digital editions: for the supply of digital content that is not on a tangible medium, the right of withdrawal expires once we have begun to deliver, provided that before paying you expressly agreed that delivery begins immediately and acknowledged that you thereby lose your right of withdrawal (Art. 16(m) of Directive 2011/83/EU). The checkout asks for this confirmation; without it a digital edition cannot be ordered."
    ]
@@ -896,7 +896,7 @@ Object.assign(window.LEGAL.es, {
   "terms": [{
    "h": "Anexo A: Impresiones, merchandising y ediciones digitales",
    "p": [
-    "A1. Ámbito. Este anexo se aplica a las reproducciones y al merchandising que se venden en este sitio web: impresiones de arte, postales, camisetas, sudaderas con capucha, delantales, bolsas de tela, tazas y ediciones digitales numeradas («reproducciones»). No son obras originales. Las secciones 2 y 11 anteriores no se aplican a ellas; se aplica este anexo.",
+    "A1. Ámbito. Este anexo se aplica a las reproducciones y al merchandising que se venden en este sitio web: impresiones de arte, postales, camisetas, sudaderas con capucha, bolsas de tela, tazas y ediciones digitales numeradas («reproducciones»). No son obras originales. Las secciones 2 y 11 anteriores no se aplican a ellas; se aplica este anexo.",
     "A2. Bajo pedido. Las reproducciones físicas las produce bajo demanda, tras el pago, un socio de impresión independiente ({partners}) y se envían a la dirección que indique en PayPal. Entrega: {poddelivery}. Los colores, el papel y el tejido pueden diferir ligeramente de lo que ve en pantalla. Los tamaños son nominales.",
     "A3. Precios y pago. El precio y los gastos de envío de cada artículo se muestran antes de pagar y nuestro servidor los vuelve a comprobar antes de cobrar. Los artículos físicos solo se envían dentro de la Unión Europea. {vatline}",
     "A4. Celebración del contrato. Como en la sección 3, su pago es una oferta vinculante; el contrato se celebra cuando confirmamos el pedido por correo electrónico (o entregamos la edición digital). Si un artículo no se puede producir o entregar, se lo comunicaremos sin demora y le reembolsaremos íntegramente el pago.",
@@ -909,7 +909,7 @@ Object.assign(window.LEGAL.es, {
   "withdrawal": [{
    "h": "Impresiones, merchandising y ediciones digitales",
    "p": [
-    "El derecho de desistimiento descrito arriba se aplica también a impresiones, postales, camisetas, sudaderas, delantales, bolsas de tela y tazas que muestran la obra completa. Son productos estándar y no están personalizados. Escriba a {email} antes de devolver nada: le indicaremos adónde enviar el artículo. Se aplican las mismas reglas sobre el plazo de 14 días, los reembolsos y los gastos de devolución.",
+    "El derecho de desistimiento descrito arriba se aplica también a impresiones, postales, camisetas, sudaderas, bolsas de tela y tazas que muestran la obra completa. Son productos estándar y no están personalizados. Escriba a {email} antes de devolver nada: le indicaremos adónde enviar el artículo. Se aplican las mismas reglas sobre el plazo de 14 días, los reembolsos y los gastos de devolución.",
     "Detalles que usted elige: si elige usted mismo un detalle de una obra, el producto se fabrica según sus especificaciones y no existe derecho de desistimiento (art. 16, letra c, de la Directiva 2011/83/UE). El pago le pide su confirmación antes de pagar; sin ella no se puede pedir un producto así. Sus derechos en caso de defectos no se ven afectados.",
     "Ediciones digitales: en el suministro de contenido digital que no se presta en un soporte material, el derecho de desistimiento se extingue cuando hayamos comenzado la entrega, siempre que antes de pagar usted haya consentido expresamente que la entrega comience de inmediato y haya reconocido que con ello pierde su derecho de desistimiento (art. 16, letra m, de la Directiva 2011/83/UE). El pago le pide esta confirmación; sin ella no se puede pedir una edición digital."
    ]
@@ -933,7 +933,7 @@ Object.assign(window.LEGAL.de, {
   "terms": [{
    "h": "Anhang A: Prints, Merchandise und digitale Editionen",
    "p": [
-    "A1. Geltungsbereich. Dieser Anhang gilt für Reproduktionen und Merchandise, die über diese Website verkauft werden: Fine-Art-Drucke, Postkarten, T-Shirts, Kapuzenpullover, Schürzen, Stoffbeutel, Tassen und nummerierte digitale Editionen („Reproduktionen“). Es sind keine Originalwerke. Die Abschnitte 2 und 11 gelten für sie nicht; stattdessen gilt dieser Anhang.",
+    "A1. Geltungsbereich. Dieser Anhang gilt für Reproduktionen und Merchandise, die über diese Website verkauft werden: Fine-Art-Drucke, Postkarten, T-Shirts, Kapuzenpullover, Stoffbeutel, Tassen und nummerierte digitale Editionen („Reproduktionen“). Es sind keine Originalwerke. Die Abschnitte 2 und 11 gelten für sie nicht; stattdessen gilt dieser Anhang.",
     "A2. Herstellung auf Bestellung. Physische Reproduktionen werden nach Ihrer Zahlung von einem unabhängigen Druckpartner ({partners}) auf Bestellung hergestellt und an die bei PayPal angegebene Adresse versandt. Lieferung: {poddelivery}. Farben, Papier und Stoff können vom Bildschirm leicht abweichen. Größenangaben sind Nennmaße.",
     "A3. Preise und Bezahlung. Preis und Versandkosten jedes Artikels werden vor der Zahlung angezeigt und von unserem Server vor dem Einzug der Zahlung erneut geprüft. Physische Artikel werden nur innerhalb der Europäischen Union versandt. {vatline}",
     "A4. Vertragsschluss. Wie in Abschnitt 3 ist Ihre Zahlung ein verbindliches Angebot; der Vertrag kommt zustande, wenn wir die Bestellung per E-Mail bestätigen (oder die digitale Edition liefern). Kann ein Artikel nicht hergestellt oder geliefert werden, informieren wir Sie unverzüglich und erstatten jede Zahlung in vollem Umfang.",
@@ -946,7 +946,7 @@ Object.assign(window.LEGAL.de, {
   "withdrawal": [{
    "h": "Prints, Merchandise und digitale Editionen",
    "p": [
-    "Das oben beschriebene Widerrufsrecht gilt auch für Drucke, Postkarten, T-Shirts, Kapuzenpullover, Schürzen, Stoffbeutel und Tassen, die das ganze Werk zeigen. Es handelt sich um Standardprodukte, die nicht personalisiert sind. Bitte schreiben Sie an {email}, bevor Sie etwas zurücksenden: Wir teilen Ihnen mit, wohin die Ware zu senden ist. Für die 14-Tage-Frist, die Erstattung und die Rücksendekosten gelten dieselben Regeln.",
+    "Das oben beschriebene Widerrufsrecht gilt auch für Drucke, Postkarten, T-Shirts, Kapuzenpullover, Stoffbeutel und Tassen, die das ganze Werk zeigen. Es handelt sich um Standardprodukte, die nicht personalisiert sind. Bitte schreiben Sie an {email}, bevor Sie etwas zurücksenden: Wir teilen Ihnen mit, wohin die Ware zu senden ist. Für die 14-Tage-Frist, die Erstattung und die Rücksendekosten gelten dieselben Regeln.",
     "Ausschnitte nach Ihrer Wahl: Wählen Sie selbst einen Ausschnitt eines Werks, wird das Produkt nach Ihren Vorgaben gefertigt und es besteht kein Widerrufsrecht (Art. 16 Buchst. c der Richtlinie 2011/83/EU, § 312g Abs. 2 Nr. 1 BGB). Die Kasse fragt Ihre Bestätigung vor der Zahlung ab; ohne sie kann ein solches Produkt nicht bestellt werden. Ihre Mängelrechte bleiben unberührt.",
     "Digitale Editionen: Bei Verträgen über die Lieferung digitaler Inhalte, die nicht auf einem körperlichen Datenträger geliefert werden, erlischt das Widerrufsrecht, sobald wir mit der Lieferung begonnen haben, sofern Sie vor der Zahlung ausdrücklich zugestimmt haben, dass die Lieferung sofort beginnt, und bestätigt haben, dass Sie dadurch Ihr Widerrufsrecht verlieren (Art. 16 Buchst. m der Richtlinie 2011/83/EU, § 356 Abs. 5 BGB). Die Kasse fragt diese Bestätigung ab; ohne sie kann keine digitale Edition bestellt werden."
    ]

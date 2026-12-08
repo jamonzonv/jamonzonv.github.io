@@ -26,7 +26,7 @@ function world(extraProps) {
   const cache = {}, mails = [], calls = [], rows = [], paypal = { orders: {} }, sleeps = [];
   /* a tiny in-memory Google Drive: folders hold folders and files; files have a name, content, sharing, trash flag */
   let fid = 0; const byId = {};
-  const mkFile = (name, content, mime, parent) => { const f = { id: 'F' + (++fid), name, content: Buffer.isBuffer(content) ? content : Buffer.from(String(content)), mime, parent, trashed: false, sharing: null, created: new Date(Date.UTC(2026, 11, 5, 10, 0, fid)) };
+  const mkFile = (name, content, mime, parent) => { const f = { id: 'F' + (++fid), name, content: Buffer.isBuffer(content) ? content : Buffer.from(String(content)), mime, parent, trashed: false, sharing: null, created: new Date(Date.now() - 3600000 + fid * 1000) };
     const o = { getId: () => f.id, getName: () => f.name, getSize: () => f.content.length, getDateCreated: () => f.created, setContent(c) { f.content = Buffer.from(String(c)); return o; }, setTrashed(t) { f.trashed = t; return o; }, setSharing(a, p) { f.sharing = [a, p]; return o; }, setName(n) { f.name = n; return o; }, setDescription(d) { f.description = d; return o; }, getBlob: () => ({ getBytes: () => [...f.content], getDataAsString: () => f.content.toString(), bytes: f.content, name: f.name, setName(n) { this.name = n; return this; } }), _f: f };
     byId[f.id] = { kind: 'file', o, f }; parent._files.push(o); return o; };
   const iter = arr => { let i = 0; return { hasNext: () => i < arr.length, next: () => arr[i++] }; };

@@ -1,4 +1,4 @@
-/* Create a product: pick a product for a work (fine art print, postcard, T-shirt, hoodie, apron, tote bag, mug, numbered digital edition),
+/* Create a product: pick a product for a work (fine art print, postcard, T-shirt, hoodie, tote bag, mug, numbered digital edition),
    choose the whole artwork or a detail of it, see it on the product, and pay with PayPal. The order is priced, paid and sent to the
    print partner by the free backend (backend/Code.gs): the browser never decides a price. For a detail the browser cuts the picture
    out of the best image it can read (a 4000 px "master" if the admin made one, else the website picture) and sends that small JPEG
@@ -99,7 +99,6 @@ const TEE = { vb: '0 0 400 440', body: 'M128 24C150 46 250 46 272 24L352 60L394 
 const HOOD = { vb: '0 0 400 470', body: 'M142 50L70 92L12 326L62 344L88 214L88 440Q88 452 100 452L300 452Q312 452 312 440L312 214L338 344L388 326L330 92L258 50C240 70 160 70 142 50Z', rib: 'M140 52C128 6 272 6 260 52C246 82 154 82 140 52Z', art: [146, 118, 108, 120] };
 const GOODS = {
   tote: { vb: '0 0 400 440', body: 'M64 150L336 150L352 408Q353 424 337 424L63 424Q47 424 48 408Z', handle: 'M138 152C128 28 272 28 262 152', ties: [], art: [104, 200, 192, 176] },
-  apron: { vb: '0 0 400 470', body: 'M132 62L268 62L274 158L336 182L318 438Q317 452 303 452L97 452Q83 452 82 438L64 182L126 158Z', handle: 'M132 64C138 8 262 8 268 64', ties: ['M64 182L22 198', 'M336 182L378 198'], art: [128, 176, 144, 150] },
   mug: { vb: '0 0 400 330', body: 'M78 52L292 52L292 262Q292 286 268 286L102 286Q78 286 78 262Z', handle: 'M292 92C372 86 372 244 292 238', ties: [], art: [108, 84, 154, 170], rim: true }
 };
 function garment(kind, w, color) {
@@ -120,7 +119,7 @@ function garment(kind, w, color) {
   root.appendChild(svg('image', { class: 'pm-art', href: artOf(w), x: ax, y: ay, width: aw, height: ah, preserveAspectRatio: 'xMidYMid meet', 'clip-path': `url(#${id}c)` }));
   return root;
 }
-function goods(kind, w, color) {                                              // tote bag, apron, mug
+function goods(kind, w, color) {                                              // tote bag, mug
   const g = GOODS[kind], hex = (color && color.hex) || (kind === 'tote' ? '#e6dcc8' : '#f1f0ec'), dark = lum(hex) < .35;
   const [ax, ay, aw, ah] = g.art, id = 'pg' + Math.random().toString(36).slice(2, 7);
   const root = svg('svg', { viewBox: g.vb, role: 'img', 'aria-label': prodLabel({ kind, label: null }) + ' — ' + titleOf(w), class: 'pm-garment' });
@@ -140,11 +139,27 @@ const shade = (hex, f) => { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/
 let showCut = false;                                                          // the big preview shows the chosen detail, the small cards always show the whole work
 const artOf = w => showCut && S.prev ? S.prev : A.thumb(w);
 
+/* a real photo of the product (uploaded in the admin) with the artwork placed into the print area; every photo product is drawn this way instead of the sketch */
+const PH_ID = /^[\w-]{10,}$/;
+const photoOn = p => p.kind !== 'digital' && !!(p.photo && PH_ID.test(p.photo.drive || ''));
+const photoAspect = p => { if (p.areaW > 0 && p.areaH > 0) return p.areaW / p.areaH; const z = (p.sizes || []).find(s => s.w > 0 && s.h > 0); return z ? z.w / z.h : 1; };
+function photoMock(p, w, mini) {
+  const f = p.photo, pa = f.pa > 0 ? +f.pa : 1, W = 1000, H = W / pa, ar = photoAspect(p);
+  const fw = Math.max(5, Math.min(100, +f.w || 40)); let fh = fw * pa / ar; const fwf = fh > 100 ? 100 * ar / pa : fw; fh = Math.min(fh, 100);
+  const fx = Math.max(0, Math.min(100 - fwf, +f.x || 0)), fy = Math.max(0, Math.min(100 - fh, +f.y || 0));
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H.toFixed(1)}`, role: 'img', 'aria-label': prodLabel(p) + ' — ' + titleOf(w), class: 'pm-garment pm-ph' });
+  root.appendChild(svg('image', { href: `https://lh3.googleusercontent.com/d/${f.drive}=w${mini ? 520 : 1100}`, x: 0, y: 0, width: W, height: H.toFixed(1), preserveAspectRatio: 'xMidYMid meet' }));
+  const art = svg('image', { class: 'pm-art', href: artOf(w), x: (fx / 100 * W).toFixed(1), y: (fy / 100 * H).toFixed(1), width: (fwf / 100 * W).toFixed(1), height: (fh / 100 * H).toFixed(1), preserveAspectRatio: 'xMidYMid meet' });
+  if (f.blend !== 'normal') art.style.mixBlendMode = 'multiply';
+  root.appendChild(art); return root;
+}
+
 function mockup(w, c, mini) {
   showCut = !mini && S.design === 'cut' && !!S.prev && cutAllowed(c);
   const box = el('div', { class: 'pm pm-' + c.p.kind + (mini ? ' pm-mini' : '') });
   const img = () => el('img', { class: 'pm-art', src: artOf(w), alt: '', draggable: 'false' });
-  if (c.p.kind === 'tee' || c.p.kind === 'hoodie') { box.appendChild(garment(c.p.kind, w, c.color)); }
+  if (photoOn(c.p)) { box.appendChild(photoMock(c.p, w, mini)); }
+  else if (c.p.kind === 'tee' || c.p.kind === 'hoodie') { box.appendChild(garment(c.p.kind, w, c.color)); }
   else if (GOODS[c.p.kind]) { box.appendChild(goods(c.p.kind, w, c.color)); }
   else if (c.p.kind === 'postcard') {
     const s = c.size, ratio = s && s.w && s.h ? s.w / s.h : 1.4;

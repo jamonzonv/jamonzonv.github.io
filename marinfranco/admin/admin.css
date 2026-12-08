@@ -114,3 +114,9 @@ td.orig{min-width:200px}td.orig .pd-state{margin-bottom:.3rem}
 .tx-f textarea{min-height:0}
 
 .pd-uid{margin-top:1.4rem;padding-top:1rem;border-top:1px solid var(--line,#33302a)}.pd-uid .ad-actions{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}.pd-uid input{flex:1 1 22rem;min-width:0}
+
+.pd-ph .pd-ph-stage{position:relative;max-width:420px;margin:.6rem 0;background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--line,#33302a);touch-action:none;user-select:none}
+.pd-ph-stage img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.pd-ph-frame{position:absolute;box-sizing:border-box;border:2px dashed var(--accent,#e8603c);background:rgba(232,96,60,.16);cursor:move;touch-action:none}
+.pd-ph-frame:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.pd-ph input[type=range]{width:100%;max-width:420px}

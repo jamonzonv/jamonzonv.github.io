@@ -3,7 +3,7 @@
 A static, build-free portfolio (HTML, CSS and vanilla JS) for any static host (Cloudflare, Netlify, GitHub Pages…).
 It has the full archive of 95 works, a 10 m "Tiempo Recobrado" panorama with a scale ruler, a true-scale wall view,
 a CV (online + PDF), contact / commission / acquire forms (with file attachments), an optional shop with PayPal checkout
-for originals, **an optional "Create a product" feature (prints, postcards, T-shirts, hoodies, aprons, tote bags, mugs, numbered digital editions, made to order by print partners, with the whole artwork or a detail the customer cuts out)**,
+for originals, **an optional "Create a product" feature (prints, postcards, T-shirts, hoodies, tote bags, mugs, numbered digital editions, made to order by print partners, with the whole artwork or a detail the customer cuts out)**,
 **an admin page (`/admin/`, protected by a key) where the artist adds works, switches them on/off, sets for-sale status and prices, edits
 texts, CV and home slideshow, and publishes instantly**, and EU legal pages. EN / ES / DE, dark and light theme.
 
@@ -104,7 +104,7 @@ the German text against the official model forms. They are not legal advice.
 
 ## Prints, merchandise and digital editions (print on demand)
 
-Visitors can open a work and press **Create a product**: they pick a **fine art print (A5–A0)**, **postcard**, **T-shirt**, **hoodie**, **apron**, **tote bag**, **mug** or a **numbered digital edition**, choose **the whole artwork or a detail** (a frame they drag and zoom over the picture, with a live preview on the product and a print-quality line), see the price and pay. It is offered for every work
+Visitors can open a work and press **Create a product**: they pick a **fine art print (A5–A0)**, **postcard**, **T-shirt**, **hoodie**, **tote bag**, **mug** or a **numbered digital edition**, choose **the whole artwork or a detail** (a frame they drag and zoom over the picture, with a live preview on the product and a print-quality line), see the price and pay. It is offered for every work
 Andrés switches on (admin → Works → *Prints* column). The order is paid with PayPal and sent automatically to a
 print-on-demand partner (Gelato for everything; Prodigi is an optional alternative for paper), which makes and ships it. No stock, no monthly fee:
 the customer pays first, then Andrés pays the partner for that one order.

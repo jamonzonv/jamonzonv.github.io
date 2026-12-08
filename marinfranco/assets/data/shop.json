@@ -166,7 +166,7 @@
           "es": "Sudadera con capucha",
           "de": "Kapuzenpullover"
         },
-        "skuTemplate": "apparel_product_gca_hoodie_gsc_pullover_gcu_unisex_gqa_softstyle_gsi_{size}_gco_{color}_gpr_4-0_gildan_sf500",
+        "skuTemplate": "apparel_product_gca_hoodie_gsc_pullover_gcu_unisex_gqa_prm_gsi_{size}_gco_{color}_gpr_4-0_tee-jays_5162",
         "shipEU": null,
         "shipExtra": null,
         "price": null,
@@ -203,34 +203,9 @@
         ],
         "colors": [
           {
-            "key": "white",
-            "label": "White",
-            "hex": "#f4f3ef"
-          }
-        ]
-      },
-      {
-        "id": "apron",
-        "kind": "apron",
-        "provider": "gelato",
-        "label": {
-          "en": "Apron",
-          "es": "Delantal",
-          "de": "Schürze"
-        },
-        "skuTemplate": "",
-        "shipEU": null,
-        "shipExtra": null,
-        "price": null,
-        "enabled": false,
-        "cutout": true,
-        "areaW": 28,
-        "areaH": 32,
-        "colors": [
-          {
-            "key": "white",
-            "label": "White",
-            "hex": "#f4f3ef"
+            "key": "ink",
+            "label": "Ink",
+            "hex": "#1f2b3d"
           }
         ]
       },
