@@ -462,7 +462,9 @@ async function fetchRemote(base) {
 }
 function previewBanner() {
   if ($('#afm-prev')) return;
-  const b = el('div', { id: 'afm-prev', role: 'status' }, [el('span', { text: 'PREVIEW · only you see this. Nothing is published until you press Publish in the admin.' }), el('a', { href: 'admin/', text: 'Back to the admin' })]);
+  const b = el('div', { id: 'afm-prev', role: 'status' }, [el('span', { text: 'PREVIEW · only you see this. Nothing is published until you press “Save & publish” in the admin.' }), el('a', { href: 'admin/', text: 'Back to the admin' })]);
+  const back = b.querySelector('a');
+  back.addEventListener('click', e => { try { if (window.opener && !window.opener.closed) { e.preventDefault(); window.opener.focus(); window.close(); } } catch (err) { /* no admin tab to go back to: the link opens the admin here */ } });
   document.body.appendChild(b);
 }
 async function loadShop(fresh) {

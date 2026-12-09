@@ -14,7 +14,7 @@ The key is like a bank password: whoever has it can change your website. If it e
 
 ## 2. The most important buttons (top right)
 
-- **Publish** puts everything you changed live **immediately**. Until you press it, nothing changes for visitors.
+- **Save & publish** (top right; a bar at the bottom of the screen also shows it while something is unsaved) stores everything you changed **and** puts it live **immediately**. There is no separate Save button: until you press it, your changes only exist as a draft on this device, and visitors see nothing. If you reload the page, the draft is restored for you.
 - **Preview** opens your site in a new tab showing your unpublished changes (only you see it).
 - **View site** opens the real site. **Sign out** locks the admin.
 
@@ -29,7 +29,7 @@ Version history: every Publish keeps the previous version. **Backups → Show th
   - *On request* (visitors can ask about it)
   - *Yes — for sale* (shows the price and a Buy button; needs a price)
   - *Reserved*, *Sold*, *In a private collection*
-  Optionally choose the **high-quality original** (see section 7). Save, then **Publish**.
+  Optionally choose the **high-quality original** (see section 7). Save, then **Save & publish**.
 - **On website switch** (every row): switch a work off to hide it from the website without deleting anything; switch it on and it comes back with its price and details. You can also hide or show many at once with the bulk tools.
 - **Status and price** are right in the row. **Prints**: tick it if visitors may press *Create a product* on that work (prints, postcards, T-shirts, hoodies, tote bags, mugs; the whole artwork or a detail they choose).
 - **Edit**: change title, year, size, medium, photo… “Undo my changes” returns a shipped work to its original details. Works you added can be deleted.
@@ -70,7 +70,7 @@ For a sharp A0 print the file should be about 5000 × 7000 px. A small file stil
 
 ## 8. If something looks wrong
 
-1. A change is not visible: did you press **Publish**? Reload the site (Ctrl+F5).
+1. A change is not visible: did you press **Save & publish**? Reload the site (Ctrl+F5).
 2. Wrong key / locked: wait 15 minutes after too many wrong tries.
 3. A new work shows no picture: tell Claude (“the pictures of works added in the admin do not show”); the website’s address scheme for Drive pictures may need adjusting.
 4. Anything else: use **Backups** to go back, or open **Ask Claude → Something is wrong / broken**.

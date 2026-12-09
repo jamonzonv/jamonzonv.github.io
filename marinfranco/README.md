@@ -61,7 +61,7 @@ Most things are done in the admin (`/admin/`, no upload needed). Files are only 
 ## Shop and admin
 
 Open `https://<site>/admin/` and sign in with the admin key (set once in the backend, see `backend/SETUP.md`). Every work can be set to *On request*, *Available* (needs a price), *Reserved*, *Sold*,
-*Private collection* or *Not for sale*, and switched on or off for the website. Changes are kept as a draft in the browser until **Publish**, which sends them to the backend; the site shows them on the next page load.
+*Private collection* or *Not for sale*, and switched on or off for the website. Changes are kept as a draft in the browser until **Save & publish**, which sends them to the backend; the site shows them on the next page load.
 **Preview** shows the draft on the real site (only to the admin). Every Publish keeps the previous version (the last 40) and **Backups** restores any of them.
 
 **Where the data lives.** The backend (a free Google Apps Script web app) keeps one data document in the artist's Google Drive folder:

@@ -14,7 +14,7 @@ La clave es como la contraseña del banco: quien la tenga puede cambiar tu sitio
 
 ## 2. Los botones más importantes (arriba a la derecha)
 
-- **Publicar** pone todo lo que cambiaste en línea **al instante**. Mientras no lo pulses, los visitantes no ven nada nuevo.
+- **Guardar y publicar** (arriba a la derecha; una barra al pie de la pantalla también lo muestra mientras algo esté sin guardar) guarda todo lo que cambiaste **y** lo pone en línea **al instante**. No hay un botón Guardar aparte: hasta que lo pulses, tus cambios solo existen como borrador en este dispositivo y los visitantes no ven nada. Si recargas la página, el borrador se recupera solo.
 - **Vista previa** abre tu sitio en otra pestaña con los cambios sin publicar (solo la ves tú).
 - **Ver sitio** abre el sitio real. **Salir** vuelve a bloquear el admin.
 
@@ -70,7 +70,7 @@ Para una lámina A0 nítida el archivo debería medir unos 5000 × 7000 px. Un a
 
 ## 8. Si algo se ve mal
 
-1. Un cambio no se ve: ¿pulsaste **Publicar**? Recarga el sitio (Ctrl+F5).
+1. Un cambio no se ve: ¿pulsaste **Guardar y publicar**? Recarga el sitio (Ctrl+F5).
 2. Clave incorrecta / bloqueado: espera 15 minutos tras muchos intentos fallidos.
 3. Una obra nueva no muestra imagen: díselo a Claude («las imágenes de obras añadidas en el admin no se ven»); puede que haya que ajustar la forma de las direcciones de las imágenes de Drive.
 4. Cualquier otra cosa: usa **Copias** para volver atrás o abre **Pedir a Claude → Algo está mal / roto**.

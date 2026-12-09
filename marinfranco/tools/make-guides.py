@@ -143,7 +143,7 @@ START = """
 <li>Open your website address followed by <code>/admin/</code>, enter the admin key from step 5. Under <b>Backups</b> it should say “Drive folder: set · Admin key: set”.</li>
 </ol></div>
 
-<div class="box ok"><b>Part 1 is done.</b> You can now add works, change prices, texts and the CV in the admin. Press <b>Publish</b> and it is live at once. The contact form with attachments works too.</div>
+<div class="box ok"><b>Part 1 is done.</b> You can now add works, change prices, texts and the CV in the admin. Press <b>Save &amp; publish</b> and it is live at once. The contact form with attachments works too.</div>
 
 <h2>Part 2: orders (do this later, with Gelato and PayPal)</h2>
 <p>Add these in the same place as step 4 (Project settings → Script properties). Everything stays in <b>test mode</b> until you are happy.</p>
