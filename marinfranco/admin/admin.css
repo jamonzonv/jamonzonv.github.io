@@ -127,3 +127,32 @@ td.orig{min-width:200px}td.orig .pd-state{margin-bottom:.3rem}
 #top-publish.dirty{box-shadow:0 0 0 3px rgba(232,96,60,.55)}
 @media (max-width:620px){#save-bar{border-radius:14px;flex-direction:column;align-items:stretch;text-align:center;gap:.5rem;padding:.7rem}}
 body.admin .toast{bottom:5.4rem;max-width:min(40rem,calc(100% - 1.5rem));text-align:center;border-radius:14px}
+
+/* sizes and colours as tables: Gelato fills them in, you type the prices */
+.pd-rows{display:grid;gap:.5rem}
+.pd-rowlist{display:grid;gap:.35rem;min-width:0}
+.pd-rowlist.pd-scroll{max-height:21rem;overflow:auto;padding-right:.3rem}
+.pd-row{display:grid;grid-template-columns:minmax(7rem,1.5fr) 6.2rem minmax(8rem,2fr) 2rem;gap:.4rem;align-items:center}
+.pd-row.dim{grid-template-columns:minmax(7rem,1.5fr) 6.2rem 4.6rem 4.6rem minmax(8rem,2fr) 2rem}
+.pd-row.pd-crow{grid-template-columns:2.6rem minmax(7rem,1.6fr) minmax(8rem,1.6fr) 2rem}
+.pd-row input{width:100%;min-width:0;box-sizing:border-box}
+.pd-row .mono-ta{white-space:nowrap;resize:none;overflow:hidden;text-overflow:ellipsis}
+.pd-row.pd-head{font:600 .72rem/1.2 var(--f-body,inherit);letter-spacing:.04em;text-transform:uppercase;opacity:.7}
+.pd-price{font-weight:600}
+.pd-sw{padding:0;width:2.4rem;height:2.1rem;border:1px solid var(--line-2,#555);border-radius:6px;background:none;cursor:pointer}
+.pd-del{justify-self:center;font-size:1rem;line-height:1;padding:.3rem}
+.pd-rowtools{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center}
+.pd-all{display:inline-flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+.pd-all input{width:5.5rem}
+.pd-uid textarea{margin:.4rem 0 .2rem}
+@media (max-width:760px){
+  .pd-row,.pd-row.dim,.pd-row.pd-crow{display:flex;flex-wrap:wrap}
+  .pd-row>input{flex:1 1 6.5rem}
+  .pd-row>.pd-sw{flex:0 0 2.6rem}
+  .pd-row>.pd-del{flex:0 0 2rem}
+  .pd-row.pd-head{display:none}
+}
+.pd-rows .pd-all input[type=number]{width:6rem;flex:0 0 6rem}
+.pd-rows .pd-all{flex-wrap:nowrap}
+.pd-rows .pd-all>span{white-space:nowrap}
+@media (max-width:760px){.pd-rows .pd-all{flex-wrap:wrap}}

@@ -28,7 +28,7 @@ function totals() {
 }
 function choose(pid) {
   const p = A.podProducts().find(x => x.id === pid); if (!p) return;
-  S.pid = pid; S.size = (sizesOf(p)[0] || {}).key || null; S.color = ((p.colors || [])[0] || {}).key || null; S.qty = 1; S.cut = null;
+  S.pid = pid; S.size = (sizesOf(p)[0] || {}).key || null; S.color = (defColor(p) || {}).key || null; S.qty = 1; S.cut = null;
 }
 
 /* ───────────── the picture a detail is cut from ───────────── */
@@ -141,7 +141,8 @@ const artOf = w => showCut && S.prev ? S.prev : A.thumb(w);
 
 /* a real photo of the product (uploaded in the admin) with the artwork placed into the print area; every photo product is drawn this way instead of the sketch */
 const PH_ID = /^[\w-]{10,}$/;
-const photoOn = p => p.kind !== 'digital' && !!(p.photo && PH_ID.test(p.photo.drive || ''));
+const photoOn = (p, c) => p.kind !== 'digital' && !!(p.photo && PH_ID.test(p.photo.drive || '')) && (!p.photo.color || !c || c.key === p.photo.color || !(p.colors || []).some(x => x.key === p.photo.color));   // a photo that shows one colour is used for that colour only
+const defColor = p => (p.colors || []).find(c => p.photo && c.key === p.photo.color) || (p.colors || [])[0] || null;   // open on the colour the photo shows
 const photoAspect = p => { if (p.areaW > 0 && p.areaH > 0) return p.areaW / p.areaH; const z = (p.sizes || []).find(s => s.w > 0 && s.h > 0); return z ? z.w / z.h : 1; };
 function photoMock(p, w, mini) {
   const f = p.photo, pa = f.pa > 0 ? +f.pa : 1, W = 1000, H = W / pa, ar = photoAspect(p);
@@ -158,7 +159,7 @@ function mockup(w, c, mini) {
   showCut = !mini && S.design === 'cut' && !!S.prev && cutAllowed(c);
   const box = el('div', { class: 'pm pm-' + c.p.kind + (mini ? ' pm-mini' : '') });
   const img = () => el('img', { class: 'pm-art', src: artOf(w), alt: '', draggable: 'false' });
-  if (photoOn(c.p)) { box.appendChild(photoMock(c.p, w, mini)); }
+  if (photoOn(c.p, c.color)) { box.appendChild(photoMock(c.p, w, mini)); }
   else if (c.p.kind === 'tee' || c.p.kind === 'hoodie') { box.appendChild(garment(c.p.kind, w, c.color)); }
   else if (GOODS[c.p.kind]) { box.appendChild(goods(c.p.kind, w, c.color)); }
   else if (c.p.kind === 'postcard') {
@@ -201,7 +202,7 @@ function render(body, w) {
   chipsBox.appendChild(el('span', { class: 'lbl', text: t('prints.product') }));
   const pg = el('div', { class: 'pr-cards', role: 'radiogroup', 'aria-label': t('prints.product') });
   prods.forEach(p => {
-    const first = { p, size: sizesOf(p)[0] || null, color: (p.colors || [])[0] || null };
+    const first = { p, size: sizesOf(p)[0] || null, color: defColor(p) };
     const lowest = Math.min(...(sizesOf(p).length ? sizesOf(p).map(s => unitOf(p, s)) : [unitOf(p)]));
     const b = el('button', { type: 'button', class: 'pr-card', role: 'radio', 'aria-checked': String(p.id === S.pid) }, [mockup(w, first, true), el('span', { class: 'pr-card-t', text: prodLabel(p) }), el('span', { class: 'pr-card-p', text: t('prints.from', { price: money(lowest) }) })]);
     b.addEventListener('click', () => { if (S.busy) return; choose(p.id); refresh(); }); pg.appendChild(b);
