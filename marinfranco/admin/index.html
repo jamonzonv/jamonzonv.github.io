@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin · Andrés Felipe Marín</title>
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="admin.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('afm-theme')||'dark'}catch(e){}</script>
+</head>
+<body class="admin">
+<header class="ad-bar">
+  <div class="ad-brand"><span class="mono" id="t-admin">Admin</span><strong>Andrés Felipe Marín</strong></div>
+  <div class="ad-tools">
+    <div class="lang" role="group" aria-label="Language"><button type="button" data-alang="en">EN</button><button type="button" data-alang="es">ES</button></div>
+    <a class="link-btn" href="../" id="t-view" target="_blank" rel="noopener">View site</a>
+    <button type="button" class="link-btn" id="t-prev">Preview</button>
+    <button type="button" class="btn btn-primary sm" id="top-publish">Publish</button>
+    <button type="button" class="link-btn" id="t-out">Sign out</button>
+  </div>
+</header>
+<main class="ad-main">
+  <section class="ad-status" id="status-card" aria-live="polite"></section>
+  <nav class="ad-tabs" id="tabs" role="tablist"></nav>
+  <section id="panel" class="ad-panel"></section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="../assets/data/works.js"></script>
+<script src="../assets/data/site-defaults.js"></script>
+<script src="../assets/js/i18n.js"></script>
+<script src="admin.js"></script>
+<script src="admin-content.js"></script>
+</body>
+</html>

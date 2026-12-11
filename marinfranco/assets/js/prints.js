@@ -1,0 +1,387 @@
+/* Create a product: pick a product for a work (fine art print, postcard, T-shirt, hoodie, tote bag, mug, numbered digital edition),
+   choose the whole artwork or a detail of it, see it on the product, and pay with PayPal. The order is priced, paid and sent to the
+   print partner by the free backend (backend/Code.gs): the browser never decides a price. For a detail the browser cuts the picture
+   out of the best image it can read (a 4000 px "master" if the admin made one, else the website picture) and sends that small JPEG
+   along with the order; the backend checks it. Loaded after shop.js, which provides the overlay (A.coShell). */
+(() => {
+'use strict';
+const A = window.AFM; if (!A || !A.coShell) return;
+const { t, money, titleOf, SHOP, byId } = A, sh = A.coShell, EU = sh.EU, el = sh.el;
+const $ = (s, r = document) => r.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const svg = (tag, attrs = {}, kids = []) => { const n = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); kids.forEach(c => n.appendChild(c)); return n; };
+const MIN_DPI = 100, GOOD_DPI = 150, GREAT_DPI = 200, OUT_MAX = 4096, CUT_BYTES = 5.5e6;   // lowest dpi we allow, thresholds for the quality words, longest side of the detail image, size limit
+
+const S = { id: null, pid: null, size: null, color: null, qty: 1, country: '', busy: false, design: 'full', cut: null, src: null, prev: '' };   // what the visitor has chosen
+const prodLabel = p => (p.label && (p.label[A.lang] || p.label.en)) || t('prints.kind.' + p.kind);
+const sizesOf = p => (p.sizes || []).filter(s => unitOf(p, s) > 0);
+const unitOf = (p, s) => Number(s && s.price > 0 ? s.price : p.price) || 0;
+const current = () => { const p = A.podProducts().find(x => x.id === S.pid); return p ? { p, size: sizesOf(p).find(s => s.key === S.size) || null, color: (p.colors || []).find(c => c.key === S.color) || null } : null; };
+/* the print area in cm: the paper size for prints and postcards, otherwise the area set for the product */
+const areaOf = (p, size) => size && size.w > 0 && size.h > 0 ? { w: +size.w, h: +size.h } : p.areaW > 0 && p.areaH > 0 ? { w: +p.areaW, h: +p.areaH } : null;
+const cutAllowed = c => !!(c && c.p.kind !== 'digital' && c.p.cutout && areaOf(c.p, c.size));
+function totals() {
+  const c = current(); if (!c) return null;
+  const digital = c.p.kind === 'digital', qty = digital ? 1 : S.qty, unit = unitOf(c.p, c.size);
+  const ship = digital ? 0 : Math.round((Number(c.p.shipEU || 0) + Number(c.p.shipExtra || 0) * (qty - 1)) * 100) / 100;
+  return { ...c, digital, qty, unit, ship, design: S.design === 'cut' && cutAllowed(c) ? 'cut' : 'full', total: Math.round((unit * qty + ship) * 100) / 100 };
+}
+function choose(pid) {
+  const p = A.podProducts().find(x => x.id === pid); if (!p) return;
+  S.pid = pid; S.size = (sizesOf(p)[0] || {}).key || null; S.color = (defColor(p) || {}).key || null; S.qty = 1; S.cut = null;
+}
+
+/* ───────────── the picture a detail is cut from ───────────── */
+function loadSource(w) {
+  if (S.src && S.src.id === w.id) return S.src.p;
+  const rec = { id: w.id, st: 'loading', url: '', img: null, w: 0, h: 0, kind: '' };
+  rec.p = (async () => {
+    let url = '';
+    if (A.useBackend()) {                                                     // the sharp copy the admin made (about 4000 px), if there is one
+      try {
+        await A.shopReady;
+        const j = await (await fetch(SHOP.settings.backendUrl + '?action=master&id=' + encodeURIComponent(w.id))).json();
+        if (j && j.ok && j.b64) { const bin = atob(j.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); url = URL.createObjectURL(new Blob([u8], { type: j.mime || 'image/jpeg' })); rec.kind = 'master'; }
+      } catch (e) { /* fall back to the website picture */ }
+    }
+    if (!url) { url = A.large(w); rec.kind = 'web'; }
+    const img = new Image(); if (/^https?:/i.test(url) && !url.startsWith(location.origin)) img.crossOrigin = 'anonymous';
+    img.src = url; await img.decode();
+    Object.assign(rec, { url, img, w: img.naturalWidth, h: img.naturalHeight, st: 'ok' });
+    return rec;
+  })().catch(() => { rec.st = 'fail'; return rec; });
+  if (S.src && S.src.url && S.src.url.startsWith('blob:')) URL.revokeObjectURL(S.src.url);
+  S.src = rec; return rec.p;
+}
+/* the limits of the frame for the current source and print area (all sizes are fractions of the picture) */
+function geom(c) {
+  const a = areaOf(c.p, c.size), s = S.src; if (!a || !s || s.st !== 'ok') return null;
+  const ar = a.w / a.h, k = s.w / s.h, max = Math.min(1, ar / k), min = Math.max(.06, (a.w / 2.54 * MIN_DPI) / s.w);
+  return { a, ar, k, max, min, ok: min <= max };
+}
+const frameOf = g => { const f = S.cut; return { x: f.x, y: f.y, w: f.w, h: f.w * g.k / g.ar }; };
+function clampCut(g) {
+  const f = S.cut; f.w = Math.min(g.max, Math.max(g.min, f.w)); const h = f.w * g.k / g.ar;
+  f.x = Math.min(1 - f.w, Math.max(0, f.x)); f.y = Math.min(1 - h, Math.max(0, f.y));
+}
+function initCut(g) {                                                         // a frame in the middle of the picture, medium zoom
+  const w = g.min + (g.max - g.min) * .45; S.cut = { w, x: .5 - w / 2, y: .5 - (w * g.k / g.ar) / 2 }; clampCut(g);
+}
+const dpiOf = g => Math.min(OUT_MAX, Math.round(S.src.w * S.cut.w)) / (g.a.w / 2.54);
+const levelOf = dpi => dpi >= GREAT_DPI ? 'great' : dpi >= GOOD_DPI ? 'good' : 'ok';
+const toBase64 = blob => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(blob); });
+function draw(g, width) {                                                     // the chosen detail on a canvas
+  const s = S.src, f = frameOf(g), outW = Math.max(1, Math.round(width)), outH = Math.max(1, Math.round(outW / g.ar));
+  const cv = document.createElement('canvas'); cv.width = outW; cv.height = outH;
+  const cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(s.img, f.x * s.w, f.y * s.h, f.w * s.w, f.h * s.h, 0, 0, outW, outH);
+  return cv;
+}
+async function makeCut(c) {                                                   // the image that goes with the order
+  const g = geom(c); if (!g || !g.ok || !S.cut) throw new Error('cut_bad');
+  const cv = draw(g, Math.min(OUT_MAX, Math.round(S.src.w * S.cut.w))); let q = .92, blob;
+  for (;;) { blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', q)); if (!blob) throw new Error('cut_bad'); if (blob.size <= CUT_BYTES || q < .7) break; q -= .1; }
+  if (blob.size > CUT_BYTES) throw new Error('cut_big');
+  const f = frameOf(g); return { b64: await toBase64(blob), crop: { x: f.x, y: f.y, w: f.w, h: f.h } };
+}
+let prevTimer = 0;
+function schedulePreview(view) {                                              // the detail shown on the product while the frame moves
+  if (prevTimer) return;
+  prevTimer = requestAnimationFrame(() => {
+    prevTimer = 0; const c = current(), g = c && geom(c); if (!g || !S.cut) return;
+    try { S.prev = draw(g, 480).toDataURL('image/jpeg', .82); } catch (e) { S.prev = ''; }
+    if (S.prev) view.querySelectorAll('.pm-art').forEach(n => setArt(n, S.prev));
+  });
+}
+const setArt = (n, url) => { if (n.tagName.toLowerCase() === 'image') n.setAttribute('href', url); else n.src = url; };
+
+/* ───────────── pictures of the product ───────────── */
+const TEE = { vb: '0 0 400 440', body: 'M128 24C150 46 250 46 272 24L352 60L394 136L338 162L320 130L320 408Q320 420 308 420L92 420Q80 420 80 408L80 130L62 162L6 136L48 60Z', rib: 'M128 24C150 52 250 52 272 24C262 18 240 14 200 14C160 14 138 18 128 24Z', art: [140, 104, 120, 130] };
+const HOOD = { vb: '0 0 400 470', body: 'M142 50L70 92L12 326L62 344L88 214L88 440Q88 452 100 452L300 452Q312 452 312 440L312 214L338 344L388 326L330 92L258 50C240 70 160 70 142 50Z', rib: 'M140 52C128 6 272 6 260 52C246 82 154 82 140 52Z', art: [146, 118, 108, 120] };
+const GOODS = {
+  tote: { vb: '0 0 400 440', body: 'M64 150L336 150L352 408Q353 424 337 424L63 424Q47 424 48 408Z', handle: 'M138 152C128 28 272 28 262 152', ties: [], art: [104, 200, 192, 176] },
+  mug: { vb: '0 0 400 330', body: 'M78 52L292 52L292 262Q292 286 268 286L102 286Q78 286 78 262Z', handle: 'M292 92C372 86 372 244 292 238', ties: [], art: [108, 84, 154, 170], rim: true }
+};
+function garment(kind, w, color) {
+  const g = kind === 'hoodie' ? HOOD : TEE, hex = (color && color.hex) || '#e8e6e0', dark = lum(hex) < .35;
+  const [ax, ay, aw, ah] = g.art, id = 'pg' + Math.random().toString(36).slice(2, 7);
+  const root = svg('svg', { viewBox: g.vb, role: 'img', 'aria-label': prodLabel({ kind, label: null }) + ' — ' + titleOf(w), class: 'pm-garment' });
+  const defs = svg('defs', {}, [
+    svg('linearGradient', { id: id + 'g', x1: '0', y1: '0', x2: '1', y2: '1' }, [svg('stop', { offset: '0', 'stop-color': '#fff', 'stop-opacity': dark ? '.10' : '.28' }), svg('stop', { offset: '1', 'stop-color': '#000', 'stop-opacity': dark ? '.32' : '.16' })]),
+    svg('clipPath', { id: id + 'c' }, [svg('rect', { x: ax, y: ay, width: aw, height: ah })])]);
+  root.appendChild(defs);
+  root.appendChild(svg('path', { d: g.body, fill: hex, stroke: 'rgba(0,0,0,.35)', 'stroke-width': '1.5', 'stroke-linejoin': 'round' }));
+  root.appendChild(svg('path', { d: g.body, fill: `url(#${id}g)` }));
+  root.appendChild(svg('path', { d: g.rib, fill: shade(hex, dark ? 1.25 : .86), stroke: 'rgba(0,0,0,.3)', 'stroke-width': '1.2' }));
+  if (kind === 'hoodie') {
+    root.appendChild(svg('path', { d: 'M122 352L278 352L298 414L102 414Z', fill: 'none', stroke: 'rgba(0,0,0,.28)', 'stroke-width': '1.5' }));
+    ['M178 78L173 150', 'M222 78L227 150'].forEach(d => root.appendChild(svg('path', { d, stroke: dark ? '#d8d6d0' : '#777', 'stroke-width': '3', 'stroke-linecap': 'round', fill: 'none' })));
+  }
+  root.appendChild(svg('image', { class: 'pm-art', href: artOf(w), x: ax, y: ay, width: aw, height: ah, preserveAspectRatio: 'xMidYMid meet', 'clip-path': `url(#${id}c)` }));
+  return root;
+}
+function goods(kind, w, color) {                                              // tote bag, mug
+  const g = GOODS[kind], hex = (color && color.hex) || (kind === 'tote' ? '#e6dcc8' : '#f1f0ec'), dark = lum(hex) < .35;
+  const [ax, ay, aw, ah] = g.art, id = 'pg' + Math.random().toString(36).slice(2, 7);
+  const root = svg('svg', { viewBox: g.vb, role: 'img', 'aria-label': prodLabel({ kind, label: null }) + ' — ' + titleOf(w), class: 'pm-garment' });
+  root.appendChild(svg('defs', {}, [
+    svg('linearGradient', { id: id + 'g', x1: '0', y1: '0', x2: '1', y2: '1' }, [svg('stop', { offset: '0', 'stop-color': '#fff', 'stop-opacity': dark ? '.10' : '.30' }), svg('stop', { offset: '1', 'stop-color': '#000', 'stop-opacity': dark ? '.32' : '.18' })]),
+    svg('clipPath', { id: id + 'c' }, [svg('rect', { x: ax, y: ay, width: aw, height: ah })])]));
+  root.appendChild(svg('path', { d: g.handle, fill: 'none', stroke: shade(hex, dark ? 1.3 : .8), 'stroke-width': kind === 'mug' ? 22 : 13, 'stroke-linecap': 'round' }));
+  g.ties.forEach(d => root.appendChild(svg('path', { d, fill: 'none', stroke: shade(hex, dark ? 1.3 : .8), 'stroke-width': 10, 'stroke-linecap': 'round' })));
+  root.appendChild(svg('path', { d: g.body, fill: hex, stroke: 'rgba(0,0,0,.35)', 'stroke-width': '1.5', 'stroke-linejoin': 'round' }));
+  root.appendChild(svg('path', { d: g.body, fill: `url(#${id}g)` }));
+  if (g.rim) root.appendChild(svg('ellipse', { cx: 185, cy: 52, rx: 107, ry: 13, fill: shade(hex, dark ? 1.2 : .88), stroke: 'rgba(0,0,0,.3)', 'stroke-width': '1.2' }));
+  root.appendChild(svg('image', { class: 'pm-art', href: artOf(w), x: ax, y: ay, width: aw, height: ah, preserveAspectRatio: 'xMidYMid meet', 'clip-path': `url(#${id}c)` }));
+  return root;
+}
+const lum = hex => { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex); if (!m) return .8; const [r, g, b] = [1, 2, 3].map(i => parseInt(m[i], 16) / 255); return .2126 * r + .7152 * g + .0722 * b; };
+const shade = (hex, f) => { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex); if (!m) return hex; return '#' + [1, 2, 3].map(i => Math.max(0, Math.min(255, Math.round(parseInt(m[i], 16) * f))).toString(16).padStart(2, '0')).join(''); };
+let showCut = false;                                                          // the big preview shows the chosen detail, the small cards always show the whole work
+const artOf = w => showCut && S.prev ? S.prev : A.thumb(w);
+
+/* a real photo of the product (uploaded in the admin) with the artwork placed into the print area; every photo product is drawn this way instead of the sketch */
+const PH_ID = /^[\w-]{10,}$/;
+const photoOn = (p, c) => p.kind !== 'digital' && !!(p.photo && PH_ID.test(p.photo.drive || '')) && (!p.photo.color || !c || c.key === p.photo.color || !(p.colors || []).some(x => x.key === p.photo.color));   // a photo that shows one colour is used for that colour only
+const defColor = p => (p.colors || []).find(c => p.photo && c.key === p.photo.color) || (p.colors || [])[0] || null;   // open on the colour the photo shows
+const photoAspect = p => { if (p.areaW > 0 && p.areaH > 0) return p.areaW / p.areaH; const z = (p.sizes || []).find(s => s.w > 0 && s.h > 0); return z ? z.w / z.h : 1; };
+function photoMock(p, w, mini) {
+  const f = p.photo, pa = f.pa > 0 ? +f.pa : 1, W = 1000, H = W / pa, ar = photoAspect(p);
+  const fw = Math.max(5, Math.min(100, +f.w || 40)); let fh = fw * pa / ar; const fwf = fh > 100 ? 100 * ar / pa : fw; fh = Math.min(fh, 100);
+  const fx = Math.max(0, Math.min(100 - fwf, +f.x || 0)), fy = Math.max(0, Math.min(100 - fh, +f.y || 0));
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H.toFixed(1)}`, role: 'img', 'aria-label': prodLabel(p) + ' — ' + titleOf(w), class: 'pm-garment pm-ph' });
+  root.appendChild(svg('image', { href: `https://lh3.googleusercontent.com/d/${f.drive}=w${mini ? 520 : 1100}`, x: 0, y: 0, width: W, height: H.toFixed(1), preserveAspectRatio: 'xMidYMid meet' }));
+  const art = svg('image', { class: 'pm-art', href: artOf(w), x: (fx / 100 * W).toFixed(1), y: (fy / 100 * H).toFixed(1), width: (fwf / 100 * W).toFixed(1), height: (fh / 100 * H).toFixed(1), preserveAspectRatio: 'xMidYMid meet' });
+  if (f.blend !== 'normal') art.style.mixBlendMode = 'multiply';
+  root.appendChild(art); return root;
+}
+
+function mockup(w, c, mini) {
+  showCut = !mini && S.design === 'cut' && !!S.prev && cutAllowed(c);
+  const box = el('div', { class: 'pm pm-' + c.p.kind + (mini ? ' pm-mini' : '') });
+  const img = () => el('img', { class: 'pm-art', src: artOf(w), alt: '', draggable: 'false' });
+  if (photoOn(c.p, c.color)) { box.appendChild(photoMock(c.p, w, mini)); }
+  else if (c.p.kind === 'tee' || c.p.kind === 'hoodie') { box.appendChild(garment(c.p.kind, w, c.color)); }
+  else if (GOODS[c.p.kind]) { box.appendChild(goods(c.p.kind, w, c.color)); }
+  else if (c.p.kind === 'postcard') {
+    const s = c.size, ratio = s && s.w && s.h ? s.w / s.h : 1.4;
+    box.appendChild(el('div', { class: 'pm-card', style: `aspect-ratio:${ratio}` }, img()));
+  } else if (c.p.kind === 'digital') {
+    box.appendChild(el('div', { class: 'pm-screen' }, [img(), el('span', { class: 'pm-badge mono', text: 'Nº 1' })]));
+  } else {
+    // a print on a wall (also the look of any new kind of paper product); the paper grows with the chosen size, the artwork keeps its own proportions with a white margin
+    const all = (c.p.sizes || []).filter(s => s.w && s.h), maxH = Math.max(...all.map(s => s.h), 1), s = c.size && c.size.w ? c.size : all[0] || { w: 21, h: 29.7 };
+    const ph = 30 + 58 * (s.h / maxH);
+    box.appendChild(el('div', { class: 'pm-paper', style: `height:${ph.toFixed(1)}%;aspect-ratio:${s.w} / ${s.h}` }, img()));
+    if (!mini) box.appendChild(el('span', { class: 'pm-size mono', text: s.label || s.key }));
+  }
+  showCut = false; return box;
+}
+
+/* ───────────── the panel ───────────── */
+let panel = null;
+function open(id) {
+  const w = byId.get(id), prods = A.podProducts(); if (!w || !prods.length) return;
+  if (S.id !== id || !prods.some(p => p.id === S.pid)) { S.id = id; S.design = 'full'; S.prev = ''; choose(prods[0].id); }
+  S.busy = false;
+  sh.open(body => render(body, w), { wide: true });
+  loadSource(w).then(() => { if (panel && panel.w === w && !S.busy && !sh.el.hidden && panel.refresh) panel.refresh(); });
+}
+function render(body, w) {
+  panel = { w, body };
+  body.innerHTML = '';
+  $('#co-title').textContent = t('prints.title');
+  const cur = el('div', { class: 'pr' });
+  const view = el('div', { class: 'pr-view' }), form = el('div', { class: 'pr-form' });
+  cur.append(view, form); body.appendChild(cur);
+
+  form.appendChild(el('div', {}, [el('h3', { class: 'pr-work', text: titleOf(w) }), el('p', { class: 'dim', text: t('prints.lede') })]));
+  const chipsBox = el('div', { class: 'pr-block' }), design = el('div', { class: 'pr-block pr-design' }), dyn = el('div', { class: 'pr-dyn' }), foot = el('div', { class: 'pr-foot' });
+  form.append(chipsBox, design, dyn, foot);
+
+  const prods = A.podProducts();
+  chipsBox.appendChild(el('span', { class: 'lbl', text: t('prints.product') }));
+  const pg = el('div', { class: 'pr-cards', role: 'radiogroup', 'aria-label': t('prints.product') });
+  prods.forEach(p => {
+    const first = { p, size: sizesOf(p)[0] || null, color: defColor(p) };
+    const lowest = Math.min(...(sizesOf(p).length ? sizesOf(p).map(s => unitOf(p, s)) : [unitOf(p)]));
+    const b = el('button', { type: 'button', class: 'pr-card', role: 'radio', 'aria-checked': String(p.id === S.pid) }, [mockup(w, first, true), el('span', { class: 'pr-card-t', text: prodLabel(p) }), el('span', { class: 'pr-card-p', text: t('prints.from', { price: money(lowest) }) })]);
+    b.addEventListener('click', () => { if (S.busy) return; choose(p.id); refresh(); }); pg.appendChild(b);
+  });
+  chipsBox.appendChild(pg);
+
+  const note = el('p', { class: 'fine' }), mock = el('p', { class: 'fine pr-mock', text: t('prints.mock.note') });
+  const sum = el('dl', { class: 'co-sum' });
+  const flow = el('div', { class: 'co-flow' });
+  const linkEl = (key, label) => `<a href="${sh.LEGAL(key)}" target="_blank" rel="noopener">${label}</a>`;
+  const c1 = el('label', { class: 'check' }, [el('input', { type: 'checkbox', id: 'pr-c1' }), el('span', { html: t('checkout.accept.terms', { link: linkEl('terms', t('checkout.link.terms')) }) })]);
+  const c2 = el('label', { class: 'check' }, [el('input', { type: 'checkbox', id: 'pr-c2' }), el('span', { html: t('checkout.accept.privacy', { privacy: linkEl('privacy', t('checkout.link.privacy')), withdrawal: linkEl('withdrawal', t('checkout.link.withdrawal')) }) })]);
+  const c3 = el('label', { class: 'check', hidden: '' }, [el('input', { type: 'checkbox', id: 'pr-c3' }), el('span', { text: t('prints.digital.consent') })]);
+  const c4 = el('label', { class: 'check', hidden: '' }, [el('input', { type: 'checkbox', id: 'pr-c4' }), el('span', { text: t('prints.cut.consent') })]);
+  const go = el('button', { type: 'button', class: 'btn btn-primary co-go', id: 'pr-go', disabled: '' });
+  const pp = el('div', { id: 'pr-pp', class: 'co-pp' }), status = el('p', { class: 'co-status', id: 'pr-status', role: 'status', 'aria-live': 'polite' });
+  flow.append(c1, c2, c3, c4, el('p', { class: 'fine', text: t('checkout.paypal.note') }), go, pp, status);
+  foot.append(note, sum, flow, mock);
+
+  const cutOn = () => { const tt = totals(); return !!tt && tt.design === 'cut'; };
+  const cutReady = () => { const c = current(), g = c && geom(c); return !!(g && g.ok && S.cut); };
+  const sync = () => { const tt = current(), d = tt && tt.p.kind === 'digital'; go.disabled = S.busy || !(c1.querySelector('input').checked && c2.querySelector('input').checked && (!d || c3.querySelector('input').checked) && (!cutOn() || (c4.querySelector('input').checked && cutReady())) && (d || EU.includes(S.country))); };
+  [c1, c2, c3, c4].forEach(c => c.addEventListener('change', sync));
+
+  /* the frame over the picture: drag it, zoom with the slider, arrow keys and +/- also work */
+  function cropper(g) {
+    const s = S.src, box = el('div', { class: 'cr' });
+    const stage = el('div', { class: 'cr-stage', style: `aspect-ratio:${s.w} / ${s.h};width:min(100%,${Math.round(340 * s.w / s.h)}px)`, tabindex: '0', role: 'group', 'aria-label': t('prints.cut.label') });
+    const im = el('img', { src: s.url, alt: '', draggable: 'false' }), frame = el('div', { class: 'cr-frame' });
+    stage.append(im, frame);
+    const q = el('p', { class: 'cr-q', role: 'status' }), zoom = el('input', { type: 'range', min: '0', max: '100', step: '1', 'aria-label': t('prints.cut.zoom') });
+    const place = () => {
+      clampCut(g); const f = frameOf(g);
+      frame.style.cssText = `left:${f.x * 100}%;top:${f.y * 100}%;width:${f.w * 100}%;height:${f.h * 100}%`;
+      zoom.value = g.max > g.min ? String(Math.round((g.max - f.w) / (g.max - g.min) * 100)) : '0';
+      const dpi = dpiOf(g); q.className = 'cr-q q-' + levelOf(dpi); q.textContent = t('prints.cut.q.' + levelOf(dpi), { dpi: Math.round(dpi) });
+      schedulePreview(view);
+    };
+    const resize = v => { const f = S.cut, h0 = f.w * g.k / g.ar, cx = f.x + f.w / 2, cy = f.y + h0 / 2; f.w = g.max - (g.max - g.min) * v; const h = f.w * g.k / g.ar; f.x = cx - f.w / 2; f.y = cy - h / 2; place(); };
+    zoom.disabled = !(g.max - g.min > .01);
+    zoom.addEventListener('input', () => resize(+zoom.value / 100));
+    frame.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation(); frame.setPointerCapture(e.pointerId); stage.classList.add('drag');
+      const r = stage.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, x0 = S.cut.x, y0 = S.cut.y;
+      const move = ev => { S.cut.x = x0 + (ev.clientX - sx) / r.width; S.cut.y = y0 + (ev.clientY - sy) / r.height; place(); };
+      const up = () => { stage.classList.remove('drag'); frame.removeEventListener('pointermove', move); frame.removeEventListener('pointerup', up); frame.removeEventListener('pointercancel', up); };
+      frame.addEventListener('pointermove', move); frame.addEventListener('pointerup', up); frame.addEventListener('pointercancel', up);
+    });
+    stage.addEventListener('pointerdown', e => {                              // a tap outside the frame puts it there
+      if (e.target === frame) return; const r = stage.getBoundingClientRect(), f = frameOf(g);
+      S.cut.x = (e.clientX - r.left) / r.width - f.w / 2; S.cut.y = (e.clientY - r.top) / r.height - f.h / 2; place();
+    });
+    stage.addEventListener('keydown', e => {
+      const st = e.shiftKey ? .1 : .02, d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+      if (d) { e.preventDefault(); S.cut.x += d[0] * S.cut.w * 2; S.cut.y += d[1] * S.cut.w * 2; place(); }
+      else if (e.key === '+' || e.key === '=') { e.preventDefault(); resize(Math.min(1, +zoom.value / 100 + .06)); }
+      else if (e.key === '-' || e.key === '_') { e.preventDefault(); resize(Math.max(0, +zoom.value / 100 - .06)); }
+    });
+    box.append(stage, el('label', { class: 'cr-zoom' }, [el('span', { class: 'lbl', text: t('prints.cut.zoom') }), zoom]), q, el('p', { class: 'fine', text: t('prints.cut.help') }));
+    place(); return box;
+  }
+
+  function refresh() {
+    const tt = totals(); if (!tt) return;
+    [...pg.children].forEach((b, i) => b.setAttribute('aria-checked', String(prods[i].id === S.pid)));
+    const g = cutAllowed(tt) ? geom(tt) : null;
+    if (S.design === 'cut' && (!cutAllowed(tt) || (g && !g.ok) || (S.src && S.src.st === 'fail'))) S.design = 'full';   // a detail that cannot be made well is not offered
+    if (S.design === 'cut' && g && g.ok && !S.cut) initCut(g);
+    if (S.design === 'cut' && g && g.ok && S.cut) clampCut(g);
+    view.replaceChildren(mockup(w, tt));
+    if (S.design === 'cut' && g && g.ok) schedulePreview(view);
+    /* design: the whole artwork or a detail of it */
+    design.innerHTML = '';
+    if (cutAllowed(tt)) {
+      const loading = S.src && S.src.st === 'loading', failed = S.src && S.src.st === 'fail', tooSmall = g && !g.ok;
+      design.appendChild(el('span', { class: 'lbl', text: t('prints.design') }));
+      const grp = el('div', { class: 'chips', role: 'radiogroup', 'aria-label': t('prints.design') });
+      [['full', t('prints.design.full'), false], ['cut', t('prints.design.cut'), !!(failed || tooSmall)]].forEach(([k, label, off]) => {
+        const b = el('button', { type: 'button', class: 'chip', role: 'radio', 'aria-checked': String(S.design === k && !(k === 'cut' && off)), text: label }); if (off) b.disabled = true;
+        b.addEventListener('click', () => { if (S.busy) return; S.design = k; if (k === 'cut') S.cut = null; refresh(); }); grp.appendChild(b);
+      });
+      design.appendChild(grp);
+      if (failed) design.appendChild(el('p', { class: 'fine', text: t('prints.cut.fail') }));
+      else if (tooSmall) design.appendChild(el('p', { class: 'fine', text: t('prints.cut.small') }));
+      else if (S.design === 'cut') {
+        if (loading || !g) design.appendChild(el('p', { class: 'fine', text: t('prints.cut.loading') }));
+        else design.appendChild(cropper(g));
+      }
+    }
+    dyn.innerHTML = '';
+    if (sizesOf(tt.p).length) {
+      const gs = el('div', { class: 'chips', role: 'radiogroup', 'aria-label': t('prints.size') });
+      sizesOf(tt.p).forEach(s => { const b = el('button', { type: 'button', class: 'chip', role: 'radio', 'aria-checked': String(s.key === S.size), text: tt.p.kind === 'tee' || tt.p.kind === 'hoodie' ? (s.label || s.key) : `${s.label || s.key}${unitOf(tt.p, s) ? ' · ' + money(unitOf(tt.p, s)) : ''}` }); b.addEventListener('click', () => { if (S.busy) return; S.size = s.key; if (S.cut) S.cut = null; refresh(); }); gs.appendChild(b); });
+      dyn.appendChild(el('div', { class: 'pr-block' }, [el('span', { class: 'lbl', text: t('prints.size') }), gs]));
+    }
+    if ((tt.p.colors || []).length) {
+      const gc = el('div', { class: 'chips', role: 'radiogroup', 'aria-label': t('prints.color') });
+      tt.p.colors.forEach(cl => { const b = el('button', { type: 'button', class: 'sw', role: 'radio', 'aria-checked': String(cl.key === S.color), title: cl.label || cl.key, 'aria-label': cl.label || cl.key, style: `--hex:${/^#[\da-f]{3,8}$/i.test(cl.hex) ? cl.hex : '#999'}` }); b.addEventListener('click', () => { if (S.busy) return; S.color = cl.key; refresh(); }); gc.appendChild(b); });
+      dyn.appendChild(el('div', { class: 'pr-block' }, [el('span', { class: 'lbl', text: `${t('prints.color')}: ${tt.color ? (tt.color.label || tt.color.key) : ''}` }), gc]));
+    }
+    if (!tt.digital) {
+      const q = el('select', { id: 'pr-qty' }); for (let i = 1; i <= 5; i++) q.appendChild(el('option', { value: i, text: String(i) })); q.value = S.qty;
+      q.addEventListener('change', () => { S.qty = +q.value; refresh(); });
+      const sel = el('select', { id: 'pr-country' }); sel.appendChild(el('option', { value: '', text: '—' }));
+      EU.map(cc => [cc, sh.regionName(cc)]).sort((a, b) => a[1].localeCompare(b[1], A.lang)).forEach(([cc, n]) => sel.appendChild(el('option', { value: cc, text: n })));
+      sel.appendChild(el('option', { value: 'OTHER', text: t('checkout.country.other') })); sel.value = S.country || '';
+      sel.addEventListener('change', () => { S.country = sel.value; refresh(); });
+      dyn.appendChild(el('div', { class: 'row2' }, [el('label', { class: 'field' }, [el('span', { class: 'lbl', text: t('prints.qty') }), q]), el('label', { class: 'field' }, [el('span', { class: 'lbl', text: t('checkout.country') }), sel])]));
+      if (S.country === 'OTHER') dyn.appendChild(el('p', { class: 'co-other', text: t('checkout.other.note') }));
+    }
+    const cur2 = SHOP.settings.currency || 'EUR', now = totals();
+    note.textContent = now.digital ? t('prints.digital.note') : t('prints.delivery', { delivery: SHOP.settings.podDelivery || '' });
+    sum.replaceChildren(
+      el('div', {}, [el('dt', { text: `${prodLabel(now.p)}${now.size ? ' · ' + (now.size.label || now.size.key) : ''}${now.color ? ' · ' + (now.color.label || now.color.key) : ''}${now.design === 'cut' ? ' · ' + t('prints.design.cut.short') : ''}${now.qty > 1 ? ' × ' + now.qty : ''}` }), el('dd', { text: money(now.unit * now.qty) })]),
+      ...(now.digital ? [] : [el('div', {}, [el('dt', { text: t('checkout.shipping') }), el('dd', { text: now.ship === 0 ? '0 ' + (cur2 === 'EUR' ? '€' : cur2) : money(now.ship) })])]),
+      el('div', { class: 'tot' }, [el('dt', { text: t('checkout.total') }), el('dd', { text: money(now.total) })]));
+    c3.hidden = !now.digital; c4.hidden = now.design !== 'cut';
+    const physOk = now.digital || EU.includes(S.country);
+    flow.hidden = !physOk;
+    go.textContent = t('checkout.continue', { total: money(now.total) });
+    sync();
+  }
+  panel.refresh = refresh;
+  go.addEventListener('click', () => pay(w, go, pp, status, [c1, c2, c3, c4], form));
+  refresh();
+}
+
+/* ───────────── payment ───────────── */
+async function pay(w, go, pp, status, checks, form) {
+  const tt = totals(); if (!tt) return;
+  const cur = SHOP.settings.currency || 'EUR';
+  S.busy = true; go.hidden = true; form.classList.add('pr-busy'); form.querySelectorAll('button.chip, button.sw, button.pr-card, select, input').forEach(n => { n.disabled = true; });
+  status.className = 'co-status'; status.textContent = t('checkout.loading');
+  let lastErr = '';
+  const bad = (msg) => { status.className = 'co-status bad'; status.textContent = msg; };
+  const cutErr = e => /^cut_/.test(e || '');
+  try {
+    const paypal = await sh.loadSdk(); status.textContent = '';
+    paypal.Buttons({
+      style: { layout: 'vertical', shape: 'pill', label: 'buynow' },
+      createOrder: async () => {
+        const body = { action: 'create', workId: w.id, productId: tt.p.id, size: tt.size ? tt.size.key : '', color: tt.color ? tt.color.key : '', qty: tt.qty, title: titleOf(w), lang: A.lang };
+        if (tt.design === 'cut') {
+          status.className = 'co-status'; status.textContent = t('prints.cut.preparing');
+          try { const c = await makeCut(tt); body.design = 'cut'; body.cut = c.b64; body.crop = c.crop; } catch (e) { lastErr = 'cut_bad'; throw e; }
+          status.textContent = '';
+        }
+        const j = await A.backend(body);
+        if (!j || !j.ok) { lastErr = (j && j.error) || 'bad'; throw new Error(lastErr); }
+        if (Number(j.total).toFixed(2) !== tt.total.toFixed(2) || j.currency !== cur) { lastErr = 'price_changed'; throw new Error(lastErr); }   // what the server charges must be what is shown
+        return j.orderId;
+      },
+      onShippingChange: (data, actions) => {
+        const cc = data && data.shipping_address && data.shipping_address.country_code;
+        if (!tt.digital && cc && !EU.includes(cc)) return actions.reject();
+        return actions.resolve ? actions.resolve() : undefined;
+      },
+      onApprove: async data => {
+        status.className = 'co-status'; status.textContent = t('prints.processing');
+        try {
+          const j = await A.backend({ action: 'capture', orderId: data.orderID });
+          if (!j || !j.ok) { const e = (j && j.error) || ''; return bad(e === 'price_changed' ? t('checkout.mismatch') : e === 'not_eu' ? t('checkout.badcountry') : e === 'sold_out' ? t('prints.soldout') : cutErr(e) ? t('prints.err.cut') : t('prints.err.maybe')); }
+          done(w, j, tt.digital);
+        } catch (e) { bad(t('prints.err.maybe')); }
+      },
+      onCancel: () => { status.className = 'co-status'; status.textContent = t('checkout.cancelled'); },
+      onError: () => { bad(lastErr === 'sold_out' ? t('prints.soldout') : lastErr === 'price_changed' ? t('checkout.mismatch') : cutErr(lastErr) ? t('prints.err.cut') : t('checkout.failed')); }
+    }).render('#pr-pp');
+  } catch (e) { bad(t('checkout.error')); S.busy = false; go.hidden = false; form.classList.remove('pr-busy'); form.querySelectorAll('button.chip, button.sw, button.pr-card, select, input').forEach(n => { n.disabled = false; }); }
+}
+function done(w, j, digital) {
+  const b = panel.body; b.innerHTML = '';
+  b.appendChild(el('h3', { class: 'co-ok', text: t('checkout.success.title') }));
+  b.appendChild(el('p', { text: t(digital ? 'prints.success.digital' : 'prints.success.text') }));
+  b.appendChild(el('p', { class: 'mono', text: `${t('checkout.success.ref')}: ${j.ref || ''}${j.code ? ' · ' + j.code : ''}` }));
+  const c = el('button', { type: 'button', class: 'btn btn-primary', text: t('checkout.close') }); c.addEventListener('click', sh.close);
+  b.appendChild(el('div', { class: 'co-actions' }, c)); S.busy = false; panel = null;
+}
+
+A.prints = { open };
+A.onLang(() => { if (panel && !sh.el.hidden && panel.body.querySelector('.pr') && !$('#pr-pp .paypal-buttons') && !S.busy) render(panel.body, panel.w); });
+})();

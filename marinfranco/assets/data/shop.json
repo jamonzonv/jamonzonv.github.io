@@ -1,0 +1,287 @@
+{
+  "version": 1,
+  "features": {
+    "shop": true,
+    "circle": false
+  },
+  "settings": {
+    "currency": "EUR",
+    "paypalClientId": "",
+    "paypalSandbox": false,
+    "shippingEU": null,
+    "delivery": "",
+    "returnCost": "buyer",
+    "returnCostEstimate": "",
+    "formProvider": "",
+    "backendUrl": "https://script.google.com/macros/s/AKfycbyglPGj3wc47tJ284m4eMqpNHV82DmztctJ6QcbCd4BhzguFUUTfHq6QU1hb1uB_-8v/exec",
+    "podDelivery": ""
+  },
+  "seller": {
+    "name": "Andrés Felipe Marín Franco",
+    "street": "",
+    "postcode": "",
+    "city": "",
+    "country": "",
+    "email": "andresfelipe_marin@hotmail.com",
+    "phone": "",
+    "vat": "unset",
+    "vatId": ""
+  },
+  "items": {},
+  "pod": {
+    "enabled": false,
+    "products": [
+      {
+        "id": "postcard",
+        "kind": "postcard",
+        "provider": "gelato",
+        "label": {
+          "en": "Postcard",
+          "es": "Postal",
+          "de": "Postkarte"
+        },
+        "skuTemplate": "flat_{size}_200-gsm-80lb-uncoated_4-0_ver",
+        "shipEU": null,
+        "shipExtra": null,
+        "enabled": false,
+        "cutout": true,
+        "sizes": [
+          {
+            "key": "13x18",
+            "label": "13 × 18 cm",
+            "w": 13,
+            "h": 18,
+            "price": null,
+            "sku": "130x180-mm-5r"
+          }
+        ]
+      },
+      {
+        "id": "print",
+        "kind": "print",
+        "provider": "gelato",
+        "label": {
+          "en": "Fine art print",
+          "es": "Impresión de arte",
+          "de": "Fine-Art-Druck"
+        },
+        "skuTemplate": "flat_{size}_200-gsm-80lb-uncoated_4-0_ver",
+        "shipEU": null,
+        "shipExtra": null,
+        "enabled": false,
+        "cutout": true,
+        "sizes": [
+          {
+            "key": "A3",
+            "label": "A3 · 29.7 × 42 cm",
+            "w": 29.7,
+            "h": 42,
+            "price": null,
+            "sku": "a3"
+          },
+          {
+            "key": "40x60",
+            "label": "40 × 60 cm",
+            "w": 40,
+            "h": 60,
+            "price": null,
+            "sku": "400x600-mm-16x24-inch"
+          },
+          {
+            "key": "A2",
+            "label": "A2 · 42 × 59.4 cm",
+            "w": 42,
+            "h": 59.4,
+            "price": null,
+            "sku": "a2"
+          },
+          {
+            "key": "A0",
+            "label": "A0 · 84.1 × 118.9 cm",
+            "w": 84.1,
+            "h": 118.9,
+            "price": null,
+            "sku": "a0"
+          }
+        ]
+      },
+      {
+        "id": "tee",
+        "kind": "tee",
+        "provider": "gelato",
+        "label": {
+          "en": "T-shirt",
+          "es": "Camiseta",
+          "de": "T-Shirt"
+        },
+        "skuTemplate": "apparel_product_gca_t-shirt_gsc_crewneck_gcu_unisex_gqa_heavy-weight_gsi_{size}_gco_{color}_gpr_4-0_gildan_5000",
+        "shipEU": null,
+        "shipExtra": null,
+        "price": null,
+        "enabled": false,
+        "cutout": true,
+        "areaW": 30,
+        "areaH": 40,
+        "sizes": [
+          {
+            "key": "S",
+            "label": "S",
+            "sku": "s"
+          },
+          {
+            "key": "M",
+            "label": "M",
+            "sku": "m"
+          },
+          {
+            "key": "L",
+            "label": "L",
+            "sku": "l"
+          },
+          {
+            "key": "XL",
+            "label": "XL",
+            "sku": "xl"
+          },
+          {
+            "key": "XXL",
+            "label": "XXL",
+            "sku": "2xl"
+          }
+        ],
+        "colors": [
+          {
+            "key": "light-blue",
+            "label": "Light blue",
+            "hex": "#a9c4e4"
+          }
+        ]
+      },
+      {
+        "id": "hoodie",
+        "kind": "hoodie",
+        "provider": "gelato",
+        "label": {
+          "en": "Hoodie",
+          "es": "Sudadera con capucha",
+          "de": "Kapuzenpullover"
+        },
+        "skuTemplate": "apparel_product_gca_hoodie_gsc_pullover_gcu_unisex_gqa_prm_gsi_{size}_gco_{color}_gpr_4-0_tee-jays_5162",
+        "shipEU": null,
+        "shipExtra": null,
+        "price": null,
+        "enabled": false,
+        "cutout": true,
+        "areaW": 28,
+        "areaH": 35,
+        "sizes": [
+          {
+            "key": "S",
+            "label": "S",
+            "sku": "s"
+          },
+          {
+            "key": "M",
+            "label": "M",
+            "sku": "m"
+          },
+          {
+            "key": "L",
+            "label": "L",
+            "sku": "l"
+          },
+          {
+            "key": "XL",
+            "label": "XL",
+            "sku": "xl"
+          },
+          {
+            "key": "XXL",
+            "label": "XXL",
+            "sku": "2xl"
+          }
+        ],
+        "colors": [
+          {
+            "key": "ink",
+            "label": "Ink",
+            "hex": "#1f2b3d"
+          }
+        ]
+      },
+      {
+        "id": "tote",
+        "kind": "tote",
+        "provider": "gelato",
+        "label": {
+          "en": "Tote bag",
+          "es": "Bolsa de tela",
+          "de": "Stoffbeutel"
+        },
+        "skuTemplate": "bag_product_bsc_tote-bag_bqa_prm_bsi_std-t_bco_{color}_bpr_4-0",
+        "shipEU": null,
+        "shipExtra": null,
+        "price": null,
+        "enabled": false,
+        "cutout": true,
+        "areaW": 30,
+        "areaH": 30,
+        "colors": [
+          {
+            "key": "natural",
+            "label": "Natural",
+            "hex": "#e6dcc8"
+          }
+        ]
+      },
+      {
+        "id": "mug",
+        "kind": "mug",
+        "provider": "gelato",
+        "label": {
+          "en": "Mug",
+          "es": "Taza",
+          "de": "Tasse"
+        },
+        "skuTemplate": "mug_product_msz_11-oz_mmat_ceramic-white_cl_4-0",
+        "shipEU": null,
+        "shipExtra": null,
+        "price": null,
+        "enabled": false,
+        "cutout": true,
+        "areaW": 21,
+        "areaH": 9
+      },
+      {
+        "id": "travelmug",
+        "kind": "mug",
+        "provider": "gelato",
+        "label": {
+          "en": "Travel mug",
+          "es": "Taza de viaje",
+          "de": "Thermobecher"
+        },
+        "skuTemplate": "mug_product_msz_15-oz-travel_mmat_stainless-steel-white_cl_4-0",
+        "shipEU": null,
+        "shipExtra": null,
+        "price": null,
+        "enabled": false,
+        "cutout": false
+      },
+      {
+        "id": "edition",
+        "kind": "digital",
+        "provider": "",
+        "label": {
+          "en": "Numbered digital edition",
+          "es": "Edición digital numerada",
+          "de": "Nummerierte digitale Edition"
+        },
+        "skuTemplate": "digital",
+        "price": null,
+        "edition": 0,
+        "enabled": false
+      }
+    ]
+  }
+}

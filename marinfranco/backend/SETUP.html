@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Backend setup: admin, contact form, prints, merchandise and digital editions</title><style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f2ec;color:#1d1b17;font:18px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:2rem 1.2rem 5rem}
+h1{font-size:2rem;line-height:1.2;margin:.2em 0 .4em}
+h2{font-size:1.5rem;margin:2.2em 0 .6em;padding-top:.6em;border-top:2px solid #d9d4c7}
+h3{font-size:1.15rem;margin:1.6em 0 .4em}
+a{color:#a8431e}
+code{background:#e9e5d8;border-radius:4px;padding:.05em .35em;font:.9em ui-monospace,Consolas,monospace;word-break:break-word}
+pre{background:#1f1d19;color:#eee;padding:1rem;border-radius:8px;overflow:auto}pre code{background:none;color:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem}
+th,td{border:1px solid #d3cdbd;padding:.5rem .6rem;text-align:left;vertical-align:top}th{background:#ebe7da}
+blockquote{margin:1em 0;padding:.6rem 1rem;border-left:5px solid #d08a2e;background:#fbf1de;border-radius:0 8px 8px 0}
+.lead{font-size:1.1rem}
+.step{background:#fff;border:1px solid #ddd8c9;border-radius:14px;padding:1.2rem 1.3rem 1.1rem 4.3rem;margin:1.1rem 0;position:relative;box-shadow:0 1px 0 #e6e1d3}
+.step>.n{position:absolute;left:1rem;top:1rem;width:2.4rem;height:2.4rem;border-radius:50%;background:#a8431e;color:#fff;font-weight:700;display:grid;place-items:center;font-size:1.15rem}
+.step h3{margin:.1em 0 .5em;font-size:1.25rem}
+.step ol,.step ul{padding-left:1.3rem;margin:.5em 0}.step li{margin:.35em 0}
+.box{border-radius:10px;padding:.8rem 1rem;margin:1rem 0}
+.info{background:#e7f1fb;border:1px solid #b9d4ee}.warn{background:#fdf0d8;border:1px solid #ecc57f}.ok{background:#e4f4e6;border:1px solid #a9d6ae}.bad{background:#fbe6e3;border:1px solid #eab0a8}
+button.copy{font:inherit;font-weight:600;background:#a8431e;color:#fff;border:0;border-radius:999px;padding:.55rem 1.2rem;cursor:pointer}
+button.copy.big{font-size:1.15rem;padding:.8rem 1.6rem}button.copy:hover{background:#8a3414}button.copy.done{background:#2e7d46}
+button.mini{font:.8rem system-ui;background:#fff;border:1px solid #b9b3a2;border-radius:6px;padding:.15rem .5rem;cursor:pointer;margin-left:.4rem}
+kbd{background:#fff;border:1px solid #b9b3a2;border-bottom-width:2px;border-radius:5px;padding:.05em .4em;font:.85em ui-monospace,Consolas,monospace}
+textarea.code{width:100%;height:16rem;font:12px/1.4 ui-monospace,Consolas,monospace;border:1px solid #b9b3a2;border-radius:8px;padding:.6rem;background:#fff;color:#222}
+details{margin:.8rem 0}summary{cursor:pointer;font-weight:600}
+.small{font-size:.9rem;color:#5b564a}
+.nowrap{white-space:nowrap}
+@media(max-width:640px){body{font-size:17px}main{padding:1.2rem .8rem 4rem}.step{padding:3.7rem 1rem 1rem}.step>.n{left:1rem;top:.9rem}.nowrap{white-space:normal}table{display:block;overflow-x:auto}button.copy.big{width:100%}}
+@media print{button{display:none}textarea.code{display:none}}
+</style></head><body><main>
+<h1>Backend setup: admin, contact form, prints, merchandise and digital editions</h1>
+<p>The website itself is static (plain files on any free host). A small free <strong>backend</strong> behind it does everything that needs a server:</p>
+<ol>
+<li><strong>The admin</strong>: Andrés signs in with a key and changes works, prices, availability, texts, the CV and the shop settings. The changes are stored by the backend and go live <strong>the moment he presses Publish</strong>. No GitHub, no tokens, no uploads of files.</li>
+<li><strong>The contact / commission form with attachments</strong> (a visitor's reference images arrive in Andrés's inbox).</li>
+<li><strong>Create a product</strong> (prints, postcards, T-shirts, hoodies, tote bags, mugs and numbered digital editions): a visitor opens a work, picks a product, chooses the <strong>whole artwork or a detail</strong> they cut out themselves, sees the price and pays. The order is priced on the server, paid with PayPal, then sent automatically to a print-on-demand partner (the detail image is cut in the visitor's browser and checked by the backend).</li>
+</ol>
+<p>Instead of renting a server we use <strong>Google Apps Script</strong>: a small program that lives in a Google account, runs for free, can send e-mail (with attachments), keep files in Google Drive, call other services and keep a spreadsheet. The file is <code>backend/Code.gs</code>. You paste it in once.</p>
+<blockquote>
+<p><strong>Everything except the admin is optional.</strong> Without a payment setup the shop section simply asks visitors to enquire; the Prints &amp; merch button stays hidden until all the checks in the admin are green.</p>
+</blockquote>
+<hr />
+<h2>What it costs</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Website hosting (Cloudflare, Netlify …)</td>
+<td>free</td>
+</tr>
+<tr>
+<td>Google Apps Script + Drive (the backend and its storage)</td>
+<td>free (consumer Gmail limit: about 100 e-mails a day, 15 GB of Drive)</td>
+</tr>
+<tr>
+<td>PayPal</td>
+<td>a fee on every sale that is paid to Andrés (percentage + fixed fee, check PayPal's current rates). Nothing if nobody buys.</td>
+</tr>
+<tr>
+<td>Print partner (Gelato; Prodigi is an optional alternative for paper)</td>
+<td>no monthly fee. For every order Andrés pays the partner the production + shipping price. The customer pays Andrés through PayPal first. <strong>The price on the website must cover: partner price + partner shipping + PayPal fee + VAT (if any) + Andrés's margin.</strong></td>
+</tr>
+<tr>
+<td>A domain name (optional, recommended at the end)</td>
+<td>about 10–21 € a year</td>
+</tr>
+</tbody>
+</table>
+<p>So the fixed cost is <strong>0 €</strong> (plus the domain); you only pay per order, and each order is paid for by the customer first.</p>
+<hr />
+<h2>What Andrés needs</h2>
+<ul>
+<li>A <strong>Google account</strong> (free Gmail is fine). The backend runs inside it, and the e-mails to Andrés and to buyers are sent from it. Orders and messages can be delivered to any other address (for example the Hotmail one): that is the <code>OWNER_EMAIL</code> setting.</li>
+<li>A <strong>Google Drive folder</strong> that Andrés can open too (for example <code>WebMarin</code>, shared with his own Google address). The backend keeps its files in it: the published data, the version history, the photos uploaded in the admin and the <strong>high-quality originals</strong> (see "Originals" below).</li>
+<li>A <strong>PayPal Business account</strong> (free) to receive the money.</li>
+<li>A free <strong>Gelato</strong> account (prints, postcards, T-shirts, hoodies, tote bags, mugs: Gelato makes the paper products too, so one partner is enough). A Prodigi account is optional, only if you prefer it for paper.</li>
+</ul>
+<hr />
+<h2>Step 1: put the backend online (15 minutes)</h2>
+<ol>
+<li>Open <a href="https://script.google.com">https://script.google.com</a> signed in to the Google account from above → <strong>New project</strong>. Name it <code>marinfranco-backend</code>.</li>
+<li>Delete the little sample code in the editor. Open <code>backend/Code.gs</code>, copy <strong>all</strong> of it and paste it in. Save (disk icon).</li>
+<li><strong>The Drive folder.</strong> In Google Drive open (or create) the folder, e.g. <code>WebMarin</code>. Open it and look at the address bar: <code>https://drive.google.com/drive/folders/</code><strong><code>1AbC…xyz</code></strong>. The long part after <code>folders/</code> is the folder ID. (If the folder is on your PC as <code>G:\Meine Ablage\WebMarin</code>, it is the same folder.) The backend will create six folders <strong>inside</strong> it and touch nothing else:
+   <code>site-data</code> (the live data), <code>history</code> (the last 40 versions), <code>uploads</code> (photos added in the admin), <code>originals</code> (full-quality files), <code>masters</code> (a sharp 4000 px copy of each work, used for details, made by the admin) and <code>cutouts</code> (the details customers chose; unpaid ones are deleted after 3 days).</li>
+<li>Left menu → <strong>Project settings</strong> (gear) → <em>Script properties</em> → <strong>Add script property</strong>. Add these (names must be exact):</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Value</th>
+<th>Needed for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OWNER_EMAIL</code></td>
+<td>where messages and orders should arrive, e.g. <code>andresfelipe_marin@hotmail.com</code></td>
+<td>everything</td>
+</tr>
+<tr>
+<td><code>DRIVE_FOLDER_ID</code></td>
+<td>the folder ID from step 3</td>
+<td>admin, originals</td>
+</tr>
+<tr>
+<td><code>SITE_URL</code></td>
+<td>the website address <strong>without</strong> a trailing slash, e.g. <code>https://marinfranco.com</code> (used in e-mails and certificate links)</td>
+<td>e-mails</td>
+</tr>
+<tr>
+<td><code>PAYPAL_MODE</code></td>
+<td><code>sandbox</code> (testing) or <code>live</code></td>
+<td>prints</td>
+</tr>
+<tr>
+<td><code>PAYPAL_CLIENT_ID</code></td>
+<td>the PayPal app's Client ID (the same one that is in the admin, same mode)</td>
+<td>prints</td>
+</tr>
+<tr>
+<td><code>PAYPAL_SECRET</code></td>
+<td>the PayPal app's <strong>Secret</strong> (never goes anywhere else)</td>
+<td>prints</td>
+</tr>
+<tr>
+<td><code>PRODIGI_KEY</code></td>
+<td><em>optional</em>: API key from the Prodigi dashboard (only if a product uses Prodigi)</td>
+<td>prints / postcards</td>
+</tr>
+<tr>
+<td><code>PRODIGI_SANDBOX</code></td>
+<td><em>optional</em>: <code>yes</code> while testing, <code>no</code> for real orders</td>
+<td>prints / postcards</td>
+</tr>
+<tr>
+<td><code>GELATO_KEY</code></td>
+<td>API key from the Gelato dashboard</td>
+<td>all products</td>
+</tr>
+<tr>
+<td><code>GELATO_DRAFT</code></td>
+<td><code>yes</code> = Gelato only creates a <em>draft</em> order (nothing is produced), <code>no</code> = real order</td>
+<td>all products</td>
+</tr>
+<tr>
+<td><code>POD_LIVE</code></td>
+<td>leave <strong>empty</strong> until everything is tested. <code>yes</code> = orders are really sent to the printer</td>
+<td>go-live switch</td>
+</tr>
+</tbody>
+</table>
+<p>(<code>ADMIN_KEY</code> is created in the next step; you do not type it yourself.)
+5. <strong>The admin key.</strong> In the editor, choose the function <strong><code>makeAdminKey</code></strong> in the drop-down above the code and press <strong>Run</strong>. Google asks for permission (see step 7 for the warning, it is the same). Open <strong>Execution log</strong> (bottom): it shows <code>Your admin key (copy it now …): …</code>. Copy the key, keep it in a password manager. This is the password for the admin page. It is also stored as the script property <code>ADMIN_KEY</code>; it can be replaced any time (delete the property, run <code>makeAdminKey</code> again).
+6. <strong>Deploy</strong> (top right) → <strong>New deployment</strong> → gear icon → type <strong>Web app</strong>.
+   - <em>Execute as</em>: <strong>Me</strong>
+   - <em>Who has access</em>: <strong>Anyone</strong>
+   - <strong>Deploy</strong>.
+7. Google asks for permission: <strong>Review permissions</strong> → pick the account → "Google hasn't verified this app" → <strong>Advanced</strong> → <strong>Go to marinfranco-backend (unsafe)</strong> → <strong>Allow</strong>. (This warning is normal for your own scripts; it is your own program in your own account. It wants to send e-mail, read and write the Drive folder, call PayPal/printers and keep the order spreadsheet.)
+8. Copy the <strong>Web app URL</strong> (it ends in <code>/exec</code>).
+9. <strong>Tell the website where its backend is (once).</strong> The public pages find the backend through the website's own file <code>assets/data/shop.json</code>. Open that file in Notepad and paste the Web app URL between the quotes in the line <code>"backendUrl": ""</code>, save, put the website into a zip again (the files themselves, with <code>index.html</code> at the top level, not inside another folder) and upload it as before. (With Python: <code>python3 tools/build-deploy.py --backend &lt;URL&gt;</code> does the editing and builds <code>marinfranco-upload.zip</code>.) Without this step the website works as a plain portfolio but shows no prices from the admin and the shop stays off.
+10. Open the website's <strong>/admin/</strong> page, paste the URL into <em>Backend address</em> if it is not filled in already, enter the admin key, tick <em>Stay signed in on this device</em> only on your own computer. In <strong>Backups</strong> you will see the backend version and "Drive folder: set · Admin key: set".</p>
+<blockquote>
+<p><strong>Changing <code>Code.gs</code> later:</strong> paste the new code, then <strong>Deploy → Manage deployments → pencil → Version: New version → Deploy</strong>. The URL stays the same. If the new code uses a new Google permission, run any function once in the editor to grant it.</p>
+</blockquote>
+<h3>How the admin and its storage work</h3>
+<ul>
+<li>The admin keeps <strong>one data document</strong> (prices, availability, shop and seller settings, prints &amp; merch products, texts, new and edited works, hidden works, the CV, the home slideshow). <strong>Publish</strong> saves it in <code>WebMarin/site-data/site.json</code>. The website asks the backend for it (<code>?action=site</code>), keeps a copy in the visitor's browser, and shows changes within seconds.</li>
+<li><strong>History:</strong> every Publish keeps the previous version in <code>history</code> (the last 40). Admin → <strong>Backups</strong> restores any of them; restoring creates a new version, so it can be undone too.</li>
+<li><strong>Two people at once:</strong> if someone else published after you opened the page, the admin warns before overwriting.</li>
+<li><strong>Photos</strong> added in the admin are shrunk in the browser (2400 px), saved in <code>uploads</code> and shared as "anyone with the link" (they are shown on the website). The site loads them as <code>https://lh3.googleusercontent.com/d/&lt;file id&gt;=w800</code> (thumbnail) / <code>=w2000</code> (large). <em>Please check once that a newly added work shows its picture; if Google ever changes this address scheme, only the function <code>imgUrl</code> in <code>assets/js/app.js</code> and <code>imgSrc</code> in <code>admin/admin.js</code> need to change.</em></li>
+<li><strong>Safety of the key:</strong> 10 wrong keys in 15 minutes lock the admin for 15 minutes (a wrong key also costs a one-second delay). The key is compared in constant time and is never stored in the browser unless "stay signed in" is ticked. Anyone with the key can change the website, so treat it like a bank password.</li>
+<li><strong>Optional speed-up:</strong> <code>python3 tools/build-deploy.py --bake</code> copies the live data into the package, so the page also shows everything instantly when the backend is slow to wake up.</li>
+</ul>
+<hr />
+<h2>Step 2: PayPal (sandbox first)</h2>
+<ol>
+<li><a href="https://developer.paypal.com">https://developer.paypal.com</a> → log in with the PayPal Business account → <strong>Apps &amp; Credentials</strong> → switch to <strong>Sandbox</strong> → <strong>Create App</strong> (type <em>Merchant</em>). Copy <strong>Client ID</strong> and <strong>Secret</strong>.</li>
+<li>Admin → <strong>Shop settings</strong> → <em>PayPal Client ID</em> = the sandbox Client ID. Script property <code>PAYPAL_CLIENT_ID</code> = the same, <code>PAYPAL_SECRET</code> = the secret, <code>PAYPAL_MODE</code> = <code>sandbox</code>.</li>
+<li>Admin → <strong>Prints &amp; merch</strong> → <strong>Test backend</strong> must say "PayPal Client ID matches the backend".</li>
+<li>Later, to sell for real: do the same with the <strong>Live</strong> tab, set <code>PAYPAL_MODE</code> = <code>live</code>, and publish the live Client ID in the admin. (A sandbox ID with a live secret, or the other way round, fails; the admin test warns about it.)</li>
+</ol>
+<p>PayPal's <em>sandbox</em> gives you fake buyer accounts (Dashboard → Testing tools → Sandbox accounts). Use one to pay for a test order.</p>
+<hr />
+<h2>Step 3: print partners</h2>
+<blockquote>
+<p>⚠️ <strong>Verify this part in each partner's sandbox before you go live.</strong> The order messages in <code>Code.gs</code> follow the public APIs of Prodigi (v4) and Gelato (v4) as they were known when this was written, but they could not be run against the real services during development (no access from the build environment). A field that changed or that I remembered wrongly shows up as an "ACTION NEEDED" e-mail when the partner refuses the order; the customer's payment is never lost (see "Safety" below).</p>
+</blockquote>
+<h3>Prodigi (optional alternative for fine art prints and postcards)</h3>
+<p>Skip this section if Gelato makes your paper products too (the admin's starter products already use Gelato for all of them).
+1. Create an account at prodigi.com. Dashboard → <strong>API</strong> → copy the <strong>sandbox</strong> key (and later the live key). Put the sandbox key in <code>PRODIGI_KEY</code>, <code>PRODIGI_SANDBOX</code> = <code>yes</code>.
+2. Find the product codes (<strong>SKU</strong>) in Prodigi's product catalogue / SKU list (fine art prints and greeting cards/postcards come in fixed sizes; choose the paper you like). In the admin → Prints &amp; merch, write the SKU in <em>Product code template</em>, using <code>{size}</code> where the size changes, e.g. <code>GLOBAL-FAP-{size}</code>. If the codes do not follow a pattern, put the exact code for each size on its line of the <em>Sizes</em> box (sixth column).
+3. Prodigi shipping is charged to you per order; look at the price for a sample order in the dashboard and put your selling price + shipping accordingly.</p>
+<h3>Gelato (all products: prints, postcards, T-shirts, hoodies, tote bags, mugs)</h3>
+<ol>
+<li>Create an account at gelato.com → API → create a key. Put it in <code>GELATO_KEY</code> (script properties only, never anywhere else). Keep <code>GELATO_DRAFT</code> = <code>yes</code> while testing.</li>
+<li>Find the <strong>product UID</strong> of the print, postcard, T-shirt, hoodie, tote bag or mug you want in Gelato's product catalogue (dashboard sidebar → <em>Product catalog</em> → open the product; the UID is on the product page, and Gelato's API can list them too). Pick only a few top products; each product is one line in the admin → Prints &amp; merch. <strong>The starter products in the admin carry guessed print areas: replace them with the real values from Gelato's product page.</strong> UIDs contain size and colour, so write the template with <code>{size}</code> and <code>{color}</code>, and the <em>Sizes and prices</em> / <em>Colours</em> tables translate them (the <em>Gelato code</em> column is the exact fragment Gelato expects for that size/colour; the admin fills it in when you paste Gelato codes).</li>
+<li><strong>The starter products already contain the codes the artist chose</strong> (T-shirt Gildan 5000 light blue, hoodie Tee-Jays 5162 premium ink, prints A3 / 40 × 60 cm / A2 / A0 and postcard 13 × 18 cm on 200 gsm uncoated paper, mug 11 oz, travel mug 15 oz, tote bag natural); sizes use Gelato's own fragments (<code>s</code>, <code>m</code>, <code>l</code>, <code>xl</code>, <code>2xl</code>, <code>a3</code>, <code>a2</code>, <code>a0</code> …), and the print areas are first guesses. <strong>To add products:</strong> admin → Prints &amp; merch → bottom of the product list → <em>Add products from Gelato</em> → paste one Product UID, many of them (one per line) or choose a file (CSV, text or Excel, e.g. Gelato's <em>Download full price list</em>) → Add products. The admin finds every Gelato code in the text, groups them per product, and fills in the kind, the sizes (T-shirts: S … 5XL), the colours (name, Gelato code and an approximate colour square for the picture in the shop) and a first guess of the print area; flat prints get their paper size and dimensions. You then only type the price of each size (<em>Sizes and prices</em> table; <em>Same price for every size</em> fills them all) and the shipping, and remove with ✕ the sizes and colours you do not want to sell. A second product of the same kind from another maker is named after the maker (e.g. <em>T-shirt · Gildan 64000</em>). Anything the admin does not recognise becomes a plain product to complete by hand. The price-list <strong>costs</strong> are not read (their layout is not known); only the product codes are. <strong>Not supported yet:</strong> products that print on both sides or on many pages (card packs with <code>4-4</code>, wall calendars, books); the admin refuses their UIDs with a clear message.</li>
+<li>Gelato prints exactly the one image file it receives for the product's print area: it does not crop. For the <strong>whole artwork</strong> that file is the work's original (or an <code>apparelFile</code> set in the admin). For a <strong>detail</strong> the customer chose, the website cuts it from the picture in their browser and the backend stores it (<code>cutouts/</code>), checks its shape against the print area and its sharpness, and hands that file to Gelato instead. Check the result in Gelato's draft order preview.</li>
+<li><strong>Print area (cm)</strong> is set per product in the admin (<em>Print area: width / height</em>). It gives the frame its shape and the backend its sharpness check (at least 90 dpi at the print area). For paper products (prints, postcards) the chosen paper size is used instead. Tick <em>Customers may choose a detail</em> on every product where details make sense.</li>
+</ol>
+<h3>Details chosen by customers: the sharp "detail picture"</h3>
+<p>The website only has a 2000 px picture of each work. A detail cut from that is soft on a big product, so the admin makes a second, sharper copy:</p>
+<ul>
+<li>When Andrés uploads the <strong>high-quality original</strong> of a work (add/edit a work, or Prints &amp; merch → <em>Upload the sharp file…</em>), the admin also makes a <strong>4096 px JPEG</strong> (the "detail picture") in <code>WebMarin/masters/&lt;work id&gt;.jpg</code>. The Prints &amp; merch table shows <em>Detail picture ready</em> (green) or <em>No detail picture yet</em> (amber). Without it customers can still choose details, but only as sharp as the website picture allows (the quality line under the frame tells them).</li>
+<li>If a detail would be too soft for the chosen product or size, it is not offered; the customer can still order the whole artwork.</li>
+<li>Files copied into <code>originals/</code> by hand do <strong>not</strong> create a detail picture: upload the file through the admin once.</li>
+</ul>
+<h3>Originals: where the high-quality images live</h3>
+<p>The printer needs a large, sharp file (an A0 print needs about 5000 × 7000 px; A2 about 2500 × 3500 px). The website only carries small web versions. The full-quality originals live in your Drive folder:</p>
+<ul>
+<li>Put the original of each work in <code>WebMarin/originals/</code> and <strong>name it exactly like the work</strong>: <code>bahia-solano.jpg</code>, <code>cerro-mecana.tif</code> … (the admin shows the exact file name for every work: Prints &amp; merch → <em>Original in Drive</em>, and in the add/edit dialog of a work). Any extension works (jpg, png, tif, webp); capital letters do not matter.</li>
+<li>Or upload it in the admin (add/edit a work → <em>High-quality original</em>, up to about 20 MB; larger files: copy them into the folder yourself from your computer, e.g. <code>G:\Meine Ablage\WebMarin\originals</code>).</li>
+<li>When an order arrives, the backend makes <strong>that one file</strong> downloadable by link (an unguessable address) and hands it to the printer; a numbered digital edition e-mails the same file to the buyer. Files that never sold are never public.</li>
+<li>The <em>Original and detail picture</em> column in Prints &amp; merch shows green (found) / red (missing) for every work that offers prints, and whether its detail picture exists. <strong>A work that offers prints without an original cannot be fulfilled.</strong> The two address fields next to it are only for special cases and win over the original.</li>
+<li>Drive may show a "can't scan for viruses" page for files over about 25 MB. The address the backend gives the printer includes <code>confirm=t</code> to skip that page, which is the usual trick, but it is <strong>not verified</strong> against the real partners: this is exactly what the first live test order checks (Step 4). If a printer cannot fetch a huge file, use a smaller JPEG (quality 85–90) for that work.</li>
+</ul>
+<hr />
+<h2>Step 4: test, then go live</h2>
+<ol>
+<li>In the admin → <strong>Prints &amp; merch</strong>: fill the product table (prices, EU shipping, SKUs), the delivery-time statement, tick <strong>Offer prints &amp; merchandise</strong>, tick the works that should offer prints (Works tab → <em>Prints</em> column), put their originals in <code>originals</code>, and <strong>Publish</strong>. All the pills in the status card must be green.</li>
+<li>Open the site → a work → <strong>Create a product</strong> → pick a product → pay with a <em>sandbox</em> PayPal buyer. Do it once with <em>The whole artwork</em> and once with <em>A detail I choose</em>: in the dry-run e-mail the detail order says "Design: a DETAIL chosen by the customer" and the image sits in <code>WebMarin/cutouts/</code> as <code>paid-&lt;order&gt;.jpg</code>.</li>
+<li>You should receive (a) an e-mail "Shop order … — dry-run" at <code>OWNER_EMAIL</code> and (b) a confirmation e-mail at the buyer's address. With <code>POD_LIVE</code> empty <strong>nothing is sent to the printer</strong>; the e-mail tells you so and shows the print-file address. A new row appears in the spreadsheet <em>Marín Franco — shop orders</em> (created automatically in the Google Drive of the account).</li>
+<li>Set <code>POD_LIVE</code> = <code>yes</code>, keep <code>GELATO_DRAFT</code> = <code>yes</code> (and <code>PRODIGI_SANDBOX</code> = <code>yes</code> if you use Prodigi), and place another test order. Open the partner's dashboard: the order should be there, with the right file. Fix any field the partner complains about (the e-mail to Andrés includes the full order that was sent).</li>
+</ol>
+<h3>The real test: buying 2–3 items yourself with real money</h3>
+<p>Do this when step 4 works. It proves PayPal live, the printers and the shipping end to end, and it is cheap if you pick the right items.</p>
+<ol>
+<li><strong>Two PayPal accounts.</strong> You cannot pay yourself: the <em>seller</em> is Andrés's (or your test) PayPal Business account, the <em>buyer</em> must be a <strong>different</strong> PayPal account (a friend's, or a second personal one) with a funded balance or card.</li>
+<li><strong>Go live in four places:</strong> PayPal <strong>Live</strong> app (Client ID in the admin → Shop settings, Client ID + Secret in the script properties, <code>PAYPAL_MODE</code> = <code>live</code>); (only if you use Prodigi: its <strong>live</strong> key with <code>PRODIGI_SANDBOX</code> = <code>no</code>); Gelato key with <code>GELATO_DRAFT</code> = <code>no</code> (use <code>yes</code> first: Gelato then creates a draft you can inspect without producing anything); <code>POD_LIVE</code> = <code>yes</code>. Redeploy the backend only if you pasted new code; script properties apply immediately.</li>
+<li><strong>Cheapest, most informative items:</strong> a postcard (A6), a small A5 print and one T-shirt, all from Gelato. Together they test a paper product, a garment and different shipping prices; add one <em>detail</em> order (a customer-chosen cutout) to test that path too. Ship them <strong>to your own address in the EU</strong>. (A numbered digital edition tests the e-mail + certificate path without any shipping.)</li>
+<li><strong>Lower the prices temporarily?</strong> Do not: the real price is part of what you test (partner cost, PayPal fee, margin). If you want to avoid the margin question, test with a <em>discount</em> by refunding the difference afterwards.</li>
+<li><strong>What to check on each order:</strong> the e-mail to Andrés and to the buyer; the PayPal activity (amount = price + shipping); the order in the partner's dashboard (right product, size, colour, address and <strong>the right image, not cropped</strong>); the production/shipping status; and finally the parcel itself (colour, sharpness, size, packaging).</li>
+<li><strong>Money back:</strong> you can refund the PayPal payment at any time (PayPal keeps its fixed fee in many cases; check PayPal's current rules). The partner's cost is not refunded once production has started, so expect to spend roughly the partner prices (about 3–25 € per item plus shipping) plus any PayPal fees you cannot recover.</li>
+<li><strong>Afterwards:</strong> mark the test orders in the spreadsheet, set <code>PAYPAL_MODE</code> and prices to the real ones, and tell nobody the live links before you are happy.</li>
+</ol>
+<hr />
+<h2>What the backend does, and its safety rules</h2>
+<ul>
+<li><strong>The browser never decides a price.</strong> When a visitor pays, the server reads the prices from the data Andrés published in the admin, recomputes the total, creates the PayPal order itself and, after the buyer approves, checks the amount again before capturing the money. If the price changed in between, nothing is captured.</li>
+<li><strong>The Secret never leaves Google.</strong> Keys live in <em>Script properties</em>, not in the repository or the browser.</li>
+<li><strong>If the printer is down after payment, the sale is kept.</strong> The customer has paid, Andrés gets an e-mail "ACTION NEEDED" with the complete print order, and can place it by hand or refund in PayPal.</li>
+<li><strong>No double orders.</strong> A retry of the same PayPal payment returns the first result and is never sent twice.</li>
+<li><strong>Spam limits:</strong> at most 4 messages per hour per e-mail address, 40 per hour in total, a hidden honeypot field, 150 payment attempts per hour.</li>
+<li><strong>Delivery only inside the EU</strong> for physical items (the server checks the shipping country that PayPal returns).</li>
+<li><strong>Digital editions</strong> are numbered, limited to the edition size chosen (the server refuses before any money moves when the edition is sold out), delivered by e-mail with a PDF certificate, and the buyer must tick the immediate-delivery/withdrawal-waiver box. Certificates can be checked at <code>verify.html</code>.</li>
+</ul>
+<p>Limits to keep in mind: about 100 e-mails a day with a free Gmail account (an order uses 2, a message 1); a request may run for up to 6 minutes; the first call after a quiet period can take a few seconds; the admin data document is limited to about 450 KB (plenty for hundreds of works); uploads to the admin are limited to about 24 MB per file.</p>
+<hr />
+<h2>If something does not work</h2>
+<p>Every error comes back as a short code (shown to the visitor or in the admin as a friendly message). Most useful ones:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning / fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>denied</code> / <code>locked</code></td>
+<td>Wrong admin key / too many wrong keys, wait 15 minutes.</td>
+</tr>
+<tr>
+<td><code>not_configured</code></td>
+<td>A script property is missing (the message says which); for the admin: run <code>makeAdminKey</code>.</td>
+</tr>
+<tr>
+<td><code>conflict</code></td>
+<td>Somebody published after you opened the admin page.</td>
+</tr>
+<tr>
+<td><code>folder_not_found</code></td>
+<td><code>DRIVE_FOLDER_ID</code> is wrong or the folder is not in the Google account that owns the script.</td>
+</tr>
+<tr>
+<td><code>catalogue</code></td>
+<td>No published data yet (publish once in the admin), and the website's <code>assets/data/shop.json</code> could not be read from <code>SITE_URL</code>.</td>
+</tr>
+<tr>
+<td><code>pod_off</code> / <code>work_not_offered</code> / <code>product_off</code></td>
+<td>Prints &amp; merch not ticked in the admin / the work is not ticked / the product is not enabled, or you did not publish.</td>
+</tr>
+<tr>
+<td><code>no_price</code> / <code>no_shipping</code> / <code>no_sku</code></td>
+<td>Product table incomplete (the admin shows what is missing).</td>
+</tr>
+<tr>
+<td><code>price_changed</code></td>
+<td>The price on the site changed while the buyer was paying. Nothing was charged.</td>
+</tr>
+<tr>
+<td><code>cut_off</code> / <code>no_area</code></td>
+<td>A detail was ordered for a product that does not offer details / has no print area set. Fix in the admin (the product line) and publish.</td>
+</tr>
+<tr>
+<td><code>cut_missing</code> / <code>cut_big</code> / <code>cut_bad</code> / <code>cut_shape</code> / <code>cut_small</code></td>
+<td>The detail image was missing, too large, not a JPEG, the wrong shape for the print area, or not sharp enough (below 90 dpi). Nothing was charged; the customer is asked to choose the detail again.</td>
+</tr>
+<tr>
+<td><code>no_master</code></td>
+<td>(harmless) the work has no detail picture; the site uses the website picture instead.</td>
+</tr>
+<tr>
+<td><code>not_eu</code></td>
+<td>The shipping address is outside the EU.</td>
+</tr>
+<tr>
+<td><code>sold_out</code></td>
+<td>The numbered edition is full.</td>
+</tr>
+<tr>
+<td>ACTION NEEDED e-mail</td>
+<td>The partner refused the order or could not be reached. The e-mail holds the details.</td>
+</tr>
+</tbody>
+</table>
+<p>To see what happened inside: Apps Script → <strong>Executions</strong> (left menu). Errors there show the exact line.</p>
+<p>The offline test suite (no Google account needed) is in <code>backend/test.js</code>: run <code>node backend/test.js</code> after any change to <code>Code.gs</code>; it fakes Google (Drive included), PayPal, Prodigi and Gelato and checks the whole flow (admin key and lockout, saving, history, uploads, originals, pricing, retries, refusals, edition numbering, failures).</p>
+<hr />
+<h2>Legal and tax reminders (please have these reviewed)</h2>
+<ul>
+<li>Made-to-order items from a print partner are normally still subject to the <strong>14-day right of withdrawal</strong> (they are standard, not personalised, products). The texts in the legal pages say so. A lawyer should review them.</li>
+<li><strong>VAT</strong>: selling prints, merchandise and digital downloads to EU consumers has VAT rules of its own (the One-Stop-Shop scheme; for digital services sold from outside the EU there is no sales threshold). Ask a tax adviser which treatment applies, and set <em>VAT treatment</em> in the admin accordingly. Prices on the site are the final consumer prices.</li>
+<li><strong>Data protection</strong>: buyer data goes to PayPal, Google and the print partner. The legal addendum (shown automatically when prints are enabled) describes this; check it against the partners' real data locations.</li>
+<li>A numbered digital edition is <strong>not</strong> an NFT, a share or an investment, and the terms say so. Do not promote it as such.</li>
+</ul>
+</main><script>
+function copyText(text, btn, label) {
+  const done = () => { if (!btn) return; const old = btn.dataset.old || btn.textContent; btn.dataset.old = old; btn.textContent = label || 'Copied ✓'; btn.classList.add('done'); setTimeout(() => { btn.textContent = old; btn.classList.remove('done'); }, 2200); };
+  const fallback = () => { const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) { alert('Copying did not work. Please select the text and press Ctrl+C.'); } t.remove(); };
+  if (navigator.clipboard && window.isSecureContext !== false) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const src = b.getAttribute('data-copy'); const el = src.charAt(0) === '#' ? document.querySelector(src) : null;
+  copyText(el ? el.value : src, b, b.classList.contains('mini') ? 'Copied ✓' : 'Copied ✓ now paste it');
+});
+</script></body></html>
