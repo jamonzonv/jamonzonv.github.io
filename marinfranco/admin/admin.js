@@ -467,6 +467,23 @@ function importUids(text, products) {
   });
   return n;
 }
+/* Gelato "full price list" CSV (Technology;Color;Size;Print areas;…): the colours of that product, with the colour square taken from the file; costs are not read */
+function importPriceList(text, products) {
+  const rows = String(text || '').split(/\r?\n/).map(l => l.split(';').map(c => c.replace(/^"|"$/g, '').trim()));
+  if (!rows.length || !/^technology$/i.test(rows[0][0] || '') || !/^colou?r$/i.test(rows[0][1] || '')) return null;
+  const seen = new Map();
+  rows.slice(1).forEach(r => { const m = /^(.+?),\s*(#[0-9a-f]{3,6})$/i.exec(r[1] || ''); if (m && !seen.has(m[1])) seen.set(m[1], m[2].toLowerCase()); });
+  const t = products.find(x => x.kind === 'tee' && /gildan_5000/.test(x.skuTemplate || ''));
+  const n = { colors: 0, dup: 0, total: seen.size, ok: !!t };
+  if (!t) return n;
+  t.colors = t.colors || [];
+  seen.forEach((hex, name) => {
+    const key = slugKey(name);
+    if (t.colors.some(c => c.key === key)) { n.dup++; return; }
+    t.colors.push({ key, label: name.replace(/^./, c => c.toUpperCase()), hex: hex6(hex) }); n.colors++;
+  });
+  return n;
+}
 /* the text inside a .xlsx file (a zip of XML files): enough to find the Gelato codes in it */
 async function xlsxText(file) {
   const u = new Uint8Array(await file.arrayBuffer()), dv = new DataView(u.buffer), dec = new TextDecoder();
@@ -698,6 +715,12 @@ function panelPod(p) {
   const uidIn = el('textarea', { rows: '3', autocomplete: 'off', spellcheck: 'false', class: 'mono-ta', placeholder: tx('pd.uid.ph'), 'aria-label': tx('pd.uid.title') }), uidMsg = el('p', { class: 'pd-state', role: 'status' });
   const uidFile = el('input', { type: 'file', accept: '.csv,.tsv,.txt,.xlsx,.json,text/csv,text/plain', hidden: true });
   const uidRun = text => {
+    const pl = importPriceList(text, pd.products);
+    if (pl) {
+      uidMsg.className = 'pd-state ' + (pl.ok ? 'ok' : 'bad');
+      uidMsg.textContent = pl.ok ? 'Price list read: ' + pl.colors + ' new T-shirt colours added (' + pl.dup + ' were already there). The colour squares come from the file; the Gelato codes are guessed from the names, so check them with a Gelato test order.' : 'This is a T-shirt price list, but there is no Gelato T-shirt (Gildan 5000) in your product list. Add the starter products first.';
+      uidIn.value = ''; renderStatus(); const keep = uidMsg.textContent, cls = uidMsg.className; renderPanel(); const m2 = $('.pd-uid .pd-state'); if (m2) { m2.className = cls; m2.textContent = keep; } return;
+    }
     const n = importUids(text, pd.products);
     if (!n.codes) { uidMsg.className = 'pd-state bad'; uidMsg.textContent = tx('pd.uid.none'); return; }
     if (n.codes === 1) {

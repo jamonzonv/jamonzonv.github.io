@@ -20,7 +20,8 @@ Read `CLAUDE.md` first (architecture, data layers, rules). This file is the *sta
 5. Wrap-up: share the Drive folder with Andrés, buy the domain (update `SITE_URL`, no trailing slash), lawyer check of the legal texts.
 
 ## Information still needed from the giver
-- Gelato **price-list file** (the "Download full price list" link on each Gelato product page) or the names of the 27 Gildan 5000 colours, so the T-shirt can offer all colours. The importer reads only the product codes, not the costs (the file layout is unknown).
+- ~~Gelato price-list file~~ DONE for the Gildan 5000 T-shirt (2026-12-11): the admin importer now reads that CSV (27 colours with colour squares). Colour codes are guessed from the names (unverified). Costs are NOT read: front-only cost 7.39 € white, 8.39–8.49 € coloured, 2XL +0.3, 3XL ~+2, 4XL/5XL ~20 €; shipping 4.19 €. Still wanted: the same file for hoodie, tote, mugs, prints.
+- (old) Gelato **price-list file** (the "Download full price list" link on each Gelato product page) or the names of the 27 Gildan 5000 colours, so the T-shirt can offer all colours. The importer reads only the product codes, not the costs (the file layout is unknown).
 - Tee-Jays 5162 hoodie sizes and colours, card-pack back design, Gelato calendar template.
 
 ## Not built (ideas)
