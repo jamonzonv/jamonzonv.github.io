@@ -2,6 +2,8 @@
 
 This is the portfolio and shop website of the artist **Andrés Felipe Marín (Franco)**. The person you are talking to is Andrés or someone helping him; **assume he is not a programmer**. Explain in plain language what you change and why, in the language he writes to you (English, Spanish or German). Keep changes small, tell him which files you touched, and never make a change he did not ask for.
 
+**Starting a new session? Read `NEXT-STEPS.md` too: it lists what is done, what is open and what is unverified.**
+
 ## What this project is
 
 - A **static website**: plain HTML, CSS and JavaScript. **No build step, no frameworks, no npm packages.** Keep it that way.
