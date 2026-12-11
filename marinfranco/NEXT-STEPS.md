@@ -1,6 +1,6 @@
 # NEXT-STEPS: where we stopped (for the next Claude session)
 
-Read `CLAUDE.md` first (architecture, data layers, rules). This file is the *state*: what is done, what is open, what is unverified. Last updated 2026-12-11.
+Read `CLAUDE.md` first (architecture, data layers, rules). This file is the *state*: what is done, what is open, what is unverified. Last updated 2026-12-11 (end of session 2).
 
 ## The project in three lines
 - A gift for the artist **Andrés Felipe Marín Franco**: portfolio + shop (static HTML/CSS/JS, EN/ES/DE) in `marinfranco/`. The giver is not technical, wants everything free and professional, and buys the domain at the very end.
@@ -12,14 +12,22 @@ Read `CLAUDE.md` first (architecture, data layers, rules). This file is the *sta
 - Part 1 of START-HERE finished by the giver: backend deployed, signed in to the admin. (A black admin page in the normal browser window was a cache/extension problem; a private window works.)
 - Prints & merch (latest work): products are tables, not text boxes. Per-size prices, colour list, **bulk import** of Gelato product codes (paste many / CSV / TXT / XLSX, `importUids()` in `admin/admin.js`), real product photos with a draggable print frame (`photo` on a product, optional `photo.color`), Save & publish bar with draft recovery, preview banner. Starter products: postcard, print (A3 / 40×60 / A2 / A0), T-shirt Gildan 5000 light-blue, hoodie Tee-Jays 5162 ink, tote natural, mug 11 oz, travel mug 15 oz, numbered digital edition. Apron was dropped on purpose.
 
-## Open (in this order)
-1. Giver presses **Save & publish** once and checks that `site-data/` and `history/` appear in the Drive folder `WebMarin-project`.
-2. Giver fills **Seller & legal** and **Shop settings** in the admin (the real name/address/VAT are entered there, **never in this public repo**). VAT treatment stays "unset" until a tax advisor decides (Einzelunternehmer im Nebengewerbe, PayPal business account type was discussed).
-3. **Part 2 test mode:** script properties `GELATO_KEY`, `GELATO_DRAFT=yes`, `PAYPAL_MODE=sandbox`, `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET`, `POD_LIVE` empty; PayPal sandbox buyer account; press *Test backend*. The PayPal **Client ID** also goes in the admin (Shop settings); the **Secret** only in the script properties.
-4. Prices, shipping and "Sell this product" per product, tick the works that offer products, test purchases (sandbox first, then 2–3 real merch orders).
-5. Wrap-up: share the Drive folder with Andrés, buy the domain (update `SITE_URL`, no trailing slash), lawyer check of the legal texts.
+## Open (in this order) — state at the end of the 2026-12-11 session
+Done by the giver: latest zip uploaded (includes the Gelato T-shirt CSV importer); Save & publish works (`site.json` dated 2026-12-11 is in Drive); PayPal sandbox app + Gelato key created and the **script properties are saved** (`PAYPAL_MODE=sandbox`, `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET`, `GELATO_KEY`, `GELATO_DRAFT=yes`, `POD_LIVE` empty). Not yet confirmed by the giver: that the same Client ID is in the admin (Shop settings), that Seller & legal is filled, and that the T-shirt CSV import was run in the admin (expect "26 new colours").
+1. Giver: admin → Shop settings → paste the sandbox **Client ID**; fill **Seller & legal**; run the T-shirt CSV import; Save & publish; press **Prints & merch → Test backend** and report the exact message (no keys).
+2. Fix whatever Test backend complains about (Gelato key, Client ID/secret mismatch, mode).
+3. Prices, EU shipping and "Sell this product" per product (a product needs both before it shows); tick "Prints" on the works that offer products; then sandbox test purchases with the PayPal sandbox buyer (whole artwork and detail); then `POD_LIVE=yes` with `GELATO_DRAFT=yes` and check the draft order in the Gelato dashboard.
+4. Wrap-up: share the Drive folder with Andrés, buy the domain (update `SITE_URL`), lawyer check of the legal texts, live PayPal/Gelato switch (see backend/SETUP.md).
+
+## Ideas agreed in principle, not built yet
+- **Ready-made product previews on every work page** (a row of T-shirt / hoodie / mug / tote / print with the artwork already placed; click opens that product; whole picture by default, detail cutting stays optional; no per-work setup; per-work switch-off). Question left open to the giver: does "logo" mean the artwork or a logo of their own (which products, where)? Real-looking previews need a plain front photo of each product uploaded in the admin (Prints & merch → Product photo).
+- Margin helper using the Gelato costs. T-shirt Gildan 5000 front-only cost (from the giver's CSV): white 7.39 €, coloured 8.39–8.49 €, 2XL +0.30, 3XL about +2, 4XL/5XL about 20 € (skip or price high); shipping 4.19 €; sleeves/neck labels cost extra. Colour codes in the importer are guessed from the names (only light-blue, white, black known to be right): verify with a Gelato draft order.
+
+## Known issue
+- The giver once saw a completely black page in normal Chrome and Firefox (incognito fine; admin had the same earlier). It later worked by itself. Not reproduced: a clean browser and a deliberately broken cached copy both render all 95 works. If it returns: ask them to hard-refresh (Ctrl+Shift+R), clear site data, disable dark-mode extensions, and say whether it is the site or `/admin/`; consider making app.js forget a broken `afm-site` / `afm-draft` copy in localStorage and show a visible error.
 
 ## Information still needed from the giver
+- The same Gelato price-list CSV for the hoodie, tote, both mugs, prints and postcard (costs + codes); plain front product photos; answer on "logo".
 - ~~Gelato price-list file~~ DONE for the Gildan 5000 T-shirt (2026-12-11): the admin importer now reads that CSV (27 colours with colour squares). Colour codes are guessed from the names (unverified). Costs are NOT read: front-only cost 7.39 € white, 8.39–8.49 € coloured, 2XL +0.3, 3XL ~+2, 4XL/5XL ~20 €; shipping 4.19 €. Still wanted: the same file for hoodie, tote, mugs, prints.
 - (old) Gelato **price-list file** (the "Download full price list" link on each Gelato product page) or the names of the 27 Gildan 5000 colours, so the T-shirt can offer all colours. The importer reads only the product codes, not the costs (the file layout is unknown).
 - Tee-Jays 5162 hoodie sizes and colours, card-pack back design, Gelato calendar template.
