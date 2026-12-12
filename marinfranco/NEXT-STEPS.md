@@ -23,6 +23,9 @@ Done by the giver: latest zip uploaded (includes the Gelato T-shirt CSV importer
 - **Ready-made product previews on every work page** (a row of T-shirt / hoodie / mug / tote / print with the artwork already placed; click opens that product; whole picture by default, detail cutting stays optional; no per-work setup; per-work switch-off). Question left open to the giver: does "logo" mean the artwork or a logo of their own (which products, where)? Real-looking previews need a plain front photo of each product uploaded in the admin (Prints & merch → Product photo).
 - Margin helper using the Gelato costs. T-shirt Gildan 5000 front-only cost (from the giver's CSV): white 7.39 €, coloured 8.39–8.49 €, 2XL +0.30, 3XL about +2, 4XL/5XL about 20 € (skip or price high); shipping 4.19 €; sleeves/neck labels cost extra. Colour codes in the importer are guessed from the names (only light-blue, white, black known to be right): verify with a Gelato draft order.
 
+## Email handling (changed 2026-12-12)
+The artist's address is no longer in the code. The contact section shows the e-mail from the admin (Seller & legal → e-mail) and hides it when empty; `admin.js` default, `shop.json`, backend guide and `tools/cv-source.html` now hold a placeholder (type the real address into the CV source again before regenerating the PDF). It still exists in old git history; erasing that would need a history rewrite.
+
 ## Known issue
 - The giver once saw a completely black page in normal Chrome and Firefox (incognito fine; admin had the same earlier). It later worked by itself. Not reproduced: a clean browser and a deliberately broken cached copy both render all 95 works. If it returns: ask them to hard-refresh (Ctrl+Shift+R), clear site data, disable dark-mode extensions, and say whether it is the site or `/admin/`; consider making app.js forget a broken `afm-site` / `afm-draft` copy in localStorage and show a visible error.
 

@@ -120,7 +120,7 @@ const starterPod = () => ({ enabled: false, products: [
 const DEFAULTS = () => ({
   version: 2, features: { shop: true, circle: false },
   settings: { currency: 'EUR', paypalClientId: '', paypalSandbox: false, shippingEU: null, delivery: '', returnCost: 'buyer', returnCostEstimate: '', formProvider: '', backendUrl: '', podDelivery: '', hosting: '' },
-  seller: { name: 'Andrés Felipe Marín Franco', street: '', postcode: '', city: '', country: '', email: 'andresfelipe_marin@hotmail.com', phone: '', vat: 'unset', vatId: '' },
+  seller: { name: 'Andrés Felipe Marín Franco', street: '', postcode: '', city: '', country: '', email: '', phone: '', vat: 'unset', vatId: '' },
   items: {}, pod: starterPod(),
   works: { added: [], edits: {}, hidden: [] }, texts: { en: {}, es: {}, de: {} }, cv: null, hero: { ids: [] }
 });

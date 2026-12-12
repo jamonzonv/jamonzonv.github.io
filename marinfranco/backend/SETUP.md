@@ -45,7 +45,7 @@ So the fixed cost is **0 €** (plus the domain); you only pay per order, and ea
 
    | Name | Value | Needed for |
    |---|---|---|
-   | `OWNER_EMAIL` | where messages and orders should arrive, e.g. `andresfelipe_marin@hotmail.com` | everything |
+   | `OWNER_EMAIL` | where messages and orders should arrive, e.g. `name@example.com` | everything |
    | `DRIVE_FOLDER_ID` | the folder ID from step 3 | admin, originals |
    | `SITE_URL` | the website address **without** a trailing slash, e.g. `https://marinfranco.com` (used in e-mails and certificate links) | e-mails |
    | `PAYPAL_MODE` | `sandbox` (testing) or `live` | prints |

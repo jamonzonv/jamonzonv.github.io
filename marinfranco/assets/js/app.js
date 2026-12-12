@@ -4,14 +4,13 @@
 
 /* ───────────── config ───────────── */
 const CONFIG = {
-  emailParts: ['andresfelipe_marin', 'hotmail.com'],   // assembled at runtime (light obfuscation)
   instagram: 'andresfmarin',
   formEndpoint: '',          // optional: https://formspree.io/f/XXXXXXXX  (leave empty to use mailto)
   heroIds: window.HERO_DEFAULT,           // assets/data/site-defaults.js (the admin can override the list)
   panoId: 'tiempo-recobrado',
   shopUrl: 'assets/data/shop.json'
 };
-const EMAIL = CONFIG.emailParts.join('@');
+let EMAIL = '';                                     // the contact address comes from the admin (Seller & legal → e-mail), never from the code
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -434,6 +433,7 @@ function applyData(d) {
   const paid = paidIds(); Object.keys(paid).forEach(id => { const w = byId.get(id); if (w && w.status === 'available') w.status = 'reserved'; });
   SITE.rev = d.rev || 0; SITE.cv = d.cv && typeof d.cv === 'object' ? d.cv : null;
   SITE.heroIds = Array.isArray(d.hero && d.hero.ids) && d.hero.ids.length ? d.hero.ids : CONFIG.heroIds.slice();
+  EMAIL = String(SHOP.seller.email || '').trim(); if (typeof showEmail === 'function') showEmail();
   computeReady(); computePodReady();
   // rebuild the work tiles only when something they show has changed (prices, titles, images, new works …)
   const sig = JSON.stringify([WORKS.map(w => [w.id, w.title, w.year, w.yearLabel, w.status, w.price, w.cat, w.family, w.medium, w.wcm, w.hcm, w.r, w.c, w.img]), I18N[lang]]);
@@ -814,7 +814,9 @@ form.addEventListener('submit', async e => {
 });
 const f_hp = () => !!form.elements._gotcha.value;
 $('#copy-msg').addEventListener('click', () => { if (validate()) { const { subject, body } = buildMail(); copyText(`${subject}\n\n${body}`); } });
-const mailLink = $('#email-link'); mailLink.textContent = EMAIL; mailLink.href = 'mailto:' + EMAIL;
+const mailLink = $('#email-link');
+function showEmail() { const ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(EMAIL); mailLink.textContent = ok ? EMAIL : ''; if (ok) mailLink.href = 'mailto:' + EMAIL; else mailLink.removeAttribute('href'); [$('#copy-email'), $('#copy-email-2')].forEach(b => { if (b) b.hidden = !ok; }); }
+showEmail();
 [$('#copy-email'), $('#copy-email-2')].forEach(b => b.addEventListener('click', () => copyText(EMAIL)));
 
 /* ───────────── Collector's Circle ───────────── */
