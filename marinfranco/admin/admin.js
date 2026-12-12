@@ -114,7 +114,7 @@ const starterPod = () => ({ enabled: false, products: [
   { id: 'hoodie', kind: 'hoodie', provider: 'gelato', label: { en: 'Hoodie', es: 'Sudadera con capucha', de: 'Kapuzenpullover' }, skuTemplate: 'apparel_product_gca_hoodie_gsc_pullover_gcu_unisex_gqa_prm_gsi_{size}_gco_{color}_gpr_4-0_tee-jays_5162', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: true, areaW: 28, areaH: 35, sizes: GEL_SIZES(), colors: [{ key: 'ink', label: 'Ink', hex: '#1f2b3d' }] },
   { id: 'tote', kind: 'tote', provider: 'gelato', label: { en: 'Tote bag', es: 'Bolsa de tela', de: 'Stoffbeutel' }, skuTemplate: 'bag_product_bsc_tote-bag_bqa_prm_bsi_std-t_bco_{color}_bpr_4-0', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: true, areaW: 30, areaH: 30, colors: [{ key: 'natural', label: 'Natural', hex: '#e6dcc8' }] },
   { id: 'mug', kind: 'mug', provider: 'gelato', label: { en: 'Mug', es: 'Taza', de: 'Tasse' }, skuTemplate: 'mug_product_msz_11-oz_mmat_ceramic-white_cl_4-0', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: true, areaW: 21, areaH: 9 },
-  { id: 'travelmug', kind: 'mug', provider: 'gelato', label: { en: 'Travel mug', es: 'Taza de viaje', de: 'Thermobecher' }, skuTemplate: 'mug_product_msz_15-oz-travel_mmat_stainless-steel-white_cl_4-0', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: false },
+  { id: 'bottle', kind: 'mug', provider: 'gelato', label: { en: 'Water bottle', es: 'Botella de agua', de: 'Trinkflasche' }, skuTemplate: 'bottle_product_bsz_17-oz_bmat_stainless-steel-white_cl_4-0', shipEU: null, shipExtra: null, price: null, enabled: false, cutout: false },
   { id: 'edition', kind: 'digital', provider: '', label: { en: 'Numbered digital edition', es: 'Edición digital numerada', de: 'Nummerierte digitale Edition' }, skuTemplate: 'digital', price: null, edition: 0, enabled: false }
 ] });
 const DEFAULTS = () => ({
@@ -414,6 +414,11 @@ function parseUid(raw, products, opts) {
     if (old) { if (sameAll(tpl).some(o => (o.sizes || []).some(z => z.key === key || z.sku === frag))) return { error: 'dup' }; return { merge: old.id, kind: 'size', item: size, name: label }; }
     return { product: mk('print', UID_LABEL.print, tpl, { cutout: !!(w && h), sizes: [size] }) };
   }
+  if (/^bottle_/.test(uid)) {
+    if (sameTpl(uid)) return { error: 'dup' };
+    const oz = (seg('bsz').match(/^(\d+)/) || [])[1], t = 'Water bottle' + (oz ? ' ' + oz + ' oz' : '');
+    return { product: mk('mug', { en: t, es: 'Botella de agua' + (oz ? ' ' + oz + ' oz' : ''), de: 'Trinkflasche' + (oz ? ' ' + oz + ' oz' : '') }, uid, { cutout: false }) };
+  }
   if (/^mug_/.test(uid)) {
     if (sameTpl(uid)) return { error: 'dup' };
     const travel = /travel/.test(uid), oz = (seg('msz').match(/^(\d+)/) || [])[1], t = (travel ? 'Travel mug' : 'Mug') + (oz ? ' ' + oz + ' oz' : '');
@@ -448,7 +453,7 @@ function applyUid(r, products) {
   products.splice(Math.max(0, products.findIndex(x => x.kind === 'digital')) || products.length, 0, r.product); return r.product;
 }
 /* every Gelato product code in a piece of text (a pasted list, a CSV, the text of a spreadsheet) */
-const UID_START = /^(apparel_product|flat|mug|bag|wall_calendar|calendar|photo_book|photobook|pack_of_cards|cards|folded)_/;
+const UID_START = /^(apparel_product|flat|mug|bottle|bag|wall_calendar|calendar|photo_book|photobook|pack_of_cards|cards|folded)_/;
 function uidTokens(text) {
   const t = String(text || '').trim();
   if (/^\S+$/.test(t)) return [t.toLowerCase()];                           // one thing pasted: judge it as it is
@@ -467,15 +472,38 @@ function importUids(text, products) {
   });
   return n;
 }
-/* Gelato "full price list" CSV (Technology;Color;Size;Print areas;…): the colours of that product, with the colour square taken from the file; costs are not read */
-function importPriceList(text, products) {
-  const rows = String(text || '').split(/\r?\n/).map(l => l.split(';').map(c => c.replace(/^"|"$/g, '').trim()));
-  if (!rows.length || !/^technology$/i.test(rows[0][0] || '') || !/^colou?r$/i.test(rows[0][1] || '')) return null;
+/* Gelato "full price list" CSV (semicolon or comma separated, with a Color column like "Black, #25282A"): adds the colours to the product the file name belongs to.
+   The colour square comes from the file; costs are not read; the Gelato colour code is guessed from the name (check it with a Gelato test order). */
+function parseCsv(text) {
+  const t = String(text || '').replace(/^\uFEFF/, ''), first = t.split(/\r?\n/, 1)[0] || '', d = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',';
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === d) { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.map(r => r.map(c => c.trim()));
+}
+function priceListTarget(name, products) {
+  const n = String(name || '').toLowerCase().replace(/[_\-\s.]+/g, ' ');
+  if (/gildan 5000/.test(n)) return products.find(x => x.kind === 'tee' && /gildan_5000/.test(x.skuTemplate || ''));
+  if (/tee jays 5162|tee-jays 5162/.test(n)) return products.find(x => x.kind === 'hoodie' && /tee-jays_5162/.test(x.skuTemplate || ''));
+  if (/tote/.test(n)) return products.find(x => x.kind === 'tote');
+  return null;
+}
+function importPriceList(text, products, fileName) {
+  const rows = parseCsv(text), head = (rows[0] || []).map(h => h.toLowerCase()), ci = head.indexOf('color') >= 0 ? head.indexOf('color') : head.indexOf('colour');
+  if (ci < 0 || !head.includes('product price')) return null;                        // not a Gelato price list
   const seen = new Map();
-  rows.slice(1).forEach(r => { const m = /^(.+?),\s*(#[0-9a-f]{3,6})$/i.exec(r[1] || ''); if (m && !seen.has(m[1])) seen.set(m[1], m[2].toLowerCase()); });
-  const t = products.find(x => x.kind === 'tee' && /gildan_5000/.test(x.skuTemplate || ''));
-  const n = { colors: 0, dup: 0, total: seen.size, ok: !!t };
-  if (!t) return n;
+  rows.slice(1).forEach(r => { const m = /^(.+?),\s*(#[0-9a-f]{3,6})$/i.exec(r[ci] || ''); if (m && !seen.has(m[1])) seen.set(m[1], m[2].toLowerCase()); });
+  const t = priceListTarget(fileName, products), n = { colors: 0, dup: 0, total: seen.size, product: t, reason: '' };
+  if (!t) n.reason = 'product';
+  else if (!seen.size) n.reason = 'nocolors';
+  if (n.reason) return n;
   t.colors = t.colors || [];
   seen.forEach((hex, name) => {
     const key = slugKey(name);
@@ -714,11 +742,14 @@ function panelPod(p) {
   /* add products: paste one or many Gelato product codes, or choose the price list file from Gelato */
   const uidIn = el('textarea', { rows: '3', autocomplete: 'off', spellcheck: 'false', class: 'mono-ta', placeholder: tx('pd.uid.ph'), 'aria-label': tx('pd.uid.title') }), uidMsg = el('p', { class: 'pd-state', role: 'status' });
   const uidFile = el('input', { type: 'file', accept: '.csv,.tsv,.txt,.xlsx,.json,text/csv,text/plain', hidden: true });
-  const uidRun = text => {
-    const pl = importPriceList(text, pd.products);
+  const uidRun = (text, fileName) => {
+    const pl = importPriceList(text, pd.products, fileName);
     if (pl) {
-      uidMsg.className = 'pd-state ' + (pl.ok ? 'ok' : 'bad');
-      uidMsg.textContent = pl.ok ? 'Price list read: ' + pl.colors + ' new T-shirt colours added (' + pl.dup + ' were already there). The colour squares come from the file; the Gelato codes are guessed from the names, so check them with a Gelato test order.' : 'This is a T-shirt price list, but there is no Gelato T-shirt (Gildan 5000) in your product list. Add the starter products first.';
+      const nm = pl.product && ((pl.product.label && (pl.product.label[L] || pl.product.label.en)) || pl.product.id);
+      uidMsg.className = 'pd-state ' + (pl.reason ? 'bad' : 'ok');
+      uidMsg.textContent = pl.reason === 'product' ? 'This looks like a Gelato price list, but I cannot tell which of your products it belongs to. Use the file with the name Gelato gave it (it contains the product name), and make sure the product is in your list (T-shirt Gildan 5000, hoodie Tee Jays 5162, tote bag).'
+        : pl.reason === 'nocolors' ? 'This price list has no colours with a colour square, so there is nothing to add.'
+        : 'Price list read for “' + nm + '”: ' + pl.colors + ' new colours added (' + pl.dup + ' were already there). The colour squares come from the file; the Gelato colour codes are guessed from the names, so check them with a Gelato test order.';
       uidIn.value = ''; renderStatus(); const keep = uidMsg.textContent, cls = uidMsg.className; renderPanel(); const m2 = $('.pd-uid .pd-state'); if (m2) { m2.className = cls; m2.textContent = keep; } return;
     }
     const n = importUids(text, pd.products);
@@ -738,7 +769,7 @@ function panelPod(p) {
   uidFile.addEventListener('change', async () => {
     const f = uidFile.files && uidFile.files[0]; uidFile.value = ''; if (!f) return;
     uidMsg.className = 'pd-state'; uidMsg.textContent = tx('pd.uid.reading');
-    try { uidRun(await readCodeFile(f)); } catch (e) { uidMsg.className = 'pd-state bad'; uidMsg.textContent = tx('pd.uid.fail'); }
+    try { uidRun(await readCodeFile(f), f.name); } catch (e) { uidMsg.className = 'pd-state bad'; uidMsg.textContent = tx('pd.uid.fail'); }
   });
   prodCard.append(el('div', { class: 'pd-uid' }, [el('h3', { text: tx('pd.uid.title') }), el('p', { class: 'help', text: tx('pd.uid.help') }), uidIn, el('div', { class: 'ad-actions' }, [el('button', { type: 'button', class: 'btn btn-primary', text: tx('pd.uid.add'), onclick: () => uidRun(uidIn.value) }), el('button', { type: 'button', class: 'btn btn-ghost', text: tx('pd.uid.file'), onclick: () => uidFile.click() })]), uidFile, uidMsg]));
   p.appendChild(prodCard);

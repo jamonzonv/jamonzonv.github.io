@@ -253,15 +253,15 @@
         "areaH": 9
       },
       {
-        "id": "travelmug",
+        "id": "bottle",
         "kind": "mug",
         "provider": "gelato",
         "label": {
-          "en": "Travel mug",
-          "es": "Taza de viaje",
-          "de": "Thermobecher"
+          "en": "Water bottle",
+          "es": "Botella de agua",
+          "de": "Trinkflasche"
         },
-        "skuTemplate": "mug_product_msz_15-oz-travel_mmat_stainless-steel-white_cl_4-0",
+        "skuTemplate": "bottle_product_bsz_17-oz_bmat_stainless-steel-white_cl_4-0",
         "shipEU": null,
         "shipExtra": null,
         "price": null,
