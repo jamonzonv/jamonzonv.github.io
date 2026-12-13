@@ -337,7 +337,10 @@ function renderShop() {
   const sec = $('#shop'), link = $$('[data-nav="shop"], .shop-link');
   const items = WORKS.filter(isForSale);
   const show = SHOP.features.shop !== false && items.length > 0;
-  sec.hidden = !show; link.forEach(a => { a.hidden = !show; });
+  const pod = $('#pod-show'); if (window.AFM && window.AFM.prints && window.AFM.prints.showcase) window.AFM.prints.showcase(pod); else if (pod) pod.hidden = true;   // prints & merchandise, one example each
+  const podShow = !!(pod && !pod.hidden);
+  sec.hidden = !(show || podShow); link.forEach(a => { a.hidden = !(show || podShow); });
+  $('#shop-originals').hidden = !show; const lede = $('#shop .sec-head .lead'); if (lede) lede.hidden = !show;
   if (!show) return;
   const g = $('#shop-grid'); g.innerHTML = '';
   sorted(items).forEach(w => {
@@ -835,5 +838,5 @@ route();
 setTimeout(layoutGrid, 120);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layoutGrid(); updatePano(); });
 
-window.AFM = { backend, useBackend, podProducts, shopReady, t, money, titleOf, yearOf, mediumOf, sizeOf, byId, SHOP, EMAIL, toast, copyText, goContact, openWork, closeViewer, shipFor, vatLine, get lang() { return lang; }, LOCALE, onLang, isForSale, loadShop, markPaid, visibleWorks, reduceMotion, CONFIG, thumb, large, SITE, applyData, PREVIEW };
+window.AFM = { thumb, allWorks: () => WORKS, heroIds: () => SITE.heroIds, refreshShop: () => renderShop(), backend, useBackend, podProducts, shopReady, t, money, titleOf, yearOf, mediumOf, sizeOf, byId, SHOP, EMAIL, toast, copyText, goContact, openWork, closeViewer, shipFor, vatLine, get lang() { return lang; }, LOCALE, onLang, isForSale, loadShop, markPaid, visibleWorks, reduceMotion, CONFIG, thumb, large, SITE, applyData, PREVIEW };
 })();

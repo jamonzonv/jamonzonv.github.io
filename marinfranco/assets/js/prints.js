@@ -119,18 +119,18 @@ function garment(kind, w, color) {
   root.appendChild(svg('image', { class: 'pm-art', href: artOf(w), x: ax, y: ay, width: aw, height: ah, preserveAspectRatio: 'xMidYMid meet', 'clip-path': `url(#${id}c)` }));
   return root;
 }
-function goods(kind, w, color) {                                              // tote bag, mug
-  const g = GOODS[kind], hex = (color && color.hex) || (kind === 'tote' ? '#e6dcc8' : '#f1f0ec'), dark = lum(hex) < .35;
+function goods(kind, w, color) {                                              // tote bag, mug (a mug is white; its colour is the handle and the inside)
+  const g = GOODS[kind], accent = (color && color.hex) || (kind === 'tote' ? '#e6dcc8' : '#f1f0ec'), hex = kind === 'mug' ? '#f4f3ef' : accent, dark = lum(hex) < .35;
   const [ax, ay, aw, ah] = g.art, id = 'pg' + Math.random().toString(36).slice(2, 7);
   const root = svg('svg', { viewBox: g.vb, role: 'img', 'aria-label': prodLabel({ kind, label: null }) + ' — ' + titleOf(w), class: 'pm-garment' });
   root.appendChild(svg('defs', {}, [
     svg('linearGradient', { id: id + 'g', x1: '0', y1: '0', x2: '1', y2: '1' }, [svg('stop', { offset: '0', 'stop-color': '#fff', 'stop-opacity': dark ? '.10' : '.30' }), svg('stop', { offset: '1', 'stop-color': '#000', 'stop-opacity': dark ? '.32' : '.18' })]),
     svg('clipPath', { id: id + 'c' }, [svg('rect', { x: ax, y: ay, width: aw, height: ah })])]));
-  root.appendChild(svg('path', { d: g.handle, fill: 'none', stroke: shade(hex, dark ? 1.3 : .8), 'stroke-width': kind === 'mug' ? 22 : 13, 'stroke-linecap': 'round' }));
+  root.appendChild(svg('path', { d: g.handle, fill: 'none', stroke: kind === 'mug' ? accent : shade(hex, dark ? 1.3 : .8), 'stroke-width': kind === 'mug' ? 22 : 13, 'stroke-linecap': 'round' }));
   g.ties.forEach(d => root.appendChild(svg('path', { d, fill: 'none', stroke: shade(hex, dark ? 1.3 : .8), 'stroke-width': 10, 'stroke-linecap': 'round' })));
   root.appendChild(svg('path', { d: g.body, fill: hex, stroke: 'rgba(0,0,0,.35)', 'stroke-width': '1.5', 'stroke-linejoin': 'round' }));
   root.appendChild(svg('path', { d: g.body, fill: `url(#${id}g)` }));
-  if (g.rim) root.appendChild(svg('ellipse', { cx: 185, cy: 52, rx: 107, ry: 13, fill: shade(hex, dark ? 1.2 : .88), stroke: 'rgba(0,0,0,.3)', 'stroke-width': '1.2' }));
+  if (g.rim) root.appendChild(svg('ellipse', { cx: 185, cy: 52, rx: 107, ry: 13, fill: kind === 'mug' ? accent : shade(hex, dark ? 1.2 : .88), stroke: 'rgba(0,0,0,.3)', 'stroke-width': '1.2' }));
   root.appendChild(svg('image', { class: 'pm-art', href: artOf(w), x: ax, y: ay, width: aw, height: ah, preserveAspectRatio: 'xMidYMid meet', 'clip-path': `url(#${id}c)` }));
   return root;
 }
@@ -140,18 +140,31 @@ let showCut = false;                                                          //
 const artOf = w => showCut && S.prev ? S.prev : A.thumb(w);
 
 /* a real photo of the product (uploaded in the admin) with the artwork placed into the print area; every photo product is drawn this way instead of the sketch */
-const PH_ID = /^[\w-]{10,}$/;
-const photoOn = (p, c) => p.kind !== 'digital' && !!(p.photo && PH_ID.test(p.photo.drive || '')) && (!p.photo.color || !c || c.key === p.photo.color || !(p.colors || []).some(x => x.key === p.photo.color));   // a photo that shows one colour is used for that colour only
-const defColor = p => (p.colors || []).find(c => p.photo && c.key === p.photo.color) || (p.colors || [])[0] || null;   // open on the colour the photo shows
+const PH_ID = /^[\w-]{10,}$/, PH_SRC = /^assets\/img\/products\/[\w-]+\.(?:webp|jpe?g|png)$/;
+// a product can have a photo uploaded in the admin (p.photo, in Google Drive) and built-in photos shipped with the site (p.photos, assets/img/products/);
+// a photo that shows one colour is used for that colour only, the uploaded one wins
+const photoList = p => p.kind === 'digital' ? [] : [p.photo, ...(Array.isArray(p.photos) ? p.photos : [])].filter(f => f && (PH_ID.test(f.drive || '') || PH_SRC.test(f.src || '')));
+function photoFor(p, c) {
+  const all = photoList(p), keys = new Set((p.colors || []).map(x => x.key));
+  return all.find(f => c && f.color === c.key) || all.find(f => !f.color || !c || !keys.has(f.color)) || null;
+}
+const photoOn = (p, c) => !!photoFor(p, c);
+const defColor = p => { const f = photoList(p).find(x => x.color); return (p.colors || []).find(c => f && c.key === f.color) || (p.colors || [])[0] || null; };   // open on a colour that has a photo
 const photoAspect = p => { if (p.areaW > 0 && p.areaH > 0) return p.areaW / p.areaH; const z = (p.sizes || []).find(s => s.w > 0 && s.h > 0); return z ? z.w / z.h : 1; };
-function photoMock(p, w, mini) {
-  const f = p.photo, pa = f.pa > 0 ? +f.pa : 1, W = 1000, H = W / pa, ar = photoAspect(p);
-  const fw = Math.max(5, Math.min(100, +f.w || 40)); let fh = fw * pa / ar; const fwf = fh > 100 ? 100 * ar / pa : fw; fh = Math.min(fh, 100);
-  const fx = Math.max(0, Math.min(100 - fwf, +f.x || 0)), fy = Math.max(0, Math.min(100 - fh, +f.y || 0));
+function photoMock(p, w, mini, color) {
+  const f = photoFor(p, color), pa = f.pa > 0 ? +f.pa : 1, W = 1000, H = W / pa, ar = photoAspect(p);
+  const wrap = Array.isArray(f.clip) && f.clip.length === 4, cap = wrap ? 300 : 100;      // a wrap print (mug, bottle) may be wider than the photo; the clip shows the visible side
+  const fw = Math.max(5, Math.min(cap, +f.w || 40)); let fh = fw * pa / ar; const fwf = fh > cap ? cap * ar / pa : fw; fh = Math.min(fh, cap);
+  const fx = wrap ? Math.max(-200, Math.min(100, +f.x || 0)) : Math.max(0, Math.min(100 - fwf, +f.x || 0)), fy = wrap ? Math.max(-200, Math.min(100, +f.y || 0)) : Math.max(0, Math.min(100 - fh, +f.y || 0));
   const root = svg('svg', { viewBox: `0 0 ${W} ${H.toFixed(1)}`, role: 'img', 'aria-label': prodLabel(p) + ' — ' + titleOf(w), class: 'pm-garment pm-ph' });
-  root.appendChild(svg('image', { href: `https://lh3.googleusercontent.com/d/${f.drive}=w${mini ? 520 : 1100}`, x: 0, y: 0, width: W, height: H.toFixed(1), preserveAspectRatio: 'xMidYMid meet' }));
+  root.appendChild(svg('image', { href: f.src ? f.src : `https://lh3.googleusercontent.com/d/${f.drive}=w${mini ? 520 : 1100}`, x: 0, y: 0, width: W, height: H.toFixed(1), preserveAspectRatio: 'xMidYMid meet' }));
   const art = svg('image', { class: 'pm-art', href: artOf(w), x: (fx / 100 * W).toFixed(1), y: (fy / 100 * H).toFixed(1), width: (fwf / 100 * W).toFixed(1), height: (fh / 100 * H).toFixed(1), preserveAspectRatio: 'xMidYMid meet' });
   if (f.blend !== 'normal') art.style.mixBlendMode = 'multiply';
+  if (Array.isArray(f.clip) && f.clip.length === 4) {                         // only the visible part of a rounded product (mug, bottle) shows the artwork
+    const id = 'pc' + Math.random().toString(36).slice(2, 7), [cx, cy, cw, ch] = f.clip.map(Number);
+    root.appendChild(svg('defs', {}, [svg('clipPath', { id }, [svg('rect', { x: (cx / 100 * W).toFixed(1), y: (cy / 100 * H).toFixed(1), width: (cw / 100 * W).toFixed(1), height: (ch / 100 * H).toFixed(1), rx: (cw / 100 * W * .04).toFixed(1) })])]));
+    art.setAttribute('clip-path', `url(#${id})`);
+  }
   root.appendChild(art); return root;
 }
 
@@ -159,7 +172,7 @@ function mockup(w, c, mini) {
   showCut = !mini && S.design === 'cut' && !!S.prev && cutAllowed(c);
   const box = el('div', { class: 'pm pm-' + c.p.kind + (mini ? ' pm-mini' : '') });
   const img = () => el('img', { class: 'pm-art', src: artOf(w), alt: '', draggable: 'false' });
-  if (photoOn(c.p, c.color)) { box.appendChild(photoMock(c.p, w, mini)); }
+  if (photoOn(c.p, c.color)) { box.appendChild(photoMock(c.p, w, mini, c.color)); }
   else if (c.p.kind === 'tee' || c.p.kind === 'hoodie') { box.appendChild(garment(c.p.kind, w, c.color)); }
   else if (GOODS[c.p.kind]) { box.appendChild(goods(c.p.kind, w, c.color)); }
   else if (c.p.kind === 'postcard') {
@@ -179,9 +192,10 @@ function mockup(w, c, mini) {
 
 /* ───────────── the panel ───────────── */
 let panel = null;
-function open(id) {
+function open(id, pid) {
   const w = byId.get(id), prods = A.podProducts(); if (!w || !prods.length) return;
   if (S.id !== id || !prods.some(p => p.id === S.pid)) { S.id = id; S.design = 'full'; S.prev = ''; choose(prods[0].id); }
+  if (pid && pid !== S.pid && prods.some(p => p.id === pid)) choose(pid);
   S.busy = false;
   sh.open(body => render(body, w), { wide: true });
   loadSource(w).then(() => { if (panel && panel.w === w && !S.busy && !sh.el.hidden && panel.refresh) panel.refresh(); });
@@ -194,7 +208,8 @@ function render(body, w) {
   const view = el('div', { class: 'pr-view' }), form = el('div', { class: 'pr-form' });
   cur.append(view, form); body.appendChild(cur);
 
-  form.appendChild(el('div', {}, [el('h3', { class: 'pr-work', text: titleOf(w) }), el('p', { class: 'dim', text: t('prints.lede') })]));
+  const other = el('button', { type: 'button', class: 'link-btn pr-other', text: t('prints.pick.change') }); other.addEventListener('click', () => { if (!S.busy) pickWork(S.pid); });
+  form.appendChild(el('div', {}, [el('h3', { class: 'pr-work', text: titleOf(w) }), other, el('p', { class: 'dim', text: t('prints.lede') })]));
   const chipsBox = el('div', { class: 'pr-block' }), design = el('div', { class: 'pr-block pr-design' }), dyn = el('div', { class: 'pr-dyn' }), foot = el('div', { class: 'pr-foot' });
   form.append(chipsBox, design, dyn, foot);
 
@@ -314,7 +329,7 @@ function render(body, w) {
       if (S.country === 'OTHER') dyn.appendChild(el('p', { class: 'co-other', text: t('checkout.other.note') }));
     }
     const cur2 = SHOP.settings.currency || 'EUR', now = totals();
-    note.textContent = now.digital ? t('prints.digital.note') : t('prints.delivery', { delivery: SHOP.settings.podDelivery || '' });
+    note.textContent = now.digital ? t('prints.digital.note') : now.p.days ? t('prints.delivery.days', { days: now.p.days }) : t('prints.delivery', { delivery: SHOP.settings.podDelivery || '' });
     sum.replaceChildren(
       el('div', {}, [el('dt', { text: `${prodLabel(now.p)}${now.size ? ' · ' + (now.size.label || now.size.key) : ''}${now.color ? ' · ' + (now.color.label || now.color.key) : ''}${now.design === 'cut' ? ' · ' + t('prints.design.cut.short') : ''}${now.qty > 1 ? ' × ' + now.qty : ''}` }), el('dd', { text: money(now.unit * now.qty) })]),
       ...(now.digital ? [] : [el('div', {}, [el('dt', { text: t('checkout.shipping') }), el('dd', { text: now.ship === 0 ? '0 ' + (cur2 === 'EUR' ? '€' : cur2) : money(now.ship) })])]),
@@ -382,6 +397,46 @@ function done(w, j, digital) {
   b.appendChild(el('div', { class: 'co-actions' }, c)); S.busy = false; panel = null;
 }
 
-A.prints = { open };
+/* product first: choose the work that goes on it, then the usual steps (whole artwork or a detail, preview, order) */
+function pickWork(pid) {
+  const p = A.podProducts().find(x => x.id === pid), works = A.allWorks().filter(w => w.prints);
+  if (!p || !works.length) return;
+  sh.open(body => {
+    body.innerHTML = ''; panel = null;
+    $('#co-title').textContent = t('prints.pick.title');
+    const q = el('input', { type: 'search', class: 'pr-pick-q', placeholder: t('prints.pick.search'), 'aria-label': t('prints.pick.search') });
+    const grid = el('div', { class: 'pr-pick', role: 'list' });
+    const draw = () => {
+      const s = q.value.trim().toLowerCase(); grid.replaceChildren();
+      works.filter(w => !s || titleOf(w).toLowerCase().includes(s) || String(w.year || '').includes(s)).forEach(w => {
+        const b = el('button', { type: 'button', class: 'pr-pick-w', role: 'listitem' }, [el('img', { src: A.thumb(w), alt: '', loading: 'lazy', decoding: 'async' }), el('span', { text: titleOf(w) })]);
+        b.addEventListener('click', () => open(w.id, pid)); grid.appendChild(b);
+      });
+    };
+    q.addEventListener('input', draw);
+    body.append(el('p', { class: 'dim', text: t('prints.pick.lede', { product: prodLabel(p) }) }), q, grid); draw();
+  }, { wide: true });
+}
+
+/* the shop section: every product once, each with a different work on it; a click opens that work with that product chosen */
+function showcase(box) {
+  if (!box) return;
+  const grid = box.querySelector('.pod-show-grid'), prods = A.podProducts().filter(p => p.kind !== 'digital');
+  const works = A.allWorks().filter(w => w.prints), hero = (A.heroIds() || []).map(id => works.find(w => w.id === id)).filter(Boolean);
+  const pool = [...new Set([...hero, ...works])];
+  box.hidden = !(SHOP.podReady && prods.length && pool.length);
+  if (box.hidden || !grid) return;
+  grid.replaceChildren();
+  prods.forEach((p, i) => {
+    const w = pool[i % pool.length], first = { p, size: sizesOf(p)[0] || null, color: defColor(p) };
+    const lowest = Math.min(...(sizesOf(p).length ? sizesOf(p).map(s => unitOf(p, s)) : [unitOf(p)]));
+    const b = el('button', { type: 'button', class: 'pr-card pod-show-card' }, [mockup(w, first, true), el('span', { class: 'pr-card-t', text: prodLabel(p) }), el('span', { class: 'pr-card-p', text: t('prints.from', { price: money(lowest) }) }), el('span', { class: 'pod-show-ex', text: t('prints.show.example', { title: titleOf(w) }) })]);
+    b.addEventListener('click', () => pickWork(p.id));
+    grid.appendChild(b);
+  });
+}
+
+A.prints = { open, showcase, pickWork };
+if (A.refreshShop) A.refreshShop();                                          // the data may have arrived before this file
 A.onLang(() => { if (panel && !sh.el.hidden && panel.body.querySelector('.pr') && !$('#pr-pp .paypal-buttons') && !S.busy) render(panel.body, panel.w); });
 })();

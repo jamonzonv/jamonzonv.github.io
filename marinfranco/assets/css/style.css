@@ -541,3 +541,21 @@ body.plain .tools .lang{display:inline-flex}
 #afm-prev{position:fixed;z-index:9999;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:1rem;align-items:center;max-width:calc(100% - 24px);padding:.6rem 1rem;background:#1b1a17;color:#f4f1ea;border:1px solid #d9a441;border-radius:999px;font-size:.78rem;letter-spacing:.02em;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #afm-prev a{color:#d9a441;text-decoration:underline;white-space:nowrap}
 @media (max-width:620px){#afm-prev{border-radius:14px;flex-direction:column;gap:.35rem;text-align:center}}
+
+/* prints & merchandise in the shop section: each product once, with an example work */
+.pod-show{margin-top:clamp(2rem,5vw,3.5rem)}
+#shop-originals[hidden]+.pod-show{margin-top:0}
+.pod-show-title{font:400 clamp(1.4rem,2.6vw,1.9rem)/1.15 var(--f-display);margin:0 0 .4rem}
+.pod-show .lead{max-width:62ch;margin:0 0 1.2rem}
+.pod-show-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,200px),1fr));gap:.8rem}
+.pod-show-card{padding:.5rem .5rem .8rem}
+.pod-show-card .pr-card-t{font-size:.9375rem}
+.pod-show-ex{font-size:.75rem;color:var(--dim);line-height:1.3}
+
+/* product first: pick the work */
+.pr-pick-q{width:100%;margin:.6rem 0 1rem}
+.pr-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.6rem;max-height:62vh;overflow:auto;padding:.1rem}
+.pr-pick-w{display:flex;flex-direction:column;gap:.35rem;padding:.35rem;border:1px solid var(--line-2);border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-size:.8125rem;line-height:1.25;cursor:pointer;text-align:center}
+.pr-pick-w:hover,.pr-pick-w:focus-visible{border-color:var(--accent)}
+.pr-pick-w img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--line-2)}
+.pr-other{display:inline-block;margin:.15rem 0 .4rem;font-size:.8125rem}
