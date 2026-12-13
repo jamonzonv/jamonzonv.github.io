@@ -12,7 +12,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, kids = []) => { const n = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); kids.forEach(c => n.appendChild(c)); return n; };
 const MIN_DPI = 100, GOOD_DPI = 150, GREAT_DPI = 200, OUT_MAX = 4096, CUT_BYTES = 5.5e6;   // lowest dpi we allow, thresholds for the quality words, longest side of the detail image, size limit
 
-const S = { id: null, pid: null, size: null, color: null, qty: 1, country: '', busy: false, design: 'full', cut: null, src: null, prev: '' };   // what the visitor has chosen
+const S = { id: null, pid: null, size: null, color: null, qty: 1, country: '', busy: false, design: 'full', cut: null, src: null, prev: '', fill: false };   // what the visitor has chosen
 const prodLabel = p => (p.label && (p.label[A.lang] || p.label.en)) || t('prints.kind.' + p.kind);
 const sizesOf = p => (p.sizes || []).filter(s => unitOf(p, s) > 0);
 const unitOf = (p, s) => Number(s && s.price > 0 ? s.price : p.price) || 0;
@@ -26,9 +26,16 @@ function totals() {
   const ship = digital ? 0 : Math.round((Number(c.p.shipEU || 0) + Number(c.p.shipExtra || 0) * (qty - 1)) * 100) / 100;
   return { ...c, digital, qty, unit, ship, design: S.design === 'cut' && cutAllowed(c) ? 'cut' : 'full', total: Math.round((unit * qty + ship) * 100) / 100 };
 }
+/* a mug or bottle is printed exactly as its file (Gelato: drinkware files must match the print area), and its print area has a fixed shape:
+   a work of a very different shape would sit small in it, so such a product opens on the biggest detail that fills the area (the customer can move it
+   or choose the whole artwork, which is then sent on a white background of the area's shape) */
+const drink = p => p.kind === 'mug';
+const offShape = (p, w, a) => !!(a && w && +w.r > 0 && Math.abs(Math.log(+w.r / (a.w / a.h))) > .14);
 function choose(pid) {
   const p = A.podProducts().find(x => x.id === pid); if (!p) return;
   S.pid = pid; S.size = (sizesOf(p)[0] || {}).key || null; S.color = (defColor(p) || {}).key || null; S.qty = 1; S.cut = null;
+  if (drink(p) && p.cutout && offShape(p, byId.get(S.id), areaOf(p, sizesOf(p)[0]))) { S.design = 'cut'; S.fill = true; }
+  else if (S.fill) { S.design = 'full'; S.fill = false; }
 }
 
 /* ───────────── the picture a detail is cut from ───────────── */
@@ -64,8 +71,8 @@ function clampCut(g) {
   const f = S.cut; f.w = Math.min(g.max, Math.max(g.min, f.w)); const h = f.w * g.k / g.ar;
   f.x = Math.min(1 - f.w, Math.max(0, f.x)); f.y = Math.min(1 - h, Math.max(0, f.y));
 }
-function initCut(g) {                                                         // a frame in the middle of the picture, medium zoom
-  const w = g.min + (g.max - g.min) * .45; S.cut = { w, x: .5 - w / 2, y: .5 - (w * g.k / g.ar) / 2 }; clampCut(g);
+function initCut(g) {                                                         // a frame in the middle of the picture, medium zoom (the biggest one when it should fill the area)
+  const w = S.fill ? g.max : g.min + (g.max - g.min) * .45; S.cut = { w, x: .5 - w / 2, y: .5 - (w * g.k / g.ar) / 2 }; clampCut(g);
 }
 const dpiOf = g => Math.min(OUT_MAX, Math.round(S.src.w * S.cut.w)) / (g.a.w / 2.54);
 const levelOf = dpi => dpi >= GREAT_DPI ? 'great' : dpi >= GOOD_DPI ? 'good' : 'ok';
@@ -82,6 +89,18 @@ async function makeCut(c) {                                                   //
   for (;;) { blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', q)); if (!blob) throw new Error('cut_bad'); if (blob.size <= CUT_BYTES || q < .7) break; q -= .1; }
   if (blob.size > CUT_BYTES) throw new Error('cut_big');
   const f = frameOf(g); return { b64: await toBase64(blob), crop: { x: f.x, y: f.y, w: f.w, h: f.h } };
+}
+async function makeFit(c, w) {                                               // the whole work on a white background of the print area's shape (mug, bottle)
+  const a = areaOf(c.p, c.size), s = await loadSource(w); if (!a || !s || s.st !== 'ok') throw new Error('cut_bad');
+  const ar = a.w / a.h, k = s.w / s.h;
+  let outW = k >= ar ? s.w : s.h * ar, outH = outW / ar; const f = Math.min(1, OUT_MAX / Math.max(outW, outH)); outW = Math.round(outW * f); outH = Math.round(outH * f);
+  const dw = k >= ar ? outW : outH * k, dh = dw / k;
+  const cv = document.createElement('canvas'); cv.width = outW; cv.height = outH;
+  const cx = cv.getContext('2d'); cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, outW, outH); cx.imageSmoothingQuality = 'high'; cx.drawImage(s.img, (outW - dw) / 2, (outH - dh) / 2, dw, dh);
+  let q = .92, blob;
+  for (;;) { blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', q)); if (!blob) throw new Error('cut_bad'); if (blob.size <= CUT_BYTES || q < .7) break; q -= .1; }
+  if (blob.size > CUT_BYTES) throw new Error('cut_big');
+  return { b64: await toBase64(blob), crop: { x: 0, y: 0, w: 1, h: 1 } };
 }
 let prevTimer = 0;
 function schedulePreview(view) {                                              // the detail shown on the product while the frame moves
@@ -334,7 +353,7 @@ function render(body, w) {
       const grp = el('div', { class: 'chips', role: 'radiogroup', 'aria-label': t('prints.design') });
       [['full', t('prints.design.full'), false], ['cut', t('prints.design.cut'), !!(failed || tooSmall)]].forEach(([k, label, off]) => {
         const b = el('button', { type: 'button', class: 'chip', role: 'radio', 'aria-checked': String(S.design === k && !(k === 'cut' && off)), text: label }); if (off) b.disabled = true;
-        b.addEventListener('click', () => { if (S.busy) return; S.design = k; if (k === 'cut') S.cut = null; refresh(); }); grp.appendChild(b);
+        b.addEventListener('click', () => { if (S.busy) return; S.design = k; S.fill = false; if (k === 'cut') S.cut = null; refresh(); }); grp.appendChild(b);
       });
       design.appendChild(grp);
       if (failed) design.appendChild(el('p', { class: 'fine', text: t('prints.cut.fail') }));
@@ -400,6 +419,10 @@ async function pay(w, go, pp, status, checks, form) {
         if (tt.design === 'cut') {
           status.className = 'co-status'; status.textContent = t('prints.cut.preparing');
           try { const c = await makeCut(tt); body.design = 'cut'; body.cut = c.b64; body.crop = c.crop; } catch (e) { lastErr = 'cut_bad'; throw e; }
+          status.textContent = '';
+        } else if (drink(tt.p) && tt.p.cutout && areaOf(tt.p, tt.size)) {    // the whole work, sent in the exact shape of the print area
+          status.className = 'co-status'; status.textContent = t('prints.cut.preparing');
+          try { const c = await makeFit(tt, w); body.design = 'cut'; body.cut = c.b64; body.crop = c.crop; } catch (e) { lastErr = 'cut_bad'; throw e; }
           status.textContent = '';
         }
         const j = await A.backend(body);
