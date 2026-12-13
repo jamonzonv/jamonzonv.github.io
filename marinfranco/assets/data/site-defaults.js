@@ -27,6 +27,7 @@ window.CV_DEFAULT = {
 (function () {
   const P = 'assets/img/products/', TEE = { pa: 1, x: 33.5, y: 25, w: 33 };
   window.PRODUCT_PHOTOS = [
+    { match: '_4-0_hor', photos: [{ src: P + 'poster-landscape.webp', pa: 1, x: 10.71, y: 20.14, w: 74.43, blend: 'multiply' }] },
     { match: 'flat_', photos: [{ src: P + 'poster.webp', pa: 1, x: 21.57, y: 9.14, w: 52.57, blend: 'multiply' }] },
     { match: 'gildan_5000', cover: { src: P + 'cover-tee.webp', work: 'dark-medieval-times-hstkveld' }, photos: [
       { src: P + 'tee-black.webp', color: 'black', ...TEE, blend: 'normal' }, { src: P + 'tee-white.webp', color: 'white', ...TEE, blend: 'multiply' },

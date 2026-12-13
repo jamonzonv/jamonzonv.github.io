@@ -132,6 +132,10 @@ def build():
                 shutil.copy2(os.path.join(dp, f), os.path.join(DIST, rel, f))
     with open(os.path.join(DIST, '_headers'), 'w') as h:
         h.write('/admin/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n')
+        # pages, scripts, styles and data: the browser asks the host each time whether it still has the newest copy (a quick "not changed"
+        # answer when nothing changed), so visitors get a new upload at once instead of an old copy from their browser
+        for path in ('/', '/assets/js/*', '/assets/css/*', '/assets/data/*'):
+            h.write('%s\n  Cache-Control: no-cache\n' % path)
     count = size = 0
     for dp, _, fs in os.walk(DIST):
         for f in fs:

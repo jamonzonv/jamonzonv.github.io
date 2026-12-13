@@ -227,9 +227,11 @@ function mockup(w, c, mini) {
 
 /* ───────────── the panel ───────────── */
 let panel = null;
+const landscape = p => { const z = (p.sizes || []).find(s => s.w > 0 && s.h > 0); return z ? z.w > z.h : p.areaW > p.areaH; };
+const fits = (p, w) => p.kind !== 'print' || !(+w.r > 0) || landscape(p) === (+w.r > 1);         // a landscape work opens on the landscape print, an upright one on the portrait print
 function open(id, pid) {
   const w = byId.get(id), prods = A.podProducts(); if (!w || !prods.length) return;
-  if (S.id !== id || !prods.some(p => p.id === S.pid)) { S.id = id; S.design = 'full'; S.prev = ''; choose(prods[0].id); }
+  if (S.id !== id || !prods.some(p => p.id === S.pid)) { S.id = id; S.design = 'full'; S.prev = ''; choose((prods.find(p => fits(p, w)) || prods[0]).id); }
   if (pid && pid !== S.pid && prods.some(p => p.id === pid)) choose(pid);
   S.busy = false;
   sh.open(body => render(body, w), { wide: true });
@@ -434,8 +436,9 @@ function done(w, j, digital) {
 
 /* product first: choose the work that goes on it, then the usual steps (whole artwork or a detail, preview, order) */
 function pickWork(pid) {
-  const p = A.podProducts().find(x => x.id === pid), works = A.allWorks().filter(w => w.prints);
-  if (!p || !works.length) return;
+  const p = A.podProducts().find(x => x.id === pid), all = A.allWorks().filter(w => w.prints);
+  if (!p || !all.length) return;
+  const works = [...all.filter(w => fits(p, w)), ...all.filter(w => !fits(p, w))];   // works of the print's shape first
   sh.open(body => {
     body.innerHTML = ''; panel = null;
     $('#co-title').textContent = t('prints.pick.title');
@@ -464,8 +467,10 @@ function showcase(box) {
   grid.replaceChildren();
   const covers = new Set(prods.map(p => !p.photo && ((builtin(p) || {}).cover || {}).work).filter(Boolean)), free = pool.filter(w => !covers.has(w.id));
   const pick = free.length ? free : pool; let k = 0;                          // the drawn examples use works the cover photos don't show
+  const used = new Set();
   prods.forEach(p => {
-    const w = pick[k++ % pick.length], first = { p, size: sizesOf(p)[0] || null, color: defColor(p) };
+    const w = pick.find(x => !used.has(x.id) && fits(p, x)) || pick[k % pick.length]; k++; used.add(w.id);
+    const first = { p, size: sizesOf(p)[0] || null, color: defColor(p) };
     const lowest = Math.min(...(sizesOf(p).length ? sizesOf(p).map(s => unitOf(p, s)) : [unitOf(p)]));
     const cv = !p.photo && (builtin(p) || {}).cover, cw = cv && PH_SRC.test(cv.src || '') ? A.allWorks().find(x => x.id === cv.work) : null;   // a finished example photo, when there is one
     const pic = cw ? el('div', { class: 'pm pm-mini pm-cover' }, el('img', { src: cv.src, alt: prodLabel(p) + ' — ' + titleOf(cw), loading: 'lazy', decoding: 'async' })) : mockup(w, first, true);
