@@ -157,6 +157,7 @@ const lum = hex => { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(
 const shade = (hex, f) => { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex); if (!m) return hex; return '#' + [1, 2, 3].map(i => Math.max(0, Math.min(255, Math.round(parseInt(m[i], 16) * f))).toString(16).padStart(2, '0')).join(''); };
 let showCut = false;                                                          // the big preview shows the chosen detail, the small cards always show the whole work
 const artOf = w => showCut && S.prev ? S.prev : A.thumb(w);
+let fillArt = false;                                                          // the artwork covers the print area (mug, bottle opening on the biggest detail)
 
 /* a real photo of the product (uploaded in the admin) with the artwork placed into the print area; every photo product is drawn this way instead of the sketch */
 const PH_ID = /^[\w-]{10,}$/, PH_SRC = /^assets\/img\/products\/[\w-]+\.(?:webp|jpe?g|png)$/;
@@ -194,7 +195,7 @@ function photoMock(p, w, mini, color) {
   const blend = f.blend === 'normal' ? 'normal' : f.blend === 'auto' ? (lum(hex || '#ffffff') > .55 ? 'multiply' : 'normal') : 'multiply';
   const ax = fx / 100 * W, ay = fy / 100 * H, aw = fwf / 100 * W, ah = fh / 100 * H, n1 = v => v.toFixed(1);
   if (!wrap) {
-    const art = svg('image', { class: 'pm-art', href: artOf(w), x: n1(ax), y: n1(ay), width: n1(aw), height: n1(ah), preserveAspectRatio: 'xMidYMid meet' });
+    const art = svg('image', { class: 'pm-art', href: artOf(w), x: n1(ax), y: n1(ay), width: n1(aw), height: n1(ah), preserveAspectRatio: fillArt ? 'xMidYMid slice' : 'xMidYMid meet' });
     if (blend === 'multiply') art.style.mixBlendMode = 'multiply';
     root.appendChild(art); return root;
   }
@@ -212,11 +213,11 @@ function photoMock(p, w, mini, color) {
     const s0 = AC + R * t0 - ax; if (s0 + sw < 0 || s0 > aw) continue;     // this part of the circle has no print
     const over = 4, vw = sw * (dw + over) / dw, dy = cv * Math.cos((t0 + t1) / 2);
     strips.appendChild(svg('svg', { x: n1(d0), y: n1(ay + dy), width: (dw + over).toFixed(2), height: n1(ah), viewBox: `${s0.toFixed(2)} 0 ${vw.toFixed(2)} ${n1(ah)}`, preserveAspectRatio: 'none' },
-      [svg('image', { class: 'pm-art', href, x: 0, y: 0, width: n1(aw), height: n1(ah), preserveAspectRatio: 'xMidYMid meet' })]));
+      [svg('image', { class: 'pm-art', href, x: 0, y: 0, width: n1(aw), height: n1(ah), preserveAspectRatio: fillArt ? 'xMidYMid slice' : 'xMidYMid meet' })]));
   }
   g.appendChild(strips);
   // the shading covers the artwork only: where the work sits inside the print area (it keeps its own proportions), mapped onto the cylinder
-  const war = showCut ? ar : (+w.r > 0 ? +w.r : ar), pw = war > ar ? aw : ah * war, ph = war > ar ? aw / war : ah, px = ax + (aw - pw) / 2, py = ay + (ah - ph) / 2;
+  const war = showCut || fillArt ? ar : (+w.r > 0 ? +w.r : ar), pw = war > ar ? aw : ah * war, ph = war > ar ? aw / war : ah, px = ax + (aw - pw) / 2, py = ay + (ah - ph) / 2;
   const onCyl = s => C + R * Math.sin(Math.max(-Math.PI / 2, Math.min(Math.PI / 2, (s - AC) / R))), sx0 = onCyl(px), sx1 = onCyl(px + pw);
   if (sx1 - sx0 > 1) g.appendChild(svg('rect', { x: n1(sx0), y: n1(py), width: n1(sx1 - sx0), height: n1(ph + cv), fill: `url(#${gid})` }));
   root.appendChild(g); return root;
@@ -224,6 +225,7 @@ function photoMock(p, w, mini, color) {
 
 function mockup(w, c, mini) {
   showCut = !mini && S.design === 'cut' && !!S.prev && cutAllowed(c);
+  fillArt = !showCut && drink(c.p) && !!c.p.cutout && offShape(c.p, w, areaOf(c.p, c.size)) && (mini || S.design === 'cut');   // small cards and the moment before the detail is ready
   const box = el('div', { class: 'pm pm-' + c.p.kind + (mini ? ' pm-mini' : '') });
   const img = () => el('img', { class: 'pm-art', src: artOf(w), alt: '', draggable: 'false' });
   if (photoOn(c.p, c.color)) { box.appendChild(photoMock(c.p, w, mini, c.color)); }
@@ -241,7 +243,7 @@ function mockup(w, c, mini) {
     box.appendChild(el('div', { class: 'pm-paper', style: `height:${ph.toFixed(1)}%;aspect-ratio:${s.w} / ${s.h}` }, img()));
     if (!mini) box.appendChild(el('span', { class: 'pm-size mono', text: s.label || s.key }));
   }
-  showCut = false; return box;
+  showCut = false; fillArt = false; return box;
 }
 
 /* ───────────── the panel ───────────── */
