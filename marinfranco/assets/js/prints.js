@@ -184,7 +184,7 @@ function photoMock(p, w, mini, color) {
   const [cx, cy, cw, ch] = f.clip.map(Number), X = cx / 100 * W, Y = cy / 100 * H, R = cw / 100 * W / 2, CH = ch / 100 * H, C = X + R;
   const cv = Math.max(0, Math.min(10, +f.curve || 0)) / 100 * H, ry = Math.max(cv, .01), AC = ax + aw / 2, N = mini ? 20 : 44, cid = rid('pc'), gid = rid('pg');
   defs.appendChild(svg('clipPath', { id: cid }, [svg('path', { d: `M${n1(X)} ${n1(Y)}A${n1(R)} ${n1(ry)} 0 0 0 ${n1(X + 2 * R)} ${n1(Y)}L${n1(X + 2 * R)} ${n1(Y + CH)}A${n1(R)} ${n1(ry)} 0 0 1 ${n1(X)} ${n1(Y + CH)}Z` })]));
-  defs.appendChild(svg('linearGradient', { id: gid, x1: 0, y1: 0, x2: 1, y2: 0 }, [[0, '#000', .3], [.14, '#000', .08], [.27, '#fff', 0], [.33, '#fff', .2], [.4, '#fff', 0], [.7, '#000', 0], [.88, '#000', .1], [1, '#000', .34]]
+  defs.appendChild(svg('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse', x1: n1(X), y1: 0, x2: n1(X + 2 * R), y2: 0 }, [[0, '#000', .3], [.14, '#000', .08], [.27, '#fff', 0], [.33, '#fff', .2], [.4, '#fff', 0], [.7, '#000', 0], [.88, '#000', .1], [1, '#000', .34]]
     .map(([o, c, a]) => svg('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }))));
   const g = svg('g', { 'clip-path': `url(#${cid})` }), strips = svg('g', {}), href = artOf(w);
   if (blend === 'multiply') strips.style.mixBlendMode = 'multiply';
@@ -196,7 +196,10 @@ function photoMock(p, w, mini, color) {
       [svg('image', { class: 'pm-art', href, x: 0, y: 0, width: n1(aw), height: n1(ah), preserveAspectRatio: 'xMidYMid meet' })]));
   }
   g.appendChild(strips);
-  g.appendChild(svg('rect', { x: n1(X), y: n1(ay), width: n1(2 * R), height: n1(ah + cv), fill: `url(#${gid})` }));
+  // the shading covers the artwork only: where the work sits inside the print area (it keeps its own proportions), mapped onto the cylinder
+  const war = showCut ? ar : (+w.r > 0 ? +w.r : ar), pw = war > ar ? aw : ah * war, ph = war > ar ? aw / war : ah, px = ax + (aw - pw) / 2, py = ay + (ah - ph) / 2;
+  const onCyl = s => C + R * Math.sin(Math.max(-Math.PI / 2, Math.min(Math.PI / 2, (s - AC) / R))), sx0 = onCyl(px), sx1 = onCyl(px + pw);
+  if (sx1 - sx0 > 1) g.appendChild(svg('rect', { x: n1(sx0), y: n1(py), width: n1(sx1 - sx0), height: n1(ph + cv), fill: `url(#${gid})` }));
   root.appendChild(g); return root;
 }
 

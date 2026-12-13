@@ -21,9 +21,11 @@ window.CV_DEFAULT = {
 // clip = the visible side of a round product [x, y, w, h] in %, curve = how much the print bends on a round product (% of the photo height),
 // ar = width / height of the print area when the product has none set, tint = a neutral photo coloured in the chosen colour (colours without their own photo),
 // accent = a second, transparent picture of the coloured parts only (the inside and handle of a mug), coloured in the chosen colour.
+// Print areas from Gelato: mug 11 oz (also colour inside) 200 × 96 mm and bottle 17 oz 87 × 110 mm, one side (support.gelato.com, printable area for mugs);
+// premium tote 25.4 × 25.4 cm and crewneck T-shirts 30.5 × 40.6 cm (gelato.com product pages); the Tee Jays 5162 hoodie is not confirmed.
 // cover = a finished example photo shown in the shop, work = the id of the work on it.
 (function () {
-  const P = 'assets/img/products/', TEE = { pa: 1, x: 33.75, y: 25, w: 32.5 };
+  const P = 'assets/img/products/', TEE = { pa: 1, x: 33.5, y: 25, w: 33 };
   window.PRODUCT_PHOTOS = [
     { match: 'flat_', photos: [{ src: P + 'poster.webp', pa: 1, x: 21.57, y: 9.14, w: 52.57, blend: 'multiply' }] },
     { match: 'gildan_5000', cover: { src: P + 'cover-tee.webp', work: 'dark-medieval-times-hstkveld' }, photos: [
@@ -38,8 +40,8 @@ window.CV_DEFAULT = {
       { src: P + 'tote-natural.webp', color: 'natural', pa: 0.574, x: 21.6, y: 52, w: 55.4, blend: 'multiply' },
       { src: P + 'tote-black.webp', color: 'black', pa: 0.5933, x: 23.6, y: 47, w: 53.9, blend: 'normal' }] },
     { match: 'mug_product_msz_11-oz', cover: { src: P + 'cover-mug.webp', work: 'los-angeles' }, photos: [
-      { src: P + 'mug-white.webp', accent: P + 'mug-accent.webp', pa: 1, x: -18.3, y: 28.5, w: 128.3, ar: 21 / 9, blend: 'multiply', clip: [20.7, 25.5, 50.3, 60], curve: 2.2 }] },
+      { src: P + 'mug-white.webp', accent: P + 'mug-accent.webp', pa: 1, x: -11.25, y: 28.5, w: 114.2, ar: 200 / 96, blend: 'multiply', clip: [20.7, 25.5, 50.3, 62], curve: 2.2 }] },
     { match: 'bottle_product_bsz_17-oz', cover: { src: P + 'cover-bottle.webp', work: 'tigrillo-lanudo-entre-heliconias' }, photos: [
-      { src: P + 'bottle-white.webp', pa: 1, x: 20.65, y: 31, w: 58.9, ar: 22 / 19, blend: 'multiply', clip: [40.6, 30, 19, 53], curve: 0.8 }] }
+      { src: P + 'bottle-white.webp', pa: 1, x: 37.65, y: 45, w: 24.9, ar: 87 / 110, blend: 'multiply', clip: [40.6, 30, 19, 53], curve: 0.8 }] }
   ];
 })();
