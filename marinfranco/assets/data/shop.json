@@ -114,7 +114,7 @@
           "es": "Camiseta",
           "de": "T-Shirt"
         },
-        "skuTemplate": "apparel_product_gca_t-shirt_gsc_crewneck_gcu_unisex_gqa_heavy-weight_gsi_{size}_gco_{color}_gpr_4-0_gildan_5000",
+        "skuTemplate": "apparel_product_gca_t-shirt_gsc_crewneck_gcu_unisex_gqa_heavy-weight_gsi_{size}_gco_{color}_gpr_4-0-dtf_gildan_5000",
         "shipEU": null,
         "shipExtra": null,
         "price": null,
@@ -166,7 +166,7 @@
           "es": "Sudadera con capucha",
           "de": "Kapuzenpullover"
         },
-        "skuTemplate": "apparel_product_gca_hoodie_gsc_pullover_gcu_unisex_gqa_prm_gsi_{size}_gco_{color}_gpr_4-0_tee-jays_5162",
+        "skuTemplate": "apparel_product_gca_hoodie_gsc_pullover_gcu_unisex_gqa_prm_gsi_{size}_gco_{color}_gpr_4-0-dtf_tee-jays_5162",
         "shipEU": null,
         "shipExtra": null,
         "price": null,
