@@ -15,3 +15,31 @@ window.CV_DEFAULT = {
   { y: 2009, title: 'Hvis lyset tar oss (If the light takes us)', what: 'drawings', kind: 'final', venue: 'Universidad de los Andes', place: 'Bogotá, Colombia' }
 ]
 };
+// Built-in product photos (assets/img/products/), found by the Gelato product code (skuTemplate). They win over photos stored with the data,
+// so new photos reach the site without pressing anything in the admin; a photo uploaded in the admin still wins over these.
+// Each photo: pa = width / height of the photo, x / y / w = the print area on the photo in % (a wrap print may be wider than the photo),
+// clip = the visible side of a round product [x, y, w, h] in %, curve = how much the print bends on a round product (% of the photo height),
+// ar = width / height of the print area when the product has none set, tint = a neutral photo coloured in the chosen colour (colours without their own photo),
+// accent = a second, transparent picture of the coloured parts only (the inside and handle of a mug), coloured in the chosen colour.
+// cover = a finished example photo shown in the shop, work = the id of the work on it.
+(function () {
+  const P = 'assets/img/products/', TEE = { pa: 1, x: 33.75, y: 25, w: 32.5 };
+  window.PRODUCT_PHOTOS = [
+    { match: 'flat_', photos: [{ src: P + 'poster.webp', pa: 1, x: 21.57, y: 9.14, w: 52.57, blend: 'multiply' }] },
+    { match: 'gildan_5000', cover: { src: P + 'cover-tee.webp', work: 'dark-medieval-times-hstkveld' }, photos: [
+      { src: P + 'tee-black.webp', color: 'black', ...TEE, blend: 'normal' }, { src: P + 'tee-white.webp', color: 'white', ...TEE, blend: 'multiply' },
+      { src: P + 'tee-dark-heather.webp', color: 'dark-heather', ...TEE, blend: 'normal' }, { src: P + 'tee-orange.webp', color: 'orange', ...TEE, blend: 'normal' },
+      { src: P + 'tee-irish-green.webp', color: 'irish-green', ...TEE, blend: 'normal' }, { src: P + 'tee-maroon.webp', color: 'maroon', ...TEE, blend: 'normal' },
+      { src: P + 'tee-tint.webp', tint: true, ...TEE, blend: 'auto' }] },
+    { match: 'tee-jays_5162', cover: { src: P + 'cover-hoodie.webp', work: 'bahia-solano' }, photos: [
+      { src: P + 'hoodie-black.webp', color: 'black', pa: 1, x: 43.7, y: 28, w: 13, blend: 'normal' },
+      { src: P + 'hoodie-powder-grey.webp', color: 'powder-grey', pa: 0.8003, x: 42.95, y: 24.7, w: 15, blend: 'normal' }] },
+    { match: 'tote-bag', photos: [
+      { src: P + 'tote-natural.webp', color: 'natural', pa: 0.574, x: 21.6, y: 52, w: 55.4, blend: 'multiply' },
+      { src: P + 'tote-black.webp', color: 'black', pa: 0.5933, x: 23.6, y: 47, w: 53.9, blend: 'normal' }] },
+    { match: 'mug_product_msz_11-oz', cover: { src: P + 'cover-mug.webp', work: 'los-angeles' }, photos: [
+      { src: P + 'mug-white.webp', accent: P + 'mug-accent.webp', pa: 1, x: -18.3, y: 28.5, w: 128.3, ar: 21 / 9, blend: 'multiply', clip: [20.7, 25.5, 50.3, 60], curve: 2.2 }] },
+    { match: 'bottle_product_bsz_17-oz', cover: { src: P + 'cover-bottle.webp', work: 'tigrillo-lanudo-entre-heliconias' }, photos: [
+      { src: P + 'bottle-white.webp', pa: 1, x: 20.65, y: 31, w: 58.9, ar: 22 / 19, blend: 'multiply', clip: [40.6, 30, 19, 53], curve: 0.8 }] }
+  ];
+})();

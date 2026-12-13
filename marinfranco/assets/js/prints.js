@@ -143,7 +143,8 @@ const artOf = w => showCut && S.prev ? S.prev : A.thumb(w);
 const PH_ID = /^[\w-]{10,}$/, PH_SRC = /^assets\/img\/products\/[\w-]+\.(?:webp|jpe?g|png)$/;
 // a product can have a photo uploaded in the admin (p.photo, in Google Drive) and built-in photos shipped with the site (p.photos, assets/img/products/);
 // a photo that shows one colour is used for that colour only, the uploaded one wins
-const photoList = p => p.kind === 'digital' ? [] : [p.photo, ...(Array.isArray(p.photos) ? p.photos : [])].filter(f => f && (PH_ID.test(f.drive || '') || PH_SRC.test(f.src || '')));
+const builtin = p => { const k = String(p.skuTemplate || ''); return (k && (window.PRODUCT_PHOTOS || []).find(e => e && e.match && k.includes(e.match))) || null; };   // site-defaults.js
+const photoList = p => p.kind === 'digital' ? [] : [p.photo, ...((builtin(p) || {}).photos || (Array.isArray(p.photos) ? p.photos : []))].filter(f => f && (PH_ID.test(f.drive || '') || PH_SRC.test(f.src || '')));
 function photoFor(p, c) {
   const all = photoList(p), keys = new Set((p.colors || []).map(x => x.key));
   return all.find(f => c && f.color === c.key) || all.find(f => !f.color || !c || !keys.has(f.color)) || null;
@@ -151,21 +152,52 @@ function photoFor(p, c) {
 const photoOn = (p, c) => !!photoFor(p, c);
 const defColor = p => { const f = photoList(p).find(x => x.color); return (p.colors || []).find(c => f && c.key === f.color) || (p.colors || [])[0] || null; };   // open on a colour that has a photo
 const photoAspect = p => { if (p.areaW > 0 && p.areaH > 0) return p.areaW / p.areaH; const z = (p.sizes || []).find(s => s.w > 0 && s.h > 0); return z ? z.w / z.h : 1; };
+const HEX6 = /^#[\da-f]{6}$/i, rid = p => p + Math.random().toString(36).slice(2, 7);
 function photoMock(p, w, mini, color) {
-  const f = photoFor(p, color), pa = f.pa > 0 ? +f.pa : 1, W = 1000, H = W / pa, ar = photoAspect(p);
+  const f = photoFor(p, color), pa = f.pa > 0 ? +f.pa : 1, W = 1000, H = W / pa, ar = f.ar > 0 ? +f.ar : photoAspect(p);
   const wrap = Array.isArray(f.clip) && f.clip.length === 4, cap = wrap ? 300 : 100;      // a wrap print (mug, bottle) may be wider than the photo; the clip shows the visible side
   const fw = Math.max(5, Math.min(cap, +f.w || 40)); let fh = fw * pa / ar; const fwf = fh > cap ? cap * ar / pa : fw; fh = Math.min(fh, cap);
   const fx = wrap ? Math.max(-200, Math.min(100, +f.x || 0)) : Math.max(0, Math.min(100 - fwf, +f.x || 0)), fy = wrap ? Math.max(-200, Math.min(100, +f.y || 0)) : Math.max(0, Math.min(100 - fh, +f.y || 0));
-  const root = svg('svg', { viewBox: `0 0 ${W} ${H.toFixed(1)}`, role: 'img', 'aria-label': prodLabel(p) + ' — ' + titleOf(w), class: 'pm-garment pm-ph' });
-  root.appendChild(svg('image', { href: f.src ? f.src : `https://lh3.googleusercontent.com/d/${f.drive}=w${mini ? 520 : 1100}`, x: 0, y: 0, width: W, height: H.toFixed(1), preserveAspectRatio: 'xMidYMid meet' }));
-  const art = svg('image', { class: 'pm-art', href: artOf(w), x: (fx / 100 * W).toFixed(1), y: (fy / 100 * H).toFixed(1), width: (fwf / 100 * W).toFixed(1), height: (fh / 100 * H).toFixed(1), preserveAspectRatio: 'xMidYMid meet' });
-  if (f.blend !== 'normal') art.style.mixBlendMode = 'multiply';
-  if (Array.isArray(f.clip) && f.clip.length === 4) {                         // only the visible part of a rounded product (mug, bottle) shows the artwork
-    const id = 'pc' + Math.random().toString(36).slice(2, 7), [cx, cy, cw, ch] = f.clip.map(Number);
-    root.appendChild(svg('defs', {}, [svg('clipPath', { id }, [svg('rect', { x: (cx / 100 * W).toFixed(1), y: (cy / 100 * H).toFixed(1), width: (cw / 100 * W).toFixed(1), height: (ch / 100 * H).toFixed(1), rx: (cw / 100 * W * .04).toFixed(1) })])]));
-    art.setAttribute('clip-path', `url(#${id})`);
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H.toFixed(1)}`, role: 'img', 'aria-label': prodLabel(p) + ' — ' + titleOf(w), class: 'pm-garment pm-ph' }), defs = svg('defs', {});
+  root.appendChild(defs);
+  const photo = svg('image', { href: f.src ? f.src : `https://lh3.googleusercontent.com/d/${f.drive}=w${mini ? 520 : 1100}`, x: 0, y: 0, width: W, height: H.toFixed(1), preserveAspectRatio: 'xMidYMid meet' });
+  const hex = color && HEX6.test(color.hex || '') ? color.hex : '';
+  const tint = (bg) => {                                                   // the chosen colour laid over a neutral picture, its folds and shadows kept
+    const id = rid('pt');
+    defs.appendChild(svg('filter', { id, x: 0, y: 0, width: 1, height: 1, 'color-interpolation-filters': 'sRGB' }, [
+      svg('feFlood', { 'flood-color': hex, result: 'c' }), svg('feBlend', { in: 'c', in2: 'SourceGraphic', mode: 'multiply', result: 'm' }), svg('feComposite', { in: 'm', in2: 'SourceAlpha', operator: 'in', result: 't' }),
+      ...(bg ? [svg('feFlood', { 'flood-color': '#ffffff', result: 'w' }), svg('feMerge', {}, [svg('feMergeNode', { in: 'w' }), svg('feMergeNode', { in: 't' })])] : [])]));
+    return `url(#${id})`;
+  };
+  if (f.tint && hex) photo.setAttribute('filter', tint(true));
+  root.appendChild(photo);
+  if (f.accent && hex && PH_SRC.test(f.accent)) root.appendChild(svg('image', { href: f.accent, x: 0, y: 0, width: W, height: H.toFixed(1), preserveAspectRatio: 'xMidYMid meet', filter: tint(false) }));
+  const blend = f.blend === 'normal' ? 'normal' : f.blend === 'auto' ? (lum(hex || '#ffffff') > .55 ? 'multiply' : 'normal') : 'multiply';
+  const ax = fx / 100 * W, ay = fy / 100 * H, aw = fwf / 100 * W, ah = fh / 100 * H, n1 = v => v.toFixed(1);
+  if (!wrap) {
+    const art = svg('image', { class: 'pm-art', href: artOf(w), x: n1(ax), y: n1(ay), width: n1(aw), height: n1(ah), preserveAspectRatio: 'xMidYMid meet' });
+    if (blend === 'multiply') art.style.mixBlendMode = 'multiply';
+    root.appendChild(art); return root;
   }
-  root.appendChild(art); return root;
+  // a round product (mug, bottle): the flat print is wrapped around a cylinder, so it narrows towards the sides and follows the curve of the rim;
+  // only the visible half shows, drawn in thin vertical strips, with a little shading and shine on top
+  const [cx, cy, cw, ch] = f.clip.map(Number), X = cx / 100 * W, Y = cy / 100 * H, R = cw / 100 * W / 2, CH = ch / 100 * H, C = X + R;
+  const cv = Math.max(0, Math.min(10, +f.curve || 0)) / 100 * H, ry = Math.max(cv, .01), AC = ax + aw / 2, N = mini ? 20 : 44, cid = rid('pc'), gid = rid('pg');
+  defs.appendChild(svg('clipPath', { id: cid }, [svg('path', { d: `M${n1(X)} ${n1(Y)}A${n1(R)} ${n1(ry)} 0 0 0 ${n1(X + 2 * R)} ${n1(Y)}L${n1(X + 2 * R)} ${n1(Y + CH)}A${n1(R)} ${n1(ry)} 0 0 1 ${n1(X)} ${n1(Y + CH)}Z` })]));
+  defs.appendChild(svg('linearGradient', { id: gid, x1: 0, y1: 0, x2: 1, y2: 0 }, [[0, '#000', .3], [.14, '#000', .08], [.27, '#fff', 0], [.33, '#fff', .2], [.4, '#fff', 0], [.7, '#000', 0], [.88, '#000', .1], [1, '#000', .34]]
+    .map(([o, c, a]) => svg('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }))));
+  const g = svg('g', { 'clip-path': `url(#${cid})` }), strips = svg('g', {}), href = artOf(w);
+  if (blend === 'multiply') strips.style.mixBlendMode = 'multiply';
+  for (let k = 0; k < N; k++) {
+    const t0 = -Math.PI / 2 + k * Math.PI / N, t1 = t0 + Math.PI / N, d0 = C + R * Math.sin(t0), dw = R * (Math.sin(t1) - Math.sin(t0)), sw = R * Math.PI / N;
+    const s0 = AC + R * t0 - ax; if (s0 + sw < 0 || s0 > aw) continue;     // this part of the circle has no print
+    const over = 4, vw = sw * (dw + over) / dw, dy = cv * Math.cos((t0 + t1) / 2);
+    strips.appendChild(svg('svg', { x: n1(d0), y: n1(ay + dy), width: (dw + over).toFixed(2), height: n1(ah), viewBox: `${s0.toFixed(2)} 0 ${vw.toFixed(2)} ${n1(ah)}`, preserveAspectRatio: 'none' },
+      [svg('image', { class: 'pm-art', href, x: 0, y: 0, width: n1(aw), height: n1(ah), preserveAspectRatio: 'xMidYMid meet' })]));
+  }
+  g.appendChild(strips);
+  g.appendChild(svg('rect', { x: n1(X), y: n1(ay), width: n1(2 * R), height: n1(ah + cv), fill: `url(#${gid})` }));
+  root.appendChild(g); return root;
 }
 
 function mockup(w, c, mini) {
@@ -427,10 +459,14 @@ function showcase(box) {
   box.hidden = !(SHOP.podReady && prods.length && pool.length);
   if (box.hidden || !grid) return;
   grid.replaceChildren();
-  prods.forEach((p, i) => {
-    const w = pool[i % pool.length], first = { p, size: sizesOf(p)[0] || null, color: defColor(p) };
+  const covers = new Set(prods.map(p => !p.photo && ((builtin(p) || {}).cover || {}).work).filter(Boolean)), free = pool.filter(w => !covers.has(w.id));
+  const pick = free.length ? free : pool; let k = 0;                          // the drawn examples use works the cover photos don't show
+  prods.forEach(p => {
+    const w = pick[k++ % pick.length], first = { p, size: sizesOf(p)[0] || null, color: defColor(p) };
     const lowest = Math.min(...(sizesOf(p).length ? sizesOf(p).map(s => unitOf(p, s)) : [unitOf(p)]));
-    const b = el('button', { type: 'button', class: 'pr-card pod-show-card' }, [mockup(w, first, true), el('span', { class: 'pr-card-t', text: prodLabel(p) }), el('span', { class: 'pr-card-p', text: t('prints.from', { price: money(lowest) }) }), el('span', { class: 'pod-show-ex', text: t('prints.show.example', { title: titleOf(w) }) })]);
+    const cv = !p.photo && (builtin(p) || {}).cover, cw = cv && PH_SRC.test(cv.src || '') ? A.allWorks().find(x => x.id === cv.work) : null;   // a finished example photo, when there is one
+    const pic = cw ? el('div', { class: 'pm pm-mini pm-cover' }, el('img', { src: cv.src, alt: prodLabel(p) + ' — ' + titleOf(cw), loading: 'lazy', decoding: 'async' })) : mockup(w, first, true);
+    const b = el('button', { type: 'button', class: 'pr-card pod-show-card' }, [pic, el('span', { class: 'pr-card-t', text: prodLabel(p) }), el('span', { class: 'pr-card-p', text: t('prints.from', { price: money(lowest) }) }), el('span', { class: 'pod-show-ex', text: t('prints.show.example', { title: titleOf(cw || w) }) })]);
     b.addEventListener('click', () => pickWork(p.id));
     grid.appendChild(b);
   });
