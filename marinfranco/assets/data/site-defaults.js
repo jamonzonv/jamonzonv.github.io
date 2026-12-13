@@ -43,6 +43,6 @@ window.CV_DEFAULT = {
     { match: 'mug_product_msz_11-oz', cover: { src: P + 'cover-mug.webp', work: 'los-angeles' }, photos: [
       { src: P + 'mug-white.webp', accent: P + 'mug-accent.webp', pa: 1, x: -11.25, y: 28.5, w: 114.2, ar: 200 / 96, blend: 'multiply', clip: [20.7, 25.5, 50.3, 62], curve: 2.2 }] },
     { match: 'bottle_product_bsz_17-oz', cover: { src: P + 'cover-bottle.webp', work: 'tigrillo-lanudo-entre-heliconias' }, photos: [
-      { src: P + 'bottle-white.webp', pa: 1, x: 37.65, y: 45, w: 24.9, ar: 87 / 110, blend: 'multiply', clip: [40.6, 30, 19, 53], curve: 0.8 }] }
+      { src: P + 'bottle-white.webp', pa: 1, x: 37.65, y: 50, w: 24.9, ar: 87 / 110, blend: 'multiply', clip: [40.6, 30, 19, 53], curve: 0.8 }] }
   ];
 })();
