@@ -54,7 +54,7 @@ details{margin:.8rem 0}summary{cursor:pointer;font-weight:600}
 <li>Click inside the empty code area and press <kbd>Ctrl</kbd>+<kbd>V</kbd> (paste). Many lines appear.</li>
 <li>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save.</li>
 </ol>
-<p class="small">This is code version <b>1.3.0</b> (612 lines). On a Mac use <kbd>Cmd</kbd> instead of <kbd>Ctrl</kbd>.</p>
+<p class="small">This is code version <b>1.4.0</b> (858 lines). On a Mac use <kbd>Cmd</kbd> instead of <kbd>Ctrl</kbd>.</p>
 <details><summary>Show the code (you do not have to read it)</summary><textarea id="code" class="code" readonly spellcheck="false">
 /**
  * Andrés Felipe Marín — site backend.  A free Google Apps Script web app (no server, no card, no domain).
@@ -65,13 +65,14 @@ details{margin:.8rem 0}summary{cursor:pointer;font-weight:600}
  *   health    shows which settings are in place (no secrets)
  *   verify    certificate lookup for numbered digital editions
  *   site      the published website data (prices, availability, texts, new works): the site reads it, the admin writes it
- *   admin_*   sign-in, save, image upload, originals list, history and restore for the admin page (needs ADMIN_KEY)
+ *   admin_*   sign-in, save, image upload, originals list, history and restore for the admin page (needs ADMIN_KEY);
+ *             orders (status from PayPal and Gelato), invoices, bookkeeping entries with receipts, a new admin password
  *
  * Setup: backend/SETUP.md.  Secrets live in Project Settings → Script properties, never in this file or on the site.
  * Everything here runs on Google's servers under the account that deploys it.
  */
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const EU = ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE'];
 const FILE_OK = /\.(jpe?g|png|webp|gif|heic|heif|avif|pdf)$/i;
 const LIMITS = { files: 6, fileBytes: 9 * 1048576, totalBytes: 14 * 1048576, message: 8000, perEmailPerHour: 4, allPerHour: 40 };
@@ -101,6 +102,12 @@ function doPost(e) {
       case 'admin_originals': return json_(adminOriginals_(b));
       case 'admin_history': return json_(adminHistory_(b));
       case 'admin_restore': return json_(adminRestore_(b));
+      case 'admin_orders': return json_(adminOrders_(b));
+      case 'admin_invoice': return json_(adminInvoice_(b));
+      case 'admin_password': return json_(adminPassword_(b));
+      case 'admin_books': return json_(adminBooks_(b));
+      case 'admin_book_add': return json_(adminBookAdd_(b));
+      case 'admin_book_void': return json_(adminBookVoid_(b));
       default: return json_({ ok: false, error: 'unknown_action' });
     }
   } catch (err) { return json_(fail_(err)); }
@@ -294,7 +301,9 @@ function captureOrder_(b) {
     if (cap.code &gt;= 300 || !cap.json || cap.json.status !== 'COMPLETED') throw err_('paypal_capture', cap.text);
     const buyer = { name: (ship.name &amp;&amp; ship.name.full_name) || (ord.payer &amp;&amp; ord.payer.name &amp;&amp; [ord.payer.name.given_name, ord.payer.name.surname].filter(Boolean).join(' ')) || '', email: (ord.payer &amp;&amp; ord.payer.email_address) || '', phone: (ord.payer &amp;&amp; ord.payer.phone &amp;&amp; ord.payer.phone.phone_number &amp;&amp; ord.payer.phone.phone_number.national_number) || '', address: addr };
     const desc = String(pu.description || ''), title = desc.indexOf(' — ') &gt; -1 ? desc.split(' — ').slice(1).join(' — ') : desc;   // set by us in createOrder_, not by the browser
-    const result = fulfil_(id, q, z, shop, buyer, { title });
+    const c0 = (((cap.json.purchase_units || [])[0] || {}).payments || {}).captures, c1 = (c0 &amp;&amp; c0[0]) || {};
+    const fee = c1.seller_receivable_breakdown &amp;&amp; c1.seller_receivable_breakdown.paypal_fee;
+    const result = fulfil_(id, q, z, shop, buyer, { title, capture: c1.id || '', fee: fee ? Number(fee.value) || 0 : '' });
     setProp_('o_' + id, JSON.stringify(result));
     return Object.assign({ ok: true }, result);
   } finally { lock.releaseLock(); }
@@ -435,17 +444,22 @@ function fulfil_(paypalId, q, z, shop, buyer, req) {
       else { res.status = 'failed'; res.note = 'The print partner refused the order: ' + String(printOrder.text).slice(0, 400); }
     }
   } catch (e) { res.status = 'failed'; res.note = 'Could not reach the print partner: ' + (e.code || e.message) + (e.detail ? ' (' + e.detail + ')' : ''); }
-  try { ledger_([new Date(), ref, paypalId, res.status, title, z.prod.id, z.sku, z.qty, z.total, z.currency, buyer.name, buyer.email, JSON.stringify(buyer.address), res.partnerId || '', res.note, z.design]); } catch (e) { console.error(e); }
+  let inv = null;
+  try { inv = makeInvoice_(invoiceOf_(ref, paypalId, req &amp;&amp; req.capture, q, z, buyer, title), shop); res.invoice = inv.no; res.invoicePdf = inv.pdf; res.attachments = (res.attachments || []).concat([inv.pdf]); }
+  catch (e) { console.error('invoice: ' + (e.stack || e)); res.note = (res.note ? res.note + ' ' : '') + 'The invoice could not be made (make it in the admin, Orders tab).'; }
+  const item = invoiceOf_(ref, paypalId, '', q, z, buyer, title).lines[0].desc;
+  try { ledger_([new Date(), ref, paypalId, res.status, title, z.prod.id, z.sku, z.qty, z.total, z.currency, buyer.name, buyer.email, JSON.stringify(buyer.address), res.partnerId || '', res.note, z.design,
+    inv ? inv.no : '', inv ? inv.id : '', (req &amp;&amp; req.capture) || '', req &amp;&amp; req.fee !== undefined ? req.fee : '', 'COMPLETED', '', z.digital ? 'digital' : '', '', '', new Date(), q.lang, item, z.unit, z.ship, prop_('PAYPAL_MODE', 'sandbox') === 'live' ? 'live' : 'sandbox']); } catch (e) { console.error(e); }
   try { mailOrder_(res, ref, paypalId, q, z, shop, buyer, title, partner); } catch (e) { console.error(e); }
-  delete res.attachments;                                                     // blobs must not end up in the stored result
+  delete res.attachments; delete res.invoicePdf;                              // blobs must not end up in the stored result
   return res;
 }
 
 /* ───────────── e-mails and ledger ───────────── */
 const T = {
-  en: { subj: 'Your order', hello: 'Thank you for your order.', ship: 'Andrés will have it made and shipped to the address you gave PayPal. You will receive tracking information from the print partner when it ships.', digital: 'Your numbered digital edition and its certificate are attached.', terms: 'Terms, withdrawal information and the model withdrawal form', total: 'Total paid', item: 'Item', ref: 'Order reference', bye: 'Questions? Just reply to this e-mail.' },
-  es: { subj: 'Tu pedido', hello: 'Gracias por tu pedido.', ship: 'Andrés lo hará producir y enviar a la dirección que indicaste en PayPal. Recibirás el seguimiento del socio de impresión cuando se envíe.', digital: 'Adjuntamos tu edición digital numerada y su certificado.', terms: 'Condiciones, información sobre el desistimiento y formulario modelo de desistimiento', total: 'Total pagado', item: 'Artículo', ref: 'Referencia del pedido', bye: '¿Dudas? Responde a este correo.' },
-  de: { subj: 'Ihre Bestellung', hello: 'Vielen Dank für Ihre Bestellung.', ship: 'Andrés lässt sie anfertigen und an die bei PayPal angegebene Adresse versenden. Die Sendungsverfolgung erhalten Sie vom Druckpartner, sobald versandt wird.', digital: 'Ihre nummerierte digitale Edition und das Zertifikat sind angehängt.', terms: 'AGB, Widerrufsbelehrung und Muster-Widerrufsformular', total: 'Gesamtbetrag', item: 'Artikel', ref: 'Bestellnummer', bye: 'Fragen? Antworten Sie einfach auf diese E-Mail.' }
+  en: { inv: 'Your invoice {n} is attached (PDF).', subj: 'Your order', hello: 'Thank you for your order.', ship: 'Andrés will have it made and shipped to the address you gave PayPal. You will receive tracking information from the print partner when it ships.', digital: 'Your numbered digital edition and its certificate are attached.', terms: 'Terms, withdrawal information and the model withdrawal form', total: 'Total paid', item: 'Item', ref: 'Order reference', bye: 'Questions? Just reply to this e-mail.' },
+  es: { inv: 'Adjuntamos tu factura {n} (PDF).', subj: 'Tu pedido', hello: 'Gracias por tu pedido.', ship: 'Andrés lo hará producir y enviar a la dirección que indicaste en PayPal. Recibirás el seguimiento del socio de impresión cuando se envíe.', digital: 'Adjuntamos tu edición digital numerada y su certificado.', terms: 'Condiciones, información sobre el desistimiento y formulario modelo de desistimiento', total: 'Total pagado', item: 'Artículo', ref: 'Referencia del pedido', bye: '¿Dudas? Responde a este correo.' },
+  de: { inv: 'Ihre Rechnung {n} finden Sie im Anhang (PDF).', subj: 'Ihre Bestellung', hello: 'Vielen Dank für Ihre Bestellung.', ship: 'Andrés lässt sie anfertigen und an die bei PayPal angegebene Adresse versenden. Die Sendungsverfolgung erhalten Sie vom Druckpartner, sobald versandt wird.', digital: 'Ihre nummerierte digitale Edition und das Zertifikat sind angehängt.', terms: 'AGB, Widerrufsbelehrung und Muster-Widerrufsformular', total: 'Gesamtbetrag', item: 'Artikel', ref: 'Bestellnummer', bye: 'Fragen? Antworten Sie einfach auf diese E-Mail.' }
 };
 function mailOrder_(res, ref, paypalId, q, z, shop, buyer, title, partner) {
   const when = { sent: 'Sent to the print partner.', 'dry-run': 'TEST MODE: nothing was sent to the printer (set POD_LIVE to "yes" to go live).', failed: 'ACTION NEEDED: the order was NOT placed with the printer. The customer has paid. Place it by hand (the print order is below) or refund in PayPal.', manual: 'Place this order by hand.', digital: 'Digital edition delivered by e-mail.' }[res.status];
@@ -454,6 +468,7 @@ function mailOrder_(res, ref, paypalId, q, z, shop, buyer, title, partner) {
     'Order ' + ref + '  (PayPal ' + paypalId + ')', 'Work: ' + title + '  [' + q.workId + ']',
     'Item: ' + (z.prod.label &amp;&amp; z.prod.label.en || z.prod.kind) + (z.size ? ' / ' + z.size.key : '') + (z.color ? ' / ' + z.color.key : '') + ' × ' + z.qty,
     'SKU: ' + z.sku + '  via ' + (z.prod.provider || '—'), 'Paid: ' + z.total.toFixed(2) + ' ' + z.currency + '  (items ' + (z.unit * z.qty).toFixed(2) + ' + shipping ' + z.ship.toFixed(2) + ')',
+    res.invoice ? 'Invoice: ' + res.invoice + '  (PDF attached here and to the customer\'s e-mail; Drive folder invoices)' : 'Invoice: none yet (make it in the admin, Orders tab)',
     'Customer: ' + buyer.name + ' &lt;' + buyer.email + '&gt;' + (buyer.phone ? '  ' + buyer.phone : ''),
     'Ship to: ' + [buyer.address.address_line_1, buyer.address.address_line_2, buyer.address.postal_code, buyer.address.admin_area_2, buyer.address.admin_area_1, buyer.address.country_code].filter(Boolean).join(', '),
     'Design: ' + (z.design === 'cut' ? 'a DETAIL chosen by the customer (image in the Drive folder cutouts, named paid-' + paypalId + '.jpg)' : 'the whole artwork'),
@@ -463,21 +478,17 @@ function mailOrder_(res, ref, paypalId, q, z, shop, buyer, title, partner) {
   if (partner &amp;&amp; res.status !== 'sent') lines.push('Print order (for a manual order):', JSON.stringify(partner.payload, null, 1));
   if (res.partnerId) lines.push('Partner order id: ' + res.partnerId);
   lines.push('', 'Before it ships: check the payment in PayPal, and send the customer the terms + withdrawal information if this e-mail was not sent to them (see README).');
-  MailApp.sendEmail({ to: owner_(), subject: (res.status === 'failed' ? '⚠ ' : '') + 'Shop order ' + ref + ' — ' + res.status, body: lines.filter(l =&gt; l !== undefined).join('\n') });
+  const own = { to: owner_(), subject: (res.status === 'failed' ? '⚠ ' : '') + 'Shop order ' + ref + ' — ' + res.status, body: lines.filter(l =&gt; l !== undefined).join('\n') };
+  if (res.invoicePdf) own.attachments = [res.invoicePdf];
+  MailApp.sendEmail(own);
   if (buyer.email) {
     const t = T[q.lang] || T.en, base = siteUrl_();
     const body = [t.hello, '', t.item + ': ' + title + ' — ' + (z.prod.label &amp;&amp; (z.prod.label[q.lang] || z.prod.label.en) || z.prod.kind) + (z.size ? ' (' + (z.size.label || z.size.key) + ')' : '') + (z.color ? ', ' + (z.color.label || z.color.key) : '') + ' × ' + z.qty,
-      t.total + ': ' + z.total.toFixed(2) + ' ' + z.currency, t.ref + ': ' + ref, '', z.digital ? t.digital : t.ship, '', t.terms + ': ' + base + '/legal.html#withdrawal', base + '/legal.html#terms', '', t.bye, 'Andrés Felipe Marín'].join('\n');
+      t.total + ': ' + z.total.toFixed(2) + ' ' + z.currency, t.ref + ': ' + ref, res.invoice ? t.inv.replace('{n}', res.invoice) : undefined, '', z.digital ? t.digital : t.ship, '', t.terms + ': ' + base + '/legal.html#withdrawal', base + '/legal.html#terms', '', t.bye, 'Andrés Felipe Marín'].filter(l =&gt; l !== undefined).join('\n');
     const opt = { to: buyer.email, replyTo: owner_(), name: 'Andrés Felipe Marín', subject: t.subj + ' ' + ref, body };
     if (res.attachments) opt.attachments = res.attachments;
     MailApp.sendEmail(opt);
   }
-}
-function ledger_(row) {
-  let id = prop_('LEDGER_ID'), ss;
-  if (id) ss = SpreadsheetApp.openById(id);
-  else { ss = SpreadsheetApp.create('Marín Franco — shop orders'); id = ss.getId(); setProp_('LEDGER_ID', id); ss.getActiveSheet().appendRow(['time', 'ref', 'paypal', 'status', 'work', 'product', 'sku', 'qty', 'total', 'currency', 'customer', 'email', 'address', 'partner id', 'note', 'design']); }
-  ss.getActiveSheet().appendRow(row);
 }
 
 /* ───────────── numbered digital editions + certificate ───────────── */
@@ -666,6 +677,241 @@ function masterGet_(p) {                                                     // 
   const it = sub_('masters').getFilesByName(id + '.jpg');
   if (!it.hasNext()) return { ok: false, error: 'no_master' };
   return { ok: true, mime: 'image/jpeg', b64: Utilities.base64Encode(it.next().getBlob().getBytes()) };
+}
+
+/* ───────────── orders, invoices and bookkeeping (admin) ─────────────
+ * The ledger spreadsheet "Marín Franco — shop orders" (LEDGER_ID) is the record of every paid order: one row each, written when the
+ * money is taken. The admin's Orders tab reads it and keeps the columns from "payment" on up to date from PayPal and Gelato.
+ * A second sheet "Bookkeeping" holds entries added by hand in the admin (expenses with their receipt, other income); receipts are
+ * kept in the Drive folder bookkeeping/&lt;year&gt;/, customer invoices (PDF) in invoices/&lt;year&gt;/. Nothing here is public. */
+const LEDGER_HEAD = ['time', 'ref', 'paypal', 'status', 'work', 'product', 'sku', 'qty', 'total', 'currency', 'customer', 'email', 'address', 'partner id', 'note', 'design',
+  'invoice', 'invoice file', 'capture id', 'paypal fee', 'payment', 'refunded', 'partner status', 'tracking', 'cost', 'checked', 'lang', 'item', 'unit', 'shipping', 'mode'];          // mode: PayPal sandbox (test) or live; empty = before 1.4.0, always a test
+const LC = {}; LEDGER_HEAD.forEach((h, i) =&gt; { LC[h] = i; });
+const BOOK_HEAD = ['id', 'date', 'type', 'category', 'party', 'description', 'amount', 'currency', 'receipt file', 'created', 'status', 'note'];
+const BOOK_CATS = { income: ['inc.shop', 'inc.originals', 'inc.commission', 'inc.other'], expense: ['exp.goods', 'exp.material', 'exp.fees', 'exp.shipping', 'exp.equipment', 'exp.software', 'exp.travel', 'exp.ads', 'exp.studio', 'exp.education', 'exp.other'] };
+const RECEIPT_OK = /^(application\/pdf|image\/(jpeg|png|webp|heic|heif))$/, RECEIPT_MAX = 15 * 1048576, FINAL_GELATO = /^(delivered|canceled|cancelled)$/;
+const ymd_ = d =&gt; Utilities.formatDate(d, 'Europe/Berlin', 'yyyy-MM-dd');
+
+function ledgerBook_() {
+  const id = prop_('LEDGER_ID');
+  if (id) return SpreadsheetApp.openById(id);
+  const ss = SpreadsheetApp.create('Marín Franco — shop orders'); setProp_('LEDGER_ID', ss.getId()); ss.getSheets()[0].appendRow(LEDGER_HEAD);
+  return ss;
+}
+function ledgerSheet_() {
+  const sh = ledgerBook_().getSheets()[0];
+  if (sh.getLastColumn() &lt; LEDGER_HEAD.length) sh.getRange(1, 1, 1, LEDGER_HEAD.length).setValues([LEDGER_HEAD]);   // a ledger from before 1.4.0 gets the new columns
+  return sh;
+}
+function ledger_(row) { const sh = ledgerSheet_(); while (row.length &lt; LEDGER_HEAD.length) row.push(''); sh.appendRow(row); }
+function bookSheet_() {
+  const ss = ledgerBook_(); let sh = ss.getSheetByName('Bookkeeping');
+  if (!sh) { sh = ss.insertSheet('Bookkeeping'); sh.appendRow(BOOK_HEAD); }
+  return sh;
+}
+function subIn_(dir, name) { const it = dir.getFoldersByName(name); return it.hasNext() ? it.next() : dir.createFolder(name); }
+const driveView_ = id =&gt; id ? 'https://drive.google.com/file/d/' + id + '/view' : '';
+
+/* ── customer invoices ── */
+const INV = {
+  de: { title: 'Rechnung', no: 'Rechnungsnummer', date: 'Rechnungsdatum', period: 'Leistungszeitraum', order: 'Bestellung', to: 'Rechnung an', pos: 'Pos.', desc: 'Beschreibung', qty: 'Menge', unit: 'Einzelpreis', sum: 'Betrag', ship: 'Versand', total: 'Gesamtbetrag', paid: 'Bezahlt am {d} per PayPal (Transaktion {t}).', exempt: 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).', incl: 'Im Gesamtbetrag sind {r} % Umsatzsteuer enthalten: {v}.', vatid: 'USt-IdNr./Steuernummer', outside: 'Es wird keine Umsatzsteuer der EU berechnet.', thanks: 'Vielen Dank für Ihren Einkauf.', months: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'] },
+  en: { title: 'Invoice', no: 'Invoice number', date: 'Invoice date', period: 'Delivery period', order: 'Order', to: 'Billed to', pos: 'No.', desc: 'Description', qty: 'Qty', unit: 'Unit price', sum: 'Amount', ship: 'Shipping', total: 'Total', paid: 'Paid on {d} with PayPal (transaction {t}).', exempt: 'No VAT is charged under the German small business scheme (§ 19 UStG).', incl: 'The total includes {r} % VAT: {v}.', vatid: 'VAT ID / tax number', outside: 'No EU VAT is charged.', thanks: 'Thank you for your purchase.', months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] },
+  es: { title: 'Factura', no: 'Número de factura', date: 'Fecha de factura', period: 'Periodo de entrega', order: 'Pedido', to: 'Facturado a', pos: 'Pos.', desc: 'Descripción', qty: 'Cant.', unit: 'Precio unitario', sum: 'Importe', ship: 'Envío', total: 'Total', paid: 'Pagado el {d} con PayPal (transacción {t}).', exempt: 'No se cobra IVA conforme al régimen alemán de pequeñas empresas (§ 19 UStG).', incl: 'El total incluye un {r} % de IVA: {v}.', vatid: 'NIF-IVA / número fiscal', outside: 'No se cobra IVA de la UE.', thanks: 'Gracias por tu compra.', months: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'] }
+};
+/** The next invoice number of the year: 2026-0001, 2026-0002 … without gaps (call it while holding the script lock). */
+function nextInvoiceNo_(d) {
+  const y = Utilities.formatDate(d, 'Europe/Berlin', 'yyyy'), k = 'inv_' + y, n = parseInt(prop_(k, '0'), 10) + 1;
+  setProp_(k, String(n));
+  return y + '-' + ('000' + n).slice(-4);
+}
+/** A PDF invoice for one paid order, saved in Drive invoices/&lt;year&gt;/. r = { ref, paypal, capture, date, lang, buyer: {name, address}, lines: [{desc, qty, unit}], ship, total, currency } */
+function makeInvoice_(r, shop) {
+  const t = INV[r.lang] || INV.en, s = (shop &amp;&amp; shop.seller) || {}, no = nextInvoiceNo_(r.date);
+  const money = v =&gt; Number(v || 0).toFixed(2).replace('.', r.lang === 'en' ? '.' : ',') + ' ' + (r.currency === 'EUR' ? '€' : r.currency);
+  const dd = Utilities.formatDate(r.date, 'Europe/Berlin', 'dd.MM.yyyy'), m = parseInt(Utilities.formatDate(r.date, 'Europe/Berlin', 'M'), 10) - 1;
+  const period = t.months[m] + ' ' + Utilities.formatDate(r.date, 'Europe/Berlin', 'yyyy');
+  const a = r.buyer.address || {}, to = [r.buyer.name, a.address_line_1, a.address_line_2, [a.postal_code, a.admin_area_2].filter(Boolean).join(' '), a.admin_area_1, a.country_code].filter(Boolean);
+  const from = [s.name, s.street, [s.postcode, s.city].filter(Boolean).join(' '), s.country].filter(Boolean);
+  const rows = r.lines.map((l, i) =&gt; `&lt;tr&gt;&lt;td&gt;${i + 1}&lt;/td&gt;&lt;td&gt;${esc_(l.desc)}&lt;/td&gt;&lt;td class="n"&gt;${l.qty}&lt;/td&gt;&lt;td class="n"&gt;${money(l.unit)}&lt;/td&gt;&lt;td class="n"&gt;${money(l.unit * l.qty)}&lt;/td&gt;&lt;/tr&gt;`).join('');
+  const ship = r.ship &gt; 0 ? `&lt;tr&gt;&lt;td&gt;${r.lines.length + 1}&lt;/td&gt;&lt;td&gt;${esc_(t.ship)}&lt;/td&gt;&lt;td class="n"&gt;1&lt;/td&gt;&lt;td class="n"&gt;${money(r.ship)}&lt;/td&gt;&lt;td class="n"&gt;${money(r.ship)}&lt;/td&gt;&lt;/tr&gt;` : '';
+  const rate = Number(s.vatRate) &gt; 0 ? Number(s.vatRate) : 19;
+  const vat = s.vat === 'exempt' ? t.exempt : s.vat === 'included' ? t.incl.replace('{r}', rate).replace('{v}', money(r.total - r.total / (1 + rate / 100))) : s.vat === 'outside' ? t.outside : '';
+  const html = `&lt;html&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;style&gt;
+body{font-family:Helvetica,Arial,sans-serif;font-size:10.5pt;color:#222;margin:40px}h1{font-size:20pt;font-weight:normal;margin:0 0 24px}
+.from{font-size:8.5pt;color:#666;border-bottom:1px solid #ccc;padding-bottom:4px;margin-bottom:6px}.meta td{padding:1px 14px 1px 0}
+table.items{width:100%;border-collapse:collapse;margin-top:26px}table.items th{text-align:left;border-bottom:1px solid #999;padding:5px 4px;font-weight:normal;color:#555}
+table.items td{border-bottom:1px solid #e3e3e3;padding:6px 4px;vertical-align:top}.n{text-align:right;white-space:nowrap}.tot td{border-bottom:none;font-weight:bold;padding-top:10px}
+.small{font-size:9pt;color:#444;margin-top:22px;line-height:1.5}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;
+&lt;div class="from"&gt;${esc_(from.join(' · '))}&lt;/div&gt;
+&lt;table style="width:100%"&gt;&lt;tr&gt;&lt;td style="vertical-align:top"&gt;${t.to}:&lt;br&gt;${to.map(esc_).join('&lt;br&gt;')}&lt;/td&gt;
+&lt;td style="vertical-align:top;text-align:right"&gt;&lt;b&gt;${esc_(s.name || '')}&lt;/b&gt;&lt;br&gt;${from.slice(1).map(esc_).join('&lt;br&gt;')}${s.email ? '&lt;br&gt;' + esc_(s.email) : ''}&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;h1 style="margin-top:34px"&gt;${t.title}&lt;/h1&gt;
+&lt;table class="meta"&gt;&lt;tr&gt;&lt;td&gt;${t.no}&lt;/td&gt;&lt;td&gt;&lt;b&gt;${no}&lt;/b&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;${t.date}&lt;/td&gt;&lt;td&gt;${dd}&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;${t.period}&lt;/td&gt;&lt;td&gt;${esc_(period)}&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;${t.order}&lt;/td&gt;&lt;td&gt;${esc_(r.ref)}&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;table class="items"&gt;&lt;tr&gt;&lt;th&gt;${t.pos}&lt;/th&gt;&lt;th&gt;${t.desc}&lt;/th&gt;&lt;th class="n"&gt;${t.qty}&lt;/th&gt;&lt;th class="n"&gt;${t.unit}&lt;/th&gt;&lt;th class="n"&gt;${t.sum}&lt;/th&gt;&lt;/tr&gt;${rows}${ship}
+&lt;tr class="tot"&gt;&lt;td&gt;&lt;/td&gt;&lt;td&gt;${t.total}&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;td class="n"&gt;${money(r.total)}&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;p class="small"&gt;${vat ? esc_(vat) + '&lt;br&gt;' : ''}${r.capture ? esc_(t.paid.replace('{d}', dd).replace('{t}', r.capture)) + '&lt;br&gt;' : ''}${s.vatId ? esc_(t.vatid) + ': ' + esc_(s.vatId) + '&lt;br&gt;' : ''}&lt;br&gt;${esc_(t.thanks)}&lt;/p&gt;
+&lt;/body&gt;&lt;/html&gt;`;
+  const name = (r.lang === 'de' ? 'Rechnung-' : r.lang === 'es' ? 'Factura-' : 'Invoice-') + no + '.pdf';
+  const pdf = Utilities.newBlob(html, 'text/html', 'invoice.html').getAs('application/pdf').setName(name);
+  const file = subIn_(sub_('invoices'), no.slice(0, 4)).createFile(pdf);
+  return { no, id: file.getId(), pdf };
+}
+/** Invoice lines of an order just paid. */
+function invoiceOf_(ref, paypalId, capture, q, z, buyer, title) {
+  const lab = (z.prod.label &amp;&amp; (z.prod.label[q.lang] || z.prod.label.en)) || z.prod.kind;
+  const desc = title + ' — ' + lab + (z.size ? ', ' + (z.size.label || z.size.key) : '') + (z.color ? ', ' + (z.color.label || z.color.key) : '') + (z.design === 'cut' &amp;&amp; !z.back ? ' (detail)' : '');
+  return { ref, paypal: paypalId, capture, date: new Date(), lang: q.lang, buyer, lines: [{ desc, qty: z.qty, unit: z.unit }], ship: z.ship, total: z.total, currency: z.currency };
+}
+
+/* ── the Orders tab ── */
+function rowOrder_(r) {
+  let addr = {}; try { addr = JSON.parse(r[LC.address] || '{}'); } catch (e) { /* old row */ }
+  let track = []; try { track = JSON.parse(r[LC.tracking] || '[]'); } catch (e) { /* none */ }
+  const num = v =&gt; (v === '' || v == null || isNaN(Number(v)) ? null : Number(v));
+  const t = r[LC.time] instanceof Date ? r[LC.time] : new Date(r[LC.time]);
+  return { time: isNaN(t) ? '' : t.toISOString(), ref: r[LC.ref], paypal: r[LC.paypal], status: r[LC.status], work: r[LC.work], product: r[LC.product], sku: r[LC.sku], qty: num(r[LC.qty]),
+    total: num(r[LC.total]), currency: r[LC.currency], customer: r[LC.customer], email: r[LC.email], country: addr.country_code || '', city: addr.admin_area_2 || '', partnerId: r[LC['partner id']], note: r[LC.note], design: r[LC.design],
+    invoice: r[LC.invoice], invoiceUrl: driveView_(r[LC['invoice file']]), capture: r[LC['capture id']], fee: num(r[LC['paypal fee']]), payment: r[LC.payment], refunded: num(r[LC.refunded]),
+    partnerStatus: r[LC['partner status']], tracking: track, cost: num(r[LC.cost]), checked: r[LC.checked] instanceof Date ? r[LC.checked].toISOString() : String(r[LC.checked] || ''), item: r[LC.item], test: r[LC.mode] !== 'live' };
+}
+/** What Gelato says about an order. The v4 order answer is read carefully: tracking may sit on items or on packages; costs come from its receipts. */
+function gelatoInfo_(j) {
+  const track = [], seen = {}, add = (c, u) =&gt; { c = String(c || ''); u = String(u || ''); if ((c || u) &amp;&amp; !seen[c + u]) { seen[c + u] = 1; track.push({ code: c, url: /^https?:\/\//.test(u) ? u : '' }); } };
+  (j.items || []).forEach(it =&gt; { (it.fulfillments || []).forEach(f =&gt; add(f.trackingCode, f.trackingUrl)); (it.packages || []).forEach(p =&gt; add(p.trackingCode, p.trackingUrl)); });
+  (j.packages || []).forEach(p =&gt; add(p.trackingCode, p.trackingUrl));
+  ((j.shipment || {}).packages || []).forEach(p =&gt; add(p.trackingCode, p.trackingUrl));
+  let cost = null;
+  (j.receipts || []).forEach(rc =&gt; { const v = Number(rc.totalInclVat != null ? rc.totalInclVat : rc.total); if (!isNaN(v)) cost = round2_((cost || 0) + (/refund/i.test(rc.transactionType || '') ? -Math.abs(v) : v)); });
+  return { status: String(j.fulfillmentStatus || j.status || '').toLowerCase(), track, cost };
+}
+/** Brings payment and production status of recent orders up to date (all at once, in parallel). force: also rows checked in the last 30 minutes. */
+function refreshOrders_(sh, vals, first, force) {
+  const now = Date.now(), reqs = [], jobs = [], gkey = prop_('GELATO_KEY');
+  const ppMode = prop_('PAYPAL_MODE', 'sandbox') === 'live' ? 'live' : 'sandbox';
+  let pptok = ''; try { pptok = prop_('PAYPAL_CLIENT_ID') ? ppToken_() : ''; } catch (e) { console.error('paypal token: ' + e); }
+  vals.forEach((r, i) =&gt; {
+    const t = new Date(r[LC.time]).getTime(), checked = r[LC.checked] ? new Date(r[LC.checked]).getTime() : 0;
+    if (!(now - t &lt; 400 * 86400000) || (!force &amp;&amp; now - checked &lt; 30 * 60000)) return;
+    const pid = String(r[LC['partner id']] || '');
+    if (pid &amp;&amp; gkey &amp;&amp; /^[\w-]{3,80}$/.test(pid) &amp;&amp; !FINAL_GELATO.test(String(r[LC['partner status']] || '')) &amp;&amp; String(r[LC.sku] || '') !== 'digital') {
+      jobs.push({ i, kind: 'gelato' }); reqs.push({ url: 'https://order.gelatoapis.com/v4/orders/' + encodeURIComponent(pid), headers: { 'X-API-KEY': gkey }, muteHttpExceptions: true });
+    }
+    const pp = String(r[LC.paypal] || '');
+    if (pptok &amp;&amp; /^[A-Z0-9]{10,32}$/i.test(pp) &amp;&amp; String(r[LC.payment] || '') !== 'REFUNDED' &amp;&amp; (r[LC.mode] === 'live' ? 'live' : 'sandbox') === ppMode) {   // a test payment cannot be looked up with live keys
+      jobs.push({ i, kind: 'paypal' }); reqs.push({ url: ppBase_() + '/v2/checkout/orders/' + pp, headers: { Authorization: 'Bearer ' + pptok }, muteHttpExceptions: true });
+    }
+  });
+  if (!reqs.length) return 0;
+  const LIMIT = 80, res = UrlFetchApp.fetchAll(reqs.slice(0, LIMIT));
+  res.forEach((rp, k) =&gt; {
+    const job = jobs[k], row = vals[job.i]; let j = null;
+    row[LC.checked] = new Date();                                             // only orders really asked about (at most LIMIT) count as checked
+    if (rp.getResponseCode() !== 200) return;
+    try { j = JSON.parse(rp.getContentText()); } catch (e) { return; }
+    if (job.kind === 'gelato') {
+      const g = gelatoInfo_(j);
+      if (g.status) row[LC['partner status']] = g.status;
+      if (g.track.length) row[LC.tracking] = JSON.stringify(g.track);
+      if (g.cost != null) row[LC.cost] = g.cost;
+    } else {
+      const pay = (j.purchase_units &amp;&amp; j.purchase_units[0] &amp;&amp; j.purchase_units[0].payments) || {}, cap = (pay.captures || [])[0];
+      if (cap) {
+        row[LC.payment] = cap.status || '';
+        if (!row[LC['capture id']]) row[LC['capture id']] = cap.id || '';
+        const fee = cap.seller_receivable_breakdown &amp;&amp; cap.seller_receivable_breakdown.paypal_fee;
+        if (fee &amp;&amp; row[LC['paypal fee']] === '') row[LC['paypal fee']] = Number(fee.value) || 0;
+      }
+      const refunded = (pay.refunds || []).reduce((s, x) =&gt; s + (x.status === 'COMPLETED' || !x.status ? Number(x.amount &amp;&amp; x.amount.value) || 0 : 0), 0);
+      row[LC.refunded] = refunded ? round2_(refunded) : '';
+    }
+  });
+  sh.getRange(first, 1, vals.length, LEDGER_HEAD.length).setValues(vals);
+  return Math.min(reqs.length, LIMIT);
+}
+function adminOrders_(b) {
+  adminCheck_(b.key);
+  const modes = { paypal: prop_('PAYPAL_MODE', 'sandbox'), gelatoDraft: prop_('GELATO_DRAFT', 'yes') === 'yes', live: prop_('POD_LIVE') === 'yes' };
+  if (!prop_('LEDGER_ID')) return Object.assign({ ok: true, orders: [], ledger: '' }, modes);
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    const sh = ledgerSheet_(), n = sh.getLastRow();
+    if (n &lt; 2) return Object.assign({ ok: true, orders: [], ledger: 'https://docs.google.com/spreadsheets/d/' + prop_('LEDGER_ID') }, modes);
+    const first = Math.max(2, n - 399), vals = sh.getRange(first, 1, n - first + 1, LEDGER_HEAD.length).getValues();
+    let checked = 0;
+    if (b.refresh) { try { checked = refreshOrders_(sh, vals, first, b.refresh === 'force'); } catch (e) { console.error('refresh: ' + e); } }
+    return Object.assign({ ok: true, orders: vals.map(rowOrder_).reverse(), checked, ledger: 'https://docs.google.com/spreadsheets/d/' + prop_('LEDGER_ID') }, modes);
+  } finally { lock.releaseLock(); }
+}
+/** An invoice for an order paid before invoices existed (or one whose invoice failed). */
+function adminInvoice_(b) {
+  adminCheck_(b.key);
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    const sh = ledgerSheet_(), n = sh.getLastRow(); if (n &lt; 2) throw err_('not_found');
+    const vals = sh.getRange(2, 1, n - 1, LEDGER_HEAD.length).getValues(), i = vals.findIndex(r =&gt; r[LC.ref] === String(b.ref || ''));
+    if (i &lt; 0) throw err_('not_found');
+    const r = vals[i];
+    if (r[LC.invoice]) return { ok: true, invoice: r[LC.invoice], url: driveView_(r[LC['invoice file']]) };
+    let addr = {}; try { addr = JSON.parse(r[LC.address] || '{}'); } catch (e) { /* none */ }
+    const shop = loadShop_(), prod = ((shop.pod || {}).products || []).find(p =&gt; p.id === r[LC.product]);
+    const lang = /^(en|es|de)$/.test(r[LC.lang]) ? r[LC.lang] : 'de', qty = Number(r[LC.qty]) || 1, total = Number(r[LC.total]) || 0;
+    const unit = r[LC.unit] !== '' &amp;&amp; r[LC.unit] != null ? Number(r[LC.unit]) : total / qty, ship = r[LC.shipping] !== '' &amp;&amp; r[LC.shipping] != null ? Number(r[LC.shipping]) : 0;
+    const desc = r[LC.item] || (r[LC.work] + ' — ' + ((prod &amp;&amp; prod.label &amp;&amp; (prod.label[lang] || prod.label.en)) || r[LC.product]));
+    const inv = makeInvoice_({ ref: r[LC.ref], paypal: r[LC.paypal], capture: r[LC['capture id']], date: new Date(r[LC.time]), lang, buyer: { name: r[LC.customer], address: addr }, lines: [{ desc, qty, unit }], ship, total, currency: r[LC.currency] || 'EUR' }, shop);
+    sh.getRange(i + 2, LC.invoice + 1, 1, 2).setValues([[inv.no, inv.id]]);
+    return { ok: true, invoice: inv.no, url: driveView_(inv.id) };
+  } finally { lock.releaseLock(); }
+}
+/** A new admin password; the old one is needed to set it. */
+function adminPassword_(b) {
+  adminCheck_(b.key);
+  throttle_('rl:pw', 10);
+  const k = String(b.newKey == null ? '' : b.newKey);
+  if (k.length &lt; 16 || k.length &gt; 200 || /[\u0000-\u001f\u007f]/.test(k)) throw err_('weak_key');
+  if (k === prop_('ADMIN_KEY')) throw err_('same_key');
+  setProp_('ADMIN_KEY', k);
+  return { ok: true };
+}
+
+/* ── bookkeeping (helper for the German "Anlage EÜR") ── */
+function adminBooks_(b) {
+  adminCheck_(b.key);
+  const year = String(parseInt(b.year, 10) || new Date().getFullYear()), inYear = d =&gt; { const t = d instanceof Date ? d : new Date(d); return !isNaN(t) &amp;&amp; Utilities.formatDate(t, 'Europe/Berlin', 'yyyy') === year; };
+  if (!prop_('LEDGER_ID')) return { ok: true, year, orders: [], entries: [] };
+  const sh = ledgerSheet_(), n = sh.getLastRow();
+  const orders = n &lt; 2 ? [] : sh.getRange(2, 1, n - 1, LEDGER_HEAD.length).getValues().filter(r =&gt; inYear(r[LC.time])).map(rowOrder_);
+  const bs = bookSheet_(), m = bs.getLastRow();
+  const entries = m &lt; 2 ? [] : bs.getRange(2, 1, m - 1, BOOK_HEAD.length).getValues().filter(r =&gt; inYear(r[1])).map(r =&gt; ({
+    id: r[0], date: r[1] instanceof Date ? ymd_(r[1]) : String(r[1]).slice(0, 10), type: r[2], category: r[3], party: r[4], description: r[5], amount: Number(r[6]) || 0, currency: r[7], receipt: driveView_(r[8]), status: r[10], note: r[11] }));
+  return { ok: true, year, orders, entries, folder: '' };
+}
+function adminBookAdd_(b) {
+  adminCheck_(b.key);
+  const e = b.entry || {}, type = e.type === 'income' ? 'income' : e.type === 'expense' ? 'expense' : '';
+  const date = String(e.date || ''), amount = round2_(Number(e.amount));
+  if (!type || BOOK_CATS[type].indexOf(e.category) &lt; 0 || !/^20\d\d-\d\d-\d\d$/.test(date) || isNaN(new Date(date)) || !(amount &gt; 0 &amp;&amp; amount &lt; 1e7)) throw err_('invalid');
+  const id = 'B' + Utilities.formatDate(new Date(), 'Europe/Berlin', 'yyyyMMddHHmmss') + Math.floor(Math.random() * 900 + 100);
+  let fileId = '';
+  if (b.file &amp;&amp; b.file.b64) {
+    const mime = String(b.file.mime || '');
+    if (!RECEIPT_OK.test(mime)) throw err_('bad_file');
+    const bytes = Utilities.base64Decode(String(b.file.b64));
+    if (!bytes.length || bytes.length &gt; RECEIPT_MAX) throw err_('too_big');
+    const ext = (clean_(b.file.name, 120).match(/\.(\w{2,5})$/) || [])[1] || (mime === 'application/pdf' ? 'pdf' : 'jpg');
+    const name = date + '_' + (clean_(e.party, 40).replace(/[^\wäöüÄÖÜß.-]+/g, '-') || type) + '_' + id + '.' + ext.toLowerCase();
+    fileId = subIn_(sub_('bookkeeping'), date.slice(0, 4)).createFile(Utilities.newBlob(bytes, mime, name)).getId();
+  }
+  bookSheet_().appendRow([id, date, type, e.category, clean_(e.party, 100), clean_(e.description, 300), amount, 'EUR', fileId, new Date(), 'ok', '']);
+  return { ok: true, id, receipt: driveView_(fileId) };
+}
+/** An entry is never deleted (the books must show what was changed): it is marked void, with the time. */
+function adminBookVoid_(b) {
+  adminCheck_(b.key);
+  const bs = bookSheet_(), m = bs.getLastRow(); if (m &lt; 2) throw err_('not_found');
+  const ids = bs.getRange(2, 1, m - 1, 1).getValues(), i = ids.findIndex(r =&gt; r[0] === String(b.id || ''));
+  if (i &lt; 0) throw err_('not_found');
+  bs.getRange(i + 2, 11, 1, 2).setValues([['void', 'voided ' + Utilities.formatDate(new Date(), 'Europe/Berlin', 'yyyy-MM-dd HH:mm')]]);
+  return { ok: true };
 }
 </textarea></details>
 </div>

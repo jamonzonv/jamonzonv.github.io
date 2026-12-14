@@ -24,7 +24,7 @@ const SHOP = {
 
 function world(extraProps) {
   const props = Object.assign({ OWNER_EMAIL: 'andres@example.com', SITE_URL: 'https://site.test', PAYPAL_MODE: 'sandbox', PAYPAL_CLIENT_ID: 'CLIENTID12345', PAYPAL_SECRET: 'sec', PRODIGI_KEY: 'pk', GELATO_KEY: 'gk' }, extraProps || {});
-  const cache = {}, mails = [], calls = [], rows = [], paypal = { orders: {} }, sleeps = [];
+  const cache = {}, mails = [], calls = [], rows = [], paypal = { orders: {} }, sleeps = [], gelato = {};
   /* a tiny in-memory Google Drive: folders hold folders and files; files have a name, content, sharing, trash flag */
   let fid = 0; const byId = {};
   const mkFile = (name, content, mime, parent) => { const f = { id: 'F' + (++fid), name, content: Buffer.isBuffer(content) ? content : Buffer.from(String(content)), mime, parent, trashed: false, sharing: null, created: new Date(Date.now() - 3600000 + fid * 1000) };
@@ -37,6 +37,13 @@ function world(extraProps) {
       createFile: (a, b2, c) => (typeof a === 'string' ? mkFile(a, b2, c || 'text/plain', d) : mkFile(a.name, a.bytes, a.type, d)), _d: d };
     if (parent) parent._dirs.push(o); byId[d.id] = { kind: 'dir', o }; return o; };
   const drive = { _root: null, createFolder: n => { const o = mkFolder(n, null); drive._root = o; return o; }, getFolderById: id => { if (!byId[id] || byId[id].kind !== 'dir') throw new Error('not found'); return byId[id].o; }, Access: { ANYONE_WITH_LINK: 'LINK' }, Permission: { VIEW: 'VIEW' } };
+  /* a tiny spreadsheet: sheets of rows (row 1 = header); "rows" is the first sheet (the order ledger) */
+  const mkSheet = (name, data) => ({ name, data, getName: () => name, appendRow(r) { data.push(r.slice()); }, getLastRow: () => data.length, getLastColumn: () => data.reduce((m, r) => Math.max(m, r.length), 0),
+    getRange(r, c, nr, nc) { nr = nr || 1; nc = nc || 1; return {
+      getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, k) => { const v = (data[r - 1 + i] || [])[c - 1 + k]; return v === undefined ? '' : v; })),
+      setValues: v => v.forEach((row, i) => row.forEach((x, k) => { while (data.length < r + i) data.push([]); data[r - 1 + i][c - 1 + k] = x; })) }; } });
+  const sheets = [mkSheet('Sheet1', rows)];
+  const book = { getId: () => 'SHEET1', getSheets: () => sheets, getActiveSheet: () => sheets[0], getSheetByName: n => sheets.find(x => x.name === n) || null, insertSheet: n => { const x = mkSheet(n, []); sheets.push(x); return x; } };
   const resp = (code, body) => ({ getResponseCode: () => code, getContentText: () => typeof body === 'string' ? body : JSON.stringify(body), getBlob: () => blob(Buffer.from('JPEGDATA'), 'image/jpeg', 'x.jpg') });
   const blob = (bytes, type, name) => ({ bytes, type, name, setName(n) { this.name = n; return this; }, getAs(t) { return blob(Buffer.from('%PDF'), t, this.name); } });
   const ctx = {
@@ -47,14 +54,15 @@ function world(extraProps) {
     DriveApp: drive,
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     MailApp: { sendEmail: o => mails.push(o), getRemainingDailyQuota: () => 99 },
-    SpreadsheetApp: { create: () => ({ getId: () => 'SHEET1', getActiveSheet: () => ({ appendRow: r => rows.push(r) }) }), openById: () => ({ getActiveSheet: () => ({ appendRow: r => rows.push(r) }) }) },
+    SpreadsheetApp: { create: () => book, openById: id => { if (id !== 'SHEET1') throw new Error('no sheet'); return book; } },
     Utilities: {
       base64Encode: s => Buffer.from(s).toString('base64'), base64Decode: s => [...Buffer.from(s, 'base64')],
       newBlob: (bytes, type, name) => blob(Buffer.from(bytes), type, name), getUuid: () => 'uuid-' + Math.random().toString(16).slice(2),
       computeHmacSha256Signature: (m, k) => [...require('crypto').createHmac('sha256', k).update(m).digest()].map(b => (b > 127 ? b - 256 : b)),
-      formatDate: () => '2026-12-04', sleep: ms => sleeps.push(ms)
+      formatDate: (d, tz, f) => { const p = n => String(n).padStart(2, '0'); return f.replace('yyyy', d.getUTCFullYear()).replace('MM', p(d.getUTCMonth() + 1)).replace('dd', p(d.getUTCDate())).replace('HH', p(d.getUTCHours())).replace('mm', p(d.getUTCMinutes())).replace('ss', p(d.getUTCSeconds())).replace(/\bM\b/, d.getUTCMonth() + 1); }, sleep: ms => sleeps.push(ms)
     },
     UrlFetchApp: {
+      fetchAll(reqs) { return reqs.map(q => ctx.UrlFetchApp.fetch(q.url, q)); },
       fetch(url, o) {
         o = o || {}; calls.push({ url, method: (o.method || 'get').toLowerCase(), headers: o.headers || {}, body: o.payload });
         if (url.startsWith('https://site.test/assets/data/shop.json')) return resp(200, SHOP);
@@ -66,11 +74,13 @@ function world(extraProps) {
           return resp(201, { id, status: 'CREATED' });
         }
         let m = url.match(/\/v2\/checkout\/orders\/(\w+)\/capture$/);
-        if (m) { paypal.orders[m[1]].status = 'COMPLETED'; return resp(201, { status: 'COMPLETED', id: m[1] }); }
+        if (m) { const o = paypal.orders[m[1]]; o.status = 'COMPLETED'; const pay = { captures: [{ id: 'CAP' + m[1], status: 'COMPLETED', seller_receivable_breakdown: { paypal_fee: { value: '1.23' } } }] }; o.purchase_units[0].payments = pay; return resp(201, { status: 'COMPLETED', id: m[1], purchase_units: [{ payments: pay }] }); }
         m = url.match(/\/v2\/checkout\/orders\/(\w+)$/);
         if (m) return resp(200, paypal.orders[m[1]]);
         if (url === 'https://api.sandbox.prodigi.com/v4.0/Orders') return resp(200, { outcome: 'Created', order: { id: 'ord_123' } });
         if (url === 'https://order.gelatoapis.com/v4/orders') return resp(200, { id: 'gel-1' });
+        m = url.match(/^https:\/\/order\.gelatoapis\.com\/v4\/orders\/([\w-]+)$/);
+        if (m) return gelato[m[1]] ? resp(200, gelato[m[1]]) : resp(404, 'no order');
         return resp(404, 'unexpected ' + url);
       }
     }
@@ -80,7 +90,7 @@ function world(extraProps) {
   const get = p => JSON.parse(ctx.doGet({ parameter: p }).text);
   /** pretend the buyer approved the order on PayPal's page */
   const approve = (id, cc) => { paypal.orders[id].status = 'APPROVED'; paypal.orders[id].purchase_units[0].shipping = { name: { full_name: 'Eva Muster' }, address: { address_line_1: 'Hauptstr. 1', postal_code: '10115', admin_area_2: 'Berlin', country_code: cc || 'DE' } }; };
-  return { post, get, props, mails, calls, rows, paypal, approve, cache, drive, sleeps, byId, ctx };
+  return { post, get, props, mails, calls, rows, paypal, approve, cache, drive, sleeps, byId, ctx, sheets, gelato };
 }
 
 let n = 0; const ok = (m) => { n++; console.log('ok  ' + m); };
@@ -172,7 +182,7 @@ let n = 0; const ok = (m) => { n++; console.log('ok  ' + m); };
   const w = world(); const mk = () => { const c = w.post({ action: 'create', workId: 'bahia-solano', productId: 'edition', qty: 1, title: 'Bahía Solano', lang: 'en' }); w.approve(c.orderId, 'DE'); return c; };
   const c1 = mk(); assert.strictEqual(JSON.parse(w.calls.find(x => x.url.endsWith('/v2/checkout/orders') && x.method === 'post').body).application_context.shipping_preference, 'NO_SHIPPING');
   const r1 = w.post({ action: 'capture', orderId: c1.orderId }); assert(r1.ok && r1.status === 'digital' && r1.edition === 1 && /^ED-BAHIA-SOLANO-1-/.test(r1.code), JSON.stringify(r1));
-  const buyerMail = w.mails.find(m => m.to === 'buyer@example.com'); assert(buyerMail.attachments.length === 2 && /pdf$/.test(buyerMail.attachments[1].name));
+  const buyerMail = w.mails.find(m => m.to === 'buyer@example.com'); assert(buyerMail.attachments.length === 3 && /^certificate-.*pdf$/.test(buyerMail.attachments[1].name) && /^Invoice-\d{4}-0001\.pdf$/.test(buyerMail.attachments[2].name), buyerMail.attachments.map(x => x.name).join());
   const v = w.get({ action: 'verify', code: r1.code }); assert(v.valid && v.n === 1 && v.of === 2 && v.work === 'Bahía Solano'); assert(!w.get({ action: 'verify', code: 'ED-FAKE-1-AAAAAAAA' }).valid);
   const r2 = w.post({ action: 'capture', orderId: mk().orderId }); assert(r2.edition === 2);
   assert.strictEqual(w.post({ action: 'create', workId: 'bahia-solano', productId: 'edition', qty: 1 }).error, 'sold_out'); ok('digital edition: numbered, certificate attached, verifiable, edition size enforced');
@@ -276,7 +286,7 @@ const KEY = 'k'.repeat(24);
   assert.deepStrictEqual(w.byId[r.id].f.sharing, ['LINK', 'VIEW']);
   // the numbered digital edition attaches the original itself (straight from Drive)
   const e = w.post({ action: 'create', workId: 'bahia-solano', productId: 'edition', qty: 1, title: 'B' }); w.approve(e.orderId, 'DE'); const er = w.post({ action: 'capture', orderId: e.orderId });
-  assert(er.ok && er.status === 'digital'); const att = w.mails.find(m => m.to === 'buyer@example.com' && m.attachments && m.attachments.length === 2 && /edition-1\.jpg$/.test(m.attachments[0].name));
+  assert(er.ok && er.status === 'digital'); const att = w.mails.find(m => m.to === 'buyer@example.com' && m.attachments && m.attachments.length === 3 && /edition-1\.jpg$/.test(m.attachments[0].name));
   assert(att && att.attachments[0].bytes.toString() === 'HUGE-ORIGINAL-BYTES', 'the buyer gets the full-quality file');
   // a work without an original keeps using the site's print folder; an address set in the admin wins over the original
   assert.strictEqual(w.post({ action: 'create', workId: 'nope', productId: 'print', size: 'A3', qty: 1 }).error, 'work_not_offered');
@@ -310,7 +320,7 @@ const cutWorld = props => {
   assert.strictEqual(g.items[0].files[0].url, 'https://drive.usercontent.google.com/download?id=' + file.getId() + '&export=download&confirm=t');
   assert.strictEqual(file._f.name, 'paid-' + c.orderId + '.jpg'); assert.deepStrictEqual(file._f.sharing, ['LINK', 'VIEW'], 'shared by an unguessable link only now, for the printer');
   assert(!JSON.stringify(g).includes('bahia-solano.jpg') && !g.items[0].files[0].url.includes('site.test'), 'not the work\'s own file');
-  const lr = w.rows[w.rows.length - 1]; assert.strictEqual(lr[lr.length - 1], 'cut'); const mail = w.mails.find(m => m.to === 'andres@example.com'); assert(/DETAIL chosen by the customer/.test(mail.body) && /paid-/.test(mail.body));
+  const lr = w.rows[w.rows.length - 1]; assert.strictEqual(lr[15], 'cut'); const mail = w.mails.find(m => m.to === 'andres@example.com'); assert(/DETAIL chosen by the customer/.test(mail.body) && /paid-/.test(mail.body));
   const rep2 = w.post({ action: 'capture', orderId: c.orderId }); assert(rep2.repeat && w.calls.filter(x => x.url === 'https://order.gelatoapis.com/v4/orders').length === 1, 'a retry is never sent twice');
   // the whole artwork is still ordered the old way
   const full = w.post({ action: 'create', workId: 'bahia-solano', productId: 'tee', size: 'm', color: 'black', qty: 1, title: 'B' });
@@ -383,6 +393,65 @@ const cutWorld = props => {
   assert.strictEqual(w.get({ action: 'master', id: '../x' }).error, 'invalid');
   assert.strictEqual(dir('masters').getFiles().hasNext(), true);
   ok('masters: uploaded by the admin (JPEG only, replaced on re-upload), served only for works that offer products, listed in the admin');
+}
+
+/* ───── admin: orders, invoices, password, bookkeeping ───── */
+{
+  const { w, A } = cutWorld({ SHOP_SELLER: '' });
+  A({ action: 'admin_save', baseRev: 1, data: { pod: SHOP.pod, items: { 'bahia-solano': { prints: true, edition: 5 } }, settings: { currency: 'EUR' }, seller: { name: 'Andrés Felipe Marín', street: 'Atelierweg 1', postcode: '10115', city: 'Berlin', country: 'Deutschland', email: 'shop@example.com', vat: 'exempt' } } });
+  const buy = (extra) => { const c = w.post(Object.assign({ action: 'create', workId: 'bahia-solano', productId: 'tee', size: 'm', color: 'black', qty: 1, title: 'Bahía Solano', lang: 'de' }, extra || {})); w.approve(c.orderId, 'DE'); return { c, r: w.post({ action: 'capture', orderId: c.orderId }) }; };
+  const a = buy();
+  assert(a.r.ok && a.r.invoice === '2026-0001' || /^\d{4}-0001$/.test(a.r.invoice), JSON.stringify(a.r));
+  const own = w.mails.filter(m => m.to === 'andres@example.com').pop(), cust = w.mails.filter(m => m.to === 'buyer@example.com').pop();
+  assert(/Invoice: \d{4}-0001/.test(own.body) && own.attachments.length === 1 && /^Rechnung-\d{4}-0001\.pdf$/.test(own.attachments[0].name), 'Andrés gets the invoice');
+  assert(/Rechnung \d{4}-0001/.test(cust.body) && cust.attachments.some(x => /^Rechnung-/.test(x.name)), 'the customer gets the invoice, in German');
+  const head = w.rows[0], last = w.rows[w.rows.length - 1], col = h => last[head.indexOf(h)];
+  assert.strictEqual(head.length, 31); assert.strictEqual(col('mode'), 'sandbox', 'a test payment is marked as one'); assert(/^\d{4}-0001$/.test(col('invoice')) && col('capture id') === 'CAP' + a.c.orderId && col('paypal fee') === 1.23 && col('payment') === 'COMPLETED' && col('lang') === 'de' && col('unit') === 32 && col('shipping') === 6);
+  assert(/Bahía Solano — T-shirt, M, Black/.test(col('item')), col('item'));
+  const b2 = buy(); assert(/^\d{4}-0002$/.test(b2.r.invoice), 'numbers follow on without gaps');
+  // the invoice itself
+  const invFile = w.byId[col('invoice file')].f; assert(/^Rechnung-/.test(invFile.name));
+  // status from Gelato and PayPal
+  w.gelato['gel-1'] = { id: 'gel-1', fulfillmentStatus: 'shipped', items: [{ fulfillments: [{ trackingCode: 'TRK1', trackingUrl: 'https://track.example/TRK1' }] }], receipts: [{ transactionType: 'order', totalInclVat: 14.5 }] };
+  w.paypal.orders[a.c.orderId].purchase_units[0].payments.refunds = [{ status: 'COMPLETED', amount: { value: '10.00' } }];
+  assert.strictEqual(w.post({ action: 'admin_orders' }).error, 'denied');
+  const o = A({ action: 'admin_orders', refresh: 'force' }); assert(o.ok && o.orders.length === 2 && o.checked === 4, 'checked ' + o.checked + ' ' + o.orders.length);
+  const oa = o.orders.find(x => x.paypal === a.c.orderId);
+  assert(oa.partnerStatus === 'shipped' && oa.tracking[0].code === 'TRK1' && oa.tracking[0].url === 'https://track.example/TRK1' && oa.cost === 14.5 && oa.refunded === 10 && oa.fee === 1.23 && /drive\.google\.com\/file\/d\//.test(oa.invoiceUrl), JSON.stringify(oa));
+  assert(o.paypal === 'sandbox' && o.gelatoDraft === true && o.live === true);
+  assert(o.orders.every(x => x.test === true), 'sandbox orders are test orders');
+  const again = A({ action: 'admin_orders', refresh: 'auto' }); assert.strictEqual(again.checked, 0, 'just checked: not asked again for 30 minutes');
+  w.gelato['gel-1'].fulfillmentStatus = 'delivered'; A({ action: 'admin_orders', refresh: 'force' });
+  const n0 = w.calls.filter(x => /gelatoapis\.com\/v4\/orders\/gel-1/.test(x.url)).length; A({ action: 'admin_orders', refresh: 'force' });
+  assert.strictEqual(w.calls.filter(x => /gelatoapis\.com\/v4\/orders\/gel-1/.test(x.url)).length, n0, 'a delivered order is not asked about again');
+  // an invoice for an older order (paid before invoices existed)
+  w.rows.push([new Date('2026-11-02T10:00:00Z'), 'AFM-OLD00001', 'OLDPAYPAL0001', 'sent', 'Cerro Mecana', 'tote', 'tote_natural', 2, 55, 'EUR', 'Eva Muster', 'eva@example.com', JSON.stringify({ address_line_1: 'Hauptstr. 1', postal_code: '10115', admin_area_2: 'Berlin', country_code: 'DE' }), 'gel-9', '', 'full']);
+  const iv = A({ action: 'admin_invoice', ref: 'AFM-OLD00001' }); assert(iv.ok && /^2026-0003$/.test(iv.invoice) && /drive\.google/.test(iv.url), JSON.stringify(iv));
+  assert.strictEqual(A({ action: 'admin_invoice', ref: 'AFM-OLD00001' }).invoice, iv.invoice, 'asked again: the same invoice, no new number');
+  assert.strictEqual(A({ action: 'admin_invoice', ref: 'NOPE' }).error, 'not_found');
+  // bookkeeping
+  const pdf = Buffer.from('%PDF-1.4 receipt').toString('base64');
+  assert.strictEqual(A({ action: 'admin_book_add', entry: { type: 'expense', category: 'exp.goods', date: '2026-12-01', amount: 40, party: 'Gelato' } }).ok, true);
+  const e2 = A({ action: 'admin_book_add', entry: { type: 'expense', category: 'exp.material', date: '2026-12-03', amount: '12.50', party: 'Boesner', description: 'Canvas' }, file: { name: 'quittung.pdf', mime: 'application/pdf', b64: pdf } });
+  assert(e2.ok && /drive\.google/.test(e2.receipt));
+  assert.strictEqual(A({ action: 'admin_book_add', entry: { type: 'expense', category: 'inc.shop', date: '2026-12-03', amount: 5 } }).error, 'invalid', 'category must fit the type');
+  assert.strictEqual(A({ action: 'admin_book_add', entry: { type: 'income', category: 'inc.originals', date: '2026-13-40', amount: 5 } }).error, 'invalid');
+  assert.strictEqual(A({ action: 'admin_book_add', entry: { type: 'income', category: 'inc.originals', date: '2026-12-03', amount: -5 } }).error, 'invalid');
+  assert.strictEqual(A({ action: 'admin_book_add', entry: { type: 'expense', category: 'exp.other', date: '2026-12-03', amount: 5 }, file: { name: 'x.exe', mime: 'application/x-msdownload', b64: pdf } }).error, 'bad_file');
+  assert.strictEqual(w.post({ action: 'admin_book_add', entry: { type: 'income', category: 'inc.other', date: '2026-12-03', amount: 5 } }).error, 'denied');
+  A({ action: 'admin_book_add', entry: { type: 'income', category: 'inc.originals', date: '2025-06-01', amount: 900, party: 'Collector' } });
+  const bk = A({ action: 'admin_books', year: 2026 }); assert(bk.ok && bk.orders.length === 3 && bk.entries.length === 2, JSON.stringify(bk).slice(0, 300));
+  assert(bk.entries.find(x => x.category === 'exp.material').amount === 12.5 && bk.entries.every(x => x.status === 'ok'));
+  assert.strictEqual(A({ action: 'admin_books', year: 2025 }).entries.length, 1);
+  assert(A({ action: 'admin_book_void', id: e2.id }).ok); assert.strictEqual(A({ action: 'admin_books', year: 2026 }).entries.find(x => x.id === e2.id).status, 'void', 'voided, never deleted');
+  // a new admin password
+  assert.strictEqual(A({ action: 'admin_password', newKey: 'short' }).error, 'weak_key');
+  assert.strictEqual(A({ action: 'admin_password', newKey: KEY }).error, 'same_key');
+  assert.strictEqual(w.post({ action: 'admin_password', key: 'wrong-wrong-wrong-wrong', newKey: 'a-brand-new-long-password' }).error, 'denied');
+  assert(A({ action: 'admin_password', newKey: 'a-brand-new-long-password' }).ok);
+  assert.strictEqual(A({ action: 'admin_orders' }).error, 'denied', 'the old password stops working');
+  assert(w.post({ action: 'admin_orders', key: 'a-brand-new-long-password' }).ok);
+  ok('admin: orders with PayPal + Gelato status, tracking, costs and refunds; invoices (numbered, PDF to buyer + Andrés, also for old orders); bookkeeping entries with receipts, voiding; password change');
 }
 
 console.log('\nall ' + n + ' groups passed');

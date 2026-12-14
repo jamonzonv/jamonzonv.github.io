@@ -291,7 +291,7 @@ function renderStatus() {
 /* ───────────── tabs ───────────── */
 function renderTabs() {
   const nav = $('#tabs'); nav.innerHTML = '';
-  ['works', 'texts', 'cv', 'shop', 'pod', 'seller', 'features', 'claude', 'backups'].forEach(k => nav.appendChild(el('button', { type: 'button', class: 'chip', role: 'tab', 'aria-pressed': String(tab === k), text: tx('tab.' + k), onclick: () => { tab = k; renderTabs(); renderPanel(); } })));
+  ['works', 'texts', 'cv', 'shop', 'pod', 'orders', 'books', 'seller', 'features', 'claude', 'backups'].forEach(k => nav.appendChild(el('button', { type: 'button', class: 'chip', role: 'tab', 'aria-pressed': String(tab === k), text: tx('tab.' + k), onclick: () => { tab = k; renderTabs(); renderPanel(); } })));
   $('#top-publish').textContent = tx('publish'); $('#t-view').textContent = tx('view'); $('#t-prev').textContent = tx('preview'); $('#t-out').textContent = tx('signout');
   document.querySelectorAll('[data-alang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.alang === L)));
 }
@@ -1005,6 +1005,7 @@ window.ADMIN = {
   panels: {}, panelWorks, el, $, ls, ss, field, bind, tx, toast, api, publish, renderStatus, renderPanel, renderAll, allWorks, imgSrc, clean, snapshot, merge, dirty,
   get S() { return S; }, get L() { return L; }, get REV() { return REV; }, set REV(v) { REV = v; }, get HEALTH() { return HEALTH; }, get BACKEND() { return BACKEND; },
   markSaved() { baseline = snapshot(); persistDraft(); renderStatus(); },
+  setKey(k) { KEY = k; if (ls.get(KEY_STORE)) ls.set(KEY_STORE, k); if (ss.get(KEY_STORE)) ss.set(KEY_STORE, k); },   // after a password change
   addStrings(o) { Object.keys(o).forEach(l => Object.assign(ADM[l] || (ADM[l] = {}), o[l])); }
 };
 

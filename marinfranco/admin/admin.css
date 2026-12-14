@@ -156,3 +156,21 @@ body.admin .toast{bottom:5.4rem;max-width:min(40rem,calc(100% - 1.5rem));text-al
 .pd-rows .pd-all{flex-wrap:nowrap}
 .pd-rows .pd-all>span{white-space:nowrap}
 @media (max-width:760px){.pd-rows .pd-all{flex-wrap:wrap}}
+/* Orders and Bookkeeping tabs (admin-orders.js) */
+.or-modes{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.or-modes a{font-size:.85rem}
+.pillbox.mid::before{background:#e0a13a}.pillbox.bad::before{background:#e5484d}
+.or-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem}
+.or-tile{border:1px solid var(--line);border-radius:12px;padding:.7rem .9rem;display:grid;gap:.2rem}.or-tile b{font-size:1.35rem;font-weight:500}.or-tile.bad b{color:#e5484d}
+.or-bar{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:space-between;align-items:center;margin:1rem 0 .4rem}
+.or-list{display:grid;gap:.7rem}
+.or-row{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:.85rem 1rem;display:grid;gap:.35rem;font-size:.9rem}
+.or-top{display:flex;gap:.8rem;flex-wrap:wrap;align-items:baseline}.or-top .or-sum{margin-left:auto;font-weight:600}
+.or-acts{display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:center}.or-acts a{font-size:.88rem}
+.faint{color:var(--faint)}
+.bo-table{width:100%;border-collapse:collapse;font-size:.9rem}.bo-table th{text-align:left;font-weight:400;color:var(--faint);border-bottom:1px solid var(--line-2);padding:.35rem .4rem}
+.bo-table td{padding:.35rem .4rem;border-bottom:1px solid var(--line);vertical-align:top}.bo-table .n{text-align:right;white-space:nowrap}
+.bo-sect td{font-weight:600;padding-top:.8rem}.bo-total td{border-top:2px solid var(--line-2);font-size:1rem}
+.bo-list{display:grid}.bo-row{font-size:.88rem}.bo-row b{min-width:90px}.bo-void{opacity:.5;text-decoration:line-through}
+.help.bad{color:#e5484d}
+.or-row .badges{flex-wrap:wrap}.or-row .pillbox{border-radius:12px;line-height:1.35;padding:.25rem .7rem}
+@media (max-width:560px){.bo-table td:nth-child(2),.bo-table th:nth-child(2){display:none}.or-top .or-sum{margin-left:0;width:100%}}

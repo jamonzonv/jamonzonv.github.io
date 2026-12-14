@@ -501,5 +501,5 @@ X.panels.backups = p => {
   p.append(card, tools);
 };
 
-X.start();
+/* X.start() is called at the end of admin-orders.js, the last admin script, so every tab is registered before sign-in */
 })();
