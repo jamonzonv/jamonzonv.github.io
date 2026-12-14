@@ -98,7 +98,7 @@ let n = 0; const ok = (m) => { n++; console.log('ok  ' + m); };
 /* health */
 { const w = world(); const h = w.get({}); assert(h.ok && h.owner && h.site && h.paypal.secret && !h.live && h.paypal.clientId === 'CLIENTID'); assert(!JSON.stringify(h).includes('sec"')); ok('health shows settings, no secrets'); }
 { const h1 = world({ POD_LIVE: ' Yes ', GELATO_DRAFT: 'No', PAYPAL_MODE: 'LIVE ' }).get({}); assert(h1.live && h1.liveSet && !h1.gelato.draft && h1.paypal.mode === 'live', JSON.stringify(h1));
-  const h2 = world({ POD_LIVE: 'si', GELATO_DRAFT: 'nope', PAYPAL_MODE: 'sandbox' }).get({}); assert(!h2.live && h2.liveSet && h2.gelato.draft && h2.paypal.mode === 'sandbox');
+  const h2 = world({ POD_LIVE: 'maybe', GELATO_DRAFT: 'nope', PAYPAL_MODE: 'sandbox' }).get({}); assert(!h2.live && h2.liveSet && h2.gelato.draft && h2.paypal.mode === 'sandbox');
   const h3 = world({ POD_LIVE: 'on', GELATO_DRAFT: 'Off' }).get({}); assert(h3.live && !h3.gelato.draft, 'on / off are understood too');
   ok('switches typed by hand: case and spaces ignored, unclear values stay on the safe side'); }
 
