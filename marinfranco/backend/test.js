@@ -15,6 +15,7 @@ const SHOP = {
       { id: 'tee', kind: 'tee', provider: 'gelato', label: { en: 'T-shirt' }, skuTemplate: 'tee_{size}_{color}', shipEU: 6, shipExtra: 2, enabled: true, price: 32, cutout: true, areaW: 30, areaH: 40, sizes: [{ key: 'm', label: 'M' }, { key: 'l', label: 'L' }], colors: [{ key: 'black', label: 'Black' }] },
       { id: 'edition', kind: 'digital', label: { en: 'Digital edition' }, skuTemplate: 'digital', price: 40, enabled: true },
       { id: 'tote', kind: 'tote', provider: 'gelato', label: { en: 'Tote bag' }, skuTemplate: 'tote_natural', shipEU: 5, shipExtra: 1, enabled: true, price: 25, cutout: true, areaW: 30, areaH: 30 },
+      { id: 'cards', kind: 'postcard', provider: 'gelato', label: { en: 'Pack of 10 postcards' }, skuTemplate: 'pack_of_cards_qt_10_pcs_pf_a6_upt_300-gsm-110lb-uncoated_cl_4-4_ct_none_prt_none_sft_none_set_round-8mm_{size}_ept_premium', shipEU: 3.9, shipExtra: 0.6, enabled: true, cutout: true, back: 'postcard', sizes: [{ key: 'A6', label: 'A6', price: 16.9, w: 10.5, h: 14.8, sku: 'ver' }, { key: 'A6-h', label: 'A6 landscape', price: 16.9, w: 14.8, h: 10.5, sku: 'hor' }] },
       { id: 'off', kind: 'print', provider: 'prodigi', skuTemplate: 'X', shipEU: 1, price: 5, enabled: false }
     ]
   },
@@ -344,6 +345,29 @@ const cutWorld = props => {
   assert.strictEqual(w.post({ action: 'capture', orderId: c.orderId }).error, 'cut_missing');
   assert.strictEqual(w.calls.filter(x => x.url.endsWith('/capture')).length, before, 'the payment is not captured when the detail image is gone');
   ok('detail order: abandoned images are pruned, paid ones kept; a missing image stops the payment');
+}
+{
+  const { w, dir } = cutWorld(), front = jpeg(1240, 1748).toString('base64'), back = jpeg(1240, 1748).toString('base64');
+  const mk = extra => w.post(Object.assign({ action: 'create', workId: 'bahia-solano', productId: 'cards', size: 'A6', qty: 2, title: 'Bahía', design: 'cut', cut: front, back }, extra || {}));
+  assert.strictEqual(mk({ back: undefined }).error, 'cut_missing', 'a two-sided card needs its back');
+  assert.strictEqual(mk({ back: jpeg(1748, 1240).toString('base64') }).error, 'cut_shape', 'the back has the shape of the card');
+  assert.strictEqual(mk({ back: jpeg(300, 423).toString('base64') }).error, 'cut_small', 'the back is sharp enough');
+  const c = mk(); assert(c.ok && c.total === 38.3, JSON.stringify(c));
+  const bf = dir('cutouts').getFilesByName('back-' + c.orderId + '.jpg'); assert(bf.hasNext(), 'the back is stored');
+  const file = bf.next(); assert.strictEqual(file._f.sharing, null, 'private until paid');
+  w.approve(c.orderId, 'DE'); const r = w.post({ action: 'capture', orderId: c.orderId }); assert(r.ok && r.status === 'sent', JSON.stringify(r));
+  const g = JSON.parse(w.calls.find(x => x.url === 'https://order.gelatoapis.com/v4/orders').body), it = g.items[0];
+  assert.strictEqual(it.productUid, 'pack_of_cards_qt_10_pcs_pf_a6_upt_300-gsm-110lb-uncoated_cl_4-4_ct_none_prt_none_sft_none_set_round-8mm_ver_ept_premium');
+  assert.deepStrictEqual(it.files.map(f => f.type), ['default', 'back']); assert.strictEqual(it.quantity, 2);
+  assert.strictEqual(it.files[1].url, 'https://drive.usercontent.google.com/download?id=' + file.getId() + '&export=download&confirm=t');
+  assert.strictEqual(file._f.name, 'paidback-' + c.orderId + '.jpg'); assert.deepStrictEqual(file._f.sharing, ['LINK', 'VIEW']);
+  assert(/Back of the card: https:\/\/drive/.test(w.mails.find(m => m.to === 'andres@example.com').body));
+  const h = w.post({ action: 'create', workId: 'bahia-solano', productId: 'cards', size: 'A6-h', qty: 1, design: 'cut', cut: jpeg(1748, 1240).toString('base64'), back: jpeg(1748, 1240).toString('base64') }); assert(h.ok, JSON.stringify(h));
+  const x = mk(); w.approve(x.orderId, 'DE'); dir('cutouts').getFilesByName('back-' + x.orderId + '.jpg').next().setTrashed(true);
+  assert.strictEqual(w.post({ action: 'capture', orderId: x.orderId }).error, 'cut_missing', 'no capture without the back');
+  const t = w.post({ action: 'create', workId: 'bahia-solano', productId: 'tee', size: 'm', color: 'black', qty: 1, title: 'B' }); w.approve(t.orderId, 'DE'); w.post({ action: 'capture', orderId: t.orderId });
+  const gt = JSON.parse(w.calls.filter(x => x.url === 'https://order.gelatoapis.com/v4/orders').pop().body); assert.strictEqual(gt.items[0].files.length, 1, 'one-sided products send one file');
+  ok('two-sided cards: the back is checked, stored, sent to Gelato as type "back" with the front, made public only when paid');
 }
 {
   const { w, A, dir } = cutWorld(), m = jpeg(4000, 2800, 5000).toString('base64');

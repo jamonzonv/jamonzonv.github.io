@@ -13,7 +13,7 @@
  * Everything here runs on Google's servers under the account that deploys it.
  */
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const EU = ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE'];
 const FILE_OK = /\.(jpe?g|png|webp|gif|heic|heif|avif|pdf)$/i;
 const LIMITS = { files: 6, fileBytes: 9 * 1048576, totalBytes: 14 * 1048576, message: 8000, perEmailPerHour: 4, allPerHour: 40 };
@@ -156,7 +156,9 @@ function quote_(shop, q) {
   const cur = (shop.settings && shop.settings.currency) || 'EUR';
   const sku = String(prod.skuTemplate || '').replace('{size}', size ? size.sku || size.key : '').replace('{color}', color ? color.sku || color.key : '');
   if (!sku) throw err_('no_sku');
-  return { prod, item, size, color, qty, unit, ship, total: round2_(unit * qty + ship), currency: cur, sku, digital, design, area };
+  const back = !digital && !!prod.back;                              // a two-sided card: the browser also sends the back (title, artist, address lines, stamp box)
+  if (back && !area) throw err_('no_area');
+  return { prod, item, size, color, qty, unit, ship, total: round2_(unit * qty + ship), currency: cur, sku, digital, design, area, back };
 }
 
 /* ───────────── PayPal (server side: the price is decided here) ───────────── */
@@ -195,6 +197,7 @@ function createOrder_(b) {
   q.qty = z.qty;
   let cut = null;
   if (z.design === 'cut') { throttle_('rl:cut', 60); cut = checkCut_(b.cut, z.area); }   // refuse a bad image before any money moves
+  const back = z.back ? checkCut_(b.back, z.area) : null;              // the back of a card: the same checks (JPEG, shape, sharpness, size)
   const title = clean_(b.title, 90) || q.workId;
   const label = clean_(z.prod.label && (z.prod.label.en || z.prod.label) || z.prod.kind, 40);
   const name = (label + ' — ' + title).slice(0, 127);
@@ -207,6 +210,7 @@ function createOrder_(b) {
   const r = pp_('post', '/v2/checkout/orders', { intent: 'CAPTURE', purchase_units: [pu], application_context: { shipping_preference: z.digital ? 'NO_SHIPPING' : 'GET_FROM_FILE', user_action: 'PAY_NOW', brand_name: 'Andrés Felipe Marín' } });
   if (r.code >= 300 || !r.json || !r.json.id) throw err_('paypal_create', r.text);
   if (cut) saveCut_(r.json.id, cut, b.crop);
+  if (back) saveCut_(r.json.id, back, null, 'back');
   return { ok: true, orderId: r.json.id, total: z.total, currency: cur };
 }
 
@@ -227,6 +231,7 @@ function captureOrder_(b) {
     const ship = pu.shipping || {}, addr = ship.address || {};
     if (!z.digital && EU.indexOf(addr.country_code) < 0) throw err_('not_eu');
     if (z.design === 'cut') { if (!cutFor_(id)) throw err_('cut_missing'); q.cut = id; }
+    if (z.back) { if (!cutFor_(id, 'back')) throw err_('cut_missing'); q.back = id; }
     const cap = pp_('post', '/v2/checkout/orders/' + id + '/capture', {}, 'cap-' + id);
     if (cap.code >= 300 || !cap.json || cap.json.status !== 'COMPLETED') throw err_('paypal_capture', cap.text);
     const buyer = { name: (ship.name && ship.name.full_name) || (ord.payer && ord.payer.name && [ord.payer.name.given_name, ord.payer.name.surname].filter(Boolean).join(' ')) || '', email: (ord.payer && ord.payer.email_address) || '', phone: (ord.payer && ord.payer.phone && ord.payer.phone.phone_number && ord.payer.phone.phone_number.national_number) || '', address: addr };
@@ -265,17 +270,19 @@ function checkCut_(b64, area) {
   if (d.w / (area.w / 2.54) < CUT_MIN_DPI || d.h / (area.h / 2.54) < CUT_MIN_DPI) throw err_('cut_small', d.w + 'x' + d.h);
   return { bytes, w: d.w, h: d.h };
 }
-function saveCut_(ppId, cut, crop) {
+/* file names in the Drive folder cutouts: cut-<PayPal id>.jpg (a detail) and back-<PayPal id>.jpg (the back of a card); paid-… and paidback-… once paid */
+const cutNames_ = (ppId, kind) => kind === 'back' ? ['back-' + ppId + '.jpg', 'paidback-' + ppId + '.jpg'] : ['cut-' + ppId + '.jpg', 'paid-' + ppId + '.jpg'];
+function saveCut_(ppId, cut, crop, kind) {
   const dir = sub_('cutouts'), limit = Date.now() - CUT_KEEP_DAYS * 86400000, it = dir.getFiles();
-  while (it.hasNext()) { const f = it.next(); if (f.getName().indexOf('cut-') === 0 && f.getDateCreated().getTime() < limit) f.setTrashed(true); }   // detail images of orders that were never paid
-  const f = dir.createFile(Utilities.newBlob(cut.bytes, 'image/jpeg', 'cut-' + ppId + '.jpg'));
+  while (it.hasNext()) { const f = it.next(), n = f.getName(); if ((n.indexOf('cut-') === 0 || n.indexOf('back-') === 0) && f.getDateCreated().getTime() < limit) f.setTrashed(true); }   // images of orders that were never paid
+  const f = dir.createFile(Utilities.newBlob(cut.bytes, 'image/jpeg', cutNames_(ppId, kind)[0]));
   const c = crop && typeof crop === 'object' ? ['x', 'y', 'w', 'h'].map(k => Math.round(Math.min(1, Math.max(0, Number(crop[k]) || 0)) * 1000) / 1000) : null;
   try { f.setDescription(JSON.stringify({ px: cut.w + 'x' + cut.h, crop: c })); } catch (e) { /* not important */ }
 }
-function cutFor_(ppId) {
+function cutFor_(ppId, kind) {
   if (!prop_('DRIVE_FOLDER_ID')) return null;
   const dir = sub_('cutouts');
-  for (const n of ['cut-' + ppId + '.jpg', 'paid-' + ppId + '.jpg']) { const it = dir.getFilesByName(n); if (it.hasNext()) return it.next(); }
+  for (const n of cutNames_(ppId, kind)) { const it = dir.getFilesByName(n); if (it.hasNext()) return it.next(); }
   return null;
 }
 
@@ -312,6 +319,12 @@ function printUrl_(shop, workId, prod, share, q) {
   }
   return siteUrl_() + '/assets/img/works/print/' + workId + '.jpg';
 }
+/** The back of a two-sided card, made in the customer's browser and checked when the order was created. */
+function backUrl_(q, share) {
+  const bf = cutFor_(q.back, 'back'); if (!bf) throw err_('cut_missing');
+  if (share !== false) { try { bf.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { console.error('sharing: ' + e); } }
+  return 'https://drive.usercontent.google.com/download?id=' + bf.getId() + '&export=download&confirm=t';
+}
 /** The same file as bytes (for the digital edition e-mailed to the buyer): straight from Drive when it is there, else downloaded. */
 function printBlob_(shop, workId, prod) {
   const it = (shop.items || {})[workId] || {};
@@ -336,7 +349,7 @@ function sendToGelato_(ref, q, z, shop, buyer) {
   const a = buyer.address, n = splitName_(buyer.name);
   const payload = {
     orderType: prop_('GELATO_DRAFT', 'yes') === 'yes' ? 'draft' : 'order', orderReferenceId: ref, customerReferenceId: ref, currency: z.currency,
-    items: [{ itemReferenceId: ref + '-1', productUid: z.sku, files: [{ type: 'default', url: printUrl_(shop, q.workId, z.prod, undefined, q) }], quantity: z.qty }],
+    items: [{ itemReferenceId: ref + '-1', productUid: z.sku, files: [{ type: 'default', url: printUrl_(shop, q.workId, z.prod, undefined, q) }].concat(q.back ? [{ type: 'back', url: backUrl_(q) }] : []), quantity: z.qty }],
     shipmentMethodUid: z.prod.shippingMethod || 'normal',
     shippingAddress: { firstName: n.first, lastName: n.last, addressLine1: a.address_line_1 || '', addressLine2: a.address_line_2 || '', city: a.admin_area_2 || '', postCode: a.postal_code || '', state: a.admin_area_1 || '', country: a.country_code, email: buyer.email, phone: buyer.phone || '' }
   };
@@ -350,6 +363,7 @@ function fulfil_(paypalId, q, z, shop, buyer, req) {
   const res = { ref, status: 'manual', provider: z.prod.provider || '', note: '' };
   let printOrder = null, partner = null;
   if (q.cut) { try { const cf = cutFor_(q.cut); if (cf && cf.getName().indexOf('cut-') === 0) cf.setName('paid-' + q.cut + '.jpg'); } catch (e) { console.error(e); } }   // paid: no longer pruned
+  if (q.back) { try { const bf = cutFor_(q.back, 'back'); if (bf && bf.getName().indexOf('back-') === 0) bf.setName('paidback-' + q.back + '.jpg'); } catch (e) { console.error(e); } }
   try {
     if (z.digital) {
       res.status = 'digital'; Object.assign(res, deliverDigital_(ref, q, z, shop, buyer, title));
@@ -385,7 +399,8 @@ function mailOrder_(res, ref, paypalId, q, z, shop, buyer, title, partner) {
     'Customer: ' + buyer.name + ' <' + buyer.email + '>' + (buyer.phone ? '  ' + buyer.phone : ''),
     'Ship to: ' + [buyer.address.address_line_1, buyer.address.address_line_2, buyer.address.postal_code, buyer.address.admin_area_2, buyer.address.admin_area_1, buyer.address.country_code].filter(Boolean).join(', '),
     'Design: ' + (z.design === 'cut' ? 'a DETAIL chosen by the customer (image in the Drive folder cutouts, named paid-' + paypalId + '.jpg)' : 'the whole artwork'),
-    'Print file: ' + (z.digital ? '' : printUrl_(shop, q.workId, z.prod, false, q)), ''
+    'Print file: ' + (z.digital ? '' : printUrl_(shop, q.workId, z.prod, false, q)),
+    q.back ? 'Back of the card: ' + backUrl_(q, false) + '  (Drive folder cutouts, paidback-' + paypalId + '.jpg)' : undefined, ''
   ];
   if (partner && res.status !== 'sent') lines.push('Print order (for a manual order):', JSON.stringify(partner.payload, null, 1));
   if (res.partnerId) lines.push('Partner order id: ' + res.partnerId);

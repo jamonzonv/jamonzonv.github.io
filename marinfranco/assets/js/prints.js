@@ -31,9 +31,11 @@ function totals() {
    or choose the whole artwork, which is then sent on a white background of the area's shape) */
 const drink = p => p.kind === 'mug';
 const offShape = (p, w, a) => !!(a && w && +w.r > 0 && Math.abs(Math.log(+w.r / (a.w / a.h))) > .14);
+/* a product that comes upright and landscape (the card pack) opens on the size of the same orientation as the work */
+const sizeFor = (p, w) => { const ss = sizesOf(p); return (w && +w.r > 0 && ss.find(s => s.w > 0 && s.h > 0 && (s.w > s.h) === (+w.r > 1))) || ss[0] || null; };
 function choose(pid) {
   const p = A.podProducts().find(x => x.id === pid); if (!p) return;
-  S.pid = pid; S.size = (sizesOf(p)[0] || {}).key || null; S.color = (defColor(p) || {}).key || null; S.qty = 1; S.cut = null;
+  S.pid = pid; S.size = (sizeFor(p, byId.get(S.id)) || {}).key || null; S.color = (defColor(p) || {}).key || null; S.qty = 1; S.cut = null;
   if (drink(p) && p.cutout && offShape(p, byId.get(S.id), areaOf(p, sizesOf(p)[0]))) { S.design = 'cut'; S.fill = true; }
   else if (S.fill) { S.design = 'full'; S.fill = false; }
 }
@@ -90,7 +92,7 @@ async function makeCut(c) {                                                   //
   if (blob.size > CUT_BYTES) throw new Error('cut_big');
   const f = frameOf(g); return { b64: await toBase64(blob), crop: { x: f.x, y: f.y, w: f.w, h: f.h } };
 }
-async function makeFit(c, w) {                                               // the whole work on a white background of the print area's shape (mug, bottle)
+async function makeFit(c, w) {                                               // the whole work on a white background of the print area's shape (mug, bottle, card)
   const a = areaOf(c.p, c.size), s = await loadSource(w); if (!a || !s || s.st !== 'ok') throw new Error('cut_bad');
   const ar = a.w / a.h, k = s.w / s.h;
   let outW = k >= ar ? s.w : s.h * ar, outH = outW / ar; const f = Math.min(1, OUT_MAX / Math.max(outW, outH)); outW = Math.round(outW * f); outH = Math.round(outH * f);
@@ -101,6 +103,48 @@ async function makeFit(c, w) {                                               // 
   for (;;) { blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', q)); if (!blob) throw new Error('cut_bad'); if (blob.size <= CUT_BYTES || q < .7) break; q -= .1; }
   if (blob.size > CUT_BYTES) throw new Error('cut_big');
   return { b64: await toBase64(blob), crop: { x: 0, y: 0, w: 1, h: 1 } };
+}
+/* the back of a two-sided card (product.back): a classic postcard back with the work's title and the artist's name, address lines and a stamp box.
+   Drawn in the browser at 300 dpi and sent with the order; the backend checks it like a detail (JPEG, shape, sharpness, size). */
+const BACK_INK = '#2b2823', BACK_LINE = '#a7a196', ARTIST = 'Andrés Felipe Marín';
+const backFonts = () => Promise.all(['italic 380 40px Fraunces', '400 20px "Plex Mono"'].map(f => document.fonts && document.fonts.load ? document.fonts.load(f).catch(() => null) : null));
+function drawBack(cx, W, H, a, w) {
+  const u = W / (a.w * 10), land = a.w > a.h, m = 10 * u;                 // u = pixels per mm; 10 mm margin (the corners are rounded 8 mm)
+  cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, W, H);
+  const line = (x1, y1, x2, y2, wd) => { cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.lineWidth = wd * u; cx.strokeStyle = BACK_LINE; cx.stroke(); };
+  const sw = 22 * u, shh = 26 * u; cx.lineWidth = .3 * u; cx.strokeStyle = BACK_LINE; cx.strokeRect(W - m - sw, m, sw, shh);   // stamp box
+  const fit = (text, font, size, max) => { let z = size; do { cx.font = font.replace('#', (z * u).toFixed(1)); z -= .2; } while (cx.measureText(text).width > max && z > 2.2); return cx.measureText(text).width <= max ? text : text.slice(0, Math.max(1, Math.floor(text.length * max / cx.measureText(text).width) - 1)) + '…'; };
+  const credit = (x, y, max, align) => {
+    cx.fillStyle = BACK_INK; cx.textBaseline = 'alphabetic'; cx.textAlign = align || 'left';
+    const title = titleOf(w) || '', t1 = fit(title, 'italic 380 #px Fraunces, Georgia, serif', 4.6, max); cx.fillText(t1, x, y);
+    const by = (ARTIST + (w.year ? ' · ' + w.year : '')).toUpperCase(), sp = 'letterSpacing' in cx;
+    if (sp) cx.letterSpacing = (.35 * u).toFixed(1) + 'px';
+    const t2 = fit(by, '400 #px "Plex Mono", ui-monospace, monospace', 2.3, max); cx.fillText(t2, x, y + 5.6 * u);
+    if (sp) cx.letterSpacing = '0px';
+  };
+  if (land) {                                                                 // landscape: message on the left, address on the right, a line between
+    const mid = W / 2; line(mid, 14 * u, mid, H - 14 * u, .3);
+    for (let i = 0; i < 4; i++) { const y = H * .46 + i * 11 * u; line(mid + 6 * u, y, W - m, y, .25); }
+    credit(m, H - m - 6 * u, mid - m - 6 * u);
+  } else {                                                                    // upright: message above, a line, the address below, the credit in the bottom corner
+    const mid = H * .5; line(m, mid, W - m, mid, .3);
+    for (let i = 0; i < 4; i++) { const y = mid + 15 * u + i * 12 * u; line(m, y, W - m, y, .25); }
+    credit(W - m, H - m - 6 * u, W - 2 * m, 'right');
+  }
+}
+async function makeBack(c, w) {
+  const a = areaOf(c.p, c.size); if (!a) throw new Error('cut_bad');
+  await backFonts();
+  const W = Math.round(a.w / 2.54 * 300), H = Math.round(a.h / 2.54 * 300), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  drawBack(cv.getContext('2d'), W, H, a, w);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9)); if (!blob) throw new Error('cut_bad');
+  return toBase64(blob);
+}
+function backView(c, w) {                                                    // the back, shown beside the front in the big preview
+  const a = areaOf(c.p, c.size); if (!a) return null;
+  const W = 420, H = Math.round(W * a.h / a.w), cv = el('canvas', { class: 'pm-back', width: W, height: H, role: 'img', 'aria-label': t('prints.back') });
+  const paint = () => drawBack(cv.getContext('2d'), W, H, a, w); paint(); backFonts().then(paint);
+  cv.style.aspectRatio = `${a.w} / ${a.h}`; cv.style.borderRadius = `${(80 / a.w).toFixed(1)}% / ${(80 / a.h).toFixed(1)}%`; return cv;
 }
 let prevTimer = 0;
 function schedulePreview(view) {                                              // the detail shown on the product while the frame moves
@@ -232,8 +276,9 @@ function mockup(w, c, mini) {
   else if (c.p.kind === 'tee' || c.p.kind === 'hoodie') { box.appendChild(garment(c.p.kind, w, c.color)); }
   else if (GOODS[c.p.kind]) { box.appendChild(goods(c.p.kind, w, c.color)); }
   else if (c.p.kind === 'postcard') {
-    const s = c.size, ratio = s && s.w && s.h ? s.w / s.h : 1.4;
-    box.appendChild(el('div', { class: 'pm-card', style: `aspect-ratio:${ratio}` }, img()));
+    const s = c.size, sw = s && s.w > 0 ? +s.w : 14.8, shh = s && s.h > 0 ? +s.h : 10.5, r = c.p.back ? `;border-radius:${(80 / sw).toFixed(1)}% / ${(80 / shh).toFixed(1)}%` : '';
+    box.appendChild(el('div', { class: 'pm-card' + (c.p.back ? ' pm-card2' : ''), style: `aspect-ratio:${sw} / ${shh}${r}` }, img()));
+    if (c.p.back && !mini) { const b = backView(c, w); if (b) { box.classList.add('pm-two'); if (sw > shh) box.classList.add('pm-land'); box.appendChild(b); } }
   } else if (c.p.kind === 'digital') {
     box.appendChild(el('div', { class: 'pm-screen' }, [img(), el('span', { class: 'pm-badge mono', text: 'Nº 1' })]));
   } else {
@@ -275,7 +320,7 @@ function render(body, w) {
   chipsBox.appendChild(el('span', { class: 'lbl', text: t('prints.product') }));
   const pg = el('div', { class: 'pr-cards', role: 'radiogroup', 'aria-label': t('prints.product') });
   prods.forEach(p => {
-    const first = { p, size: sizesOf(p)[0] || null, color: defColor(p) };
+    const first = { p, size: sizeFor(p, w), color: defColor(p) };
     const lowest = Math.min(...(sizesOf(p).length ? sizesOf(p).map(s => unitOf(p, s)) : [unitOf(p)]));
     const b = el('button', { type: 'button', class: 'pr-card', role: 'radio', 'aria-checked': String(p.id === S.pid) }, [mockup(w, first, true), el('span', { class: 'pr-card-t', text: prodLabel(p) }), el('span', { class: 'pr-card-p', text: t('prints.from', { price: money(lowest) }) })]);
     b.addEventListener('click', () => { if (S.busy) return; choose(p.id); refresh(); }); pg.appendChild(b);
@@ -422,11 +467,12 @@ async function pay(w, go, pp, status, checks, form) {
           status.className = 'co-status'; status.textContent = t('prints.cut.preparing');
           try { const c = await makeCut(tt); body.design = 'cut'; body.cut = c.b64; body.crop = c.crop; } catch (e) { lastErr = 'cut_bad'; throw e; }
           status.textContent = '';
-        } else if (drink(tt.p) && tt.p.cutout && areaOf(tt.p, tt.size)) {    // the whole work, sent in the exact shape of the print area
+        } else if ((drink(tt.p) || tt.p.back) && tt.p.cutout && areaOf(tt.p, tt.size)) {    // the whole work, sent in the exact shape of the print area (mug, bottle, card)
           status.className = 'co-status'; status.textContent = t('prints.cut.preparing');
           try { const c = await makeFit(tt, w); body.design = 'cut'; body.cut = c.b64; body.crop = c.crop; } catch (e) { lastErr = 'cut_bad'; throw e; }
           status.textContent = '';
         }
+        if (tt.p.back) { try { body.back = await makeBack(tt, w); } catch (e) { lastErr = 'cut_bad'; throw e; } }
         const j = await A.backend(body);
         if (!j || !j.ok) { lastErr = (j && j.error) || 'bad'; throw new Error(lastErr); }
         if (Number(j.total).toFixed(2) !== tt.total.toFixed(2) || j.currency !== cur) { lastErr = 'price_changed'; throw new Error(lastErr); }   // what the server charges must be what is shown
@@ -495,7 +541,7 @@ function showcase(box) {
   const used = new Set();
   prods.forEach(p => {
     const w = pick.find(x => !used.has(x.id) && fits(p, x)) || pick[k % pick.length]; k++; used.add(w.id);
-    const first = { p, size: sizesOf(p)[0] || null, color: defColor(p) };
+    const first = { p, size: sizeFor(p, w), color: defColor(p) };
     const lowest = Math.min(...(sizesOf(p).length ? sizesOf(p).map(s => unitOf(p, s)) : [unitOf(p)]));
     const cv = !p.photo && (builtin(p) || {}).cover, cw = cv && PH_SRC.test(cv.src || '') ? A.allWorks().find(x => x.id === cv.work) : null;   // a finished example photo, when there is one
     const pic = cw ? el('div', { class: 'pm pm-mini pm-cover' }, el('img', { src: cv.src, alt: prodLabel(p) + ' — ' + titleOf(cw), loading: 'lazy', decoding: 'async' })) : mockup(w, first, true);
