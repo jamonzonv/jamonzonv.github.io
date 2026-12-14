@@ -108,8 +108,8 @@ async function makeFit(c, w) {                                               // 
    Drawn in the browser at 300 dpi and sent with the order; the backend checks it like a detail (JPEG, shape, sharpness, size). */
 const BACK_INK = '#2b2823', BACK_LINE = '#a7a196', ARTIST = 'Andrés Felipe Marín';
 const backFonts = () => Promise.all(['italic 380 40px Fraunces', '400 20px "Plex Mono"'].map(f => document.fonts && document.fonts.load ? document.fonts.load(f).catch(() => null) : null));
-function drawBack(cx, W, H, a, w) {
-  const u = W / (a.w * 10), land = a.w > a.h, m = 10 * u;                 // u = pixels per mm; 10 mm margin (the corners are rounded 8 mm)
+function drawBack(cx, W, H, a, w) {                                       // always the classic landscape layout (W > H); an upright card gets it turned, see makeBack()
+  const u = W / (Math.max(a.w, a.h) * 10), m = 10 * u;                     // u = pixels per mm; 10 mm margin (the corners are rounded 8 mm)
   cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, W, H);
   const line = (x1, y1, x2, y2, wd) => { cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.lineWidth = wd * u; cx.strokeStyle = BACK_LINE; cx.stroke(); };
   const sw = 22 * u, shh = 26 * u; cx.lineWidth = .3 * u; cx.strokeStyle = BACK_LINE; cx.strokeRect(W - m - sw, m, sw, shh);   // stamp box
@@ -122,29 +122,28 @@ function drawBack(cx, W, H, a, w) {
     const t2 = fit(by, '400 #px "Plex Mono", ui-monospace, monospace', 2.3, max); cx.fillText(t2, x, y + 5.6 * u);
     if (sp) cx.letterSpacing = '0px';
   };
-  if (land) {                                                                 // landscape: message on the left, address on the right, a line between
-    const mid = W / 2; line(mid, 14 * u, mid, H - 14 * u, .3);
-    for (let i = 0; i < 4; i++) { const y = H * .46 + i * 11 * u; line(mid + 6 * u, y, W - m, y, .25); }
-    credit(m, H - m - 6 * u, mid - m - 6 * u);
-  } else {                                                                    // upright: message above, a line, the address below, the credit in the bottom corner
-    const mid = H * .5; line(m, mid, W - m, mid, .3);
-    for (let i = 0; i < 4; i++) { const y = mid + 15 * u + i * 12 * u; line(m, y, W - m, y, .25); }
-    credit(W - m, H - m - 6 * u, W - 2 * m, 'right');
-  }
+  const mid = W / 2; line(mid, 14 * u, mid, H - 14 * u, .3);              // message on the left, address on the right, a line between
+  for (let i = 0; i < 4; i++) { const y = H * .46 + i * 11 * u; line(mid + 6 * u, y, W - m, y, .25); }
+  credit(m, H - m - 6 * u, mid - m - 6 * u);
 }
 async function makeBack(c, w) {
   const a = areaOf(c.p, c.size); if (!a) throw new Error('cut_bad');
   await backFonts();
   const W = Math.round(a.w / 2.54 * 300), H = Math.round(a.h / 2.54 * 300), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  drawBack(cv.getContext('2d'), W, H, a, w);
+  if (W >= H) drawBack(cv.getContext('2d'), W, H, a, w);
+  else {                                                                      // upright card: the landscape back turned a quarter clockwise (its top along the card's right edge)
+    const lc = document.createElement('canvas'); lc.width = H; lc.height = W; drawBack(lc.getContext('2d'), H, W, a, w);
+    const cx = cv.getContext('2d'); cx.translate(W, 0); cx.rotate(Math.PI / 2); cx.drawImage(lc, 0, 0);
+  }
   const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9)); if (!blob) throw new Error('cut_bad');
   return toBase64(blob);
 }
 function backView(c, w) {                                                    // the back, shown beside the front in the big preview
   const a = areaOf(c.p, c.size); if (!a) return null;
-  const W = 420, H = Math.round(W * a.h / a.w), cv = el('canvas', { class: 'pm-back', width: W, height: H, role: 'img', 'aria-label': t('prints.back') });
+  const lw = Math.max(a.w, a.h), lh = Math.min(a.w, a.h);                    // shown the way it is read: landscape
+  const W = 420, H = Math.round(W * lh / lw), cv = el('canvas', { class: 'pm-back', width: W, height: H, role: 'img', 'aria-label': t('prints.back') });
   const paint = () => drawBack(cv.getContext('2d'), W, H, a, w); paint(); backFonts().then(paint);
-  cv.style.aspectRatio = `${a.w} / ${a.h}`; cv.style.borderRadius = `${(80 / a.w).toFixed(1)}% / ${(80 / a.h).toFixed(1)}%`; return cv;
+  cv.style.aspectRatio = `${lw} / ${lh}`; cv.style.borderRadius = `${(80 / lw).toFixed(1)}% / ${(80 / lh).toFixed(1)}%`; return cv;
 }
 let prevTimer = 0;
 function schedulePreview(view) {                                              // the detail shown on the product while the frame moves

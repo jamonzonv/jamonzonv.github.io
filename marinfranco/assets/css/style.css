@@ -565,3 +565,5 @@ body.plain .tools .lang{display:inline-flex}
 .pm-back{display:block;width:54%;height:auto;background:#fff;transform:translate(19%,15%) rotate(3deg);box-shadow:0 16px 34px -12px rgba(0,0,0,.5)}
 .pm-two.pm-land .pm-card2,.pm-two.pm-land .pm-back{width:70%}.pm-two.pm-land .pm-card2{transform:translate(-10%,-30%) rotate(-3deg)}.pm-two.pm-land .pm-back{transform:translate(10%,30%) rotate(2deg)}
 @media (max-width:760px){.pm-two .pm-card2{width:46%;height:auto}.pm-two .pm-back{width:46%}.pm-two.pm-land .pm-card2,.pm-two.pm-land .pm-back{width:58%}}
+.pm-two:not(.pm-land) .pm-card2{width:48%;transform:translate(-22%,-17%) rotate(-4deg)}.pm-two:not(.pm-land) .pm-back{width:70%;transform:translate(12%,34%) rotate(3deg)}
+@media (max-width:760px){.pm-two:not(.pm-land) .pm-card2{width:40%}.pm-two:not(.pm-land) .pm-back{width:62%}}
