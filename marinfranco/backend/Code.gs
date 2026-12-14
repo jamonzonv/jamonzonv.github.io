@@ -177,9 +177,13 @@ const ppBase_ = () => flag_('PAYPAL_MODE', 'sandbox') === 'live' ? 'https://api-
 function ppToken_() {
   const cache = CacheService.getScriptCache(), hit = cache.get('pptoken');
   if (hit) return hit;
-  if (!prop_('PAYPAL_CLIENT_ID') || !prop_('PAYPAL_SECRET')) throw err_('not_configured', 'PAYPAL');
-  const r = http_(ppBase_() + '/v1/oauth2/token', { method: 'post', payload: 'grant_type=client_credentials', headers: { Authorization: 'Basic ' + Utilities.base64Encode(prop_('PAYPAL_CLIENT_ID') + ':' + prop_('PAYPAL_SECRET')) } });
-  if (r.code !== 200 || !r.json || !r.json.access_token) throw err_('paypal_auth');
+  const id = prop_('PAYPAL_CLIENT_ID').trim(), secret = prop_('PAYPAL_SECRET').trim();     // a space or line break copied along with a key is a common slip
+  if (!id || !secret) throw err_('not_configured', 'PAYPAL');
+  const r = http_(ppBase_() + '/v1/oauth2/token', { method: 'post', payload: 'grant_type=client_credentials', headers: { Authorization: 'Basic ' + Utilities.base64Encode(id + ':' + secret) } });
+  if (r.code !== 200 || !r.json || !r.json.access_token) {                   // PayPal's reason (e.g. invalid_client = Client ID and Secret do not belong together, or not to this mode) and the mode, never the keys
+    const why = String((r.json && r.json.error) || r.code).slice(0, 40) + ' (' + (flag_('PAYPAL_MODE', 'sandbox') === 'live' ? 'live' : 'sandbox') + ')';
+    console.error('paypal_auth: ' + why); throw err_('paypal_auth', why);
+  }
   cache.put('pptoken', r.json.access_token, Math.min(Math.max((r.json.expires_in || 600) - 120, 60), 21000));
   return r.json.access_token;
 }
