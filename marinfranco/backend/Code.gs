@@ -58,6 +58,9 @@ function doPost(e) {
 /* ───────────── small helpers ───────────── */
 const json_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 const prop_ = (k, d) => { const v = PropertiesService.getScriptProperties().getProperty(k); return v == null || v === '' ? (d === undefined ? '' : d) : v; };
+/* switches typed by hand in Script properties: "Yes", " yes " or "LIVE" count too. Safe side by default: POD_LIVE is on only with "yes",
+   GELATO_DRAFT / PRODIGI_SANDBOX stay on unless they say "no", PayPal is live only with "live". */
+const flag_ = (k, d) => String(prop_(k, d)).trim().toLowerCase();
 const setProp_ = (k, v) => PropertiesService.getScriptProperties().setProperty(k, v);
 const err_ = (code, detail) => { const e = new Error(code); e.code = code; e.detail = detail; return e; };
 const round2_ = n => Math.round(n * 100) / 100;
@@ -84,14 +87,14 @@ function http_(url, opt) {
 
 /* ───────────── health ───────────── */
 function health_() {
-  const mode = prop_('PAYPAL_MODE', 'sandbox');
+  const mode = flag_('PAYPAL_MODE', 'sandbox') === 'live' ? 'live' : 'sandbox';
   return {
     ok: true, version: VERSION,
     owner: !!owner_(), site: !!siteUrl_(),
     paypal: { mode, clientId: prop_('PAYPAL_CLIENT_ID').slice(0, 8), secret: !!prop_('PAYPAL_SECRET') },
-    prodigi: { key: !!prop_('PRODIGI_KEY'), sandbox: prop_('PRODIGI_SANDBOX', 'yes') === 'yes' },
-    gelato: { key: !!prop_('GELATO_KEY'), draft: prop_('GELATO_DRAFT', 'yes') === 'yes' },
-    live: prop_('POD_LIVE') === 'yes',
+    prodigi: { key: !!prop_('PRODIGI_KEY'), sandbox: flag_('PRODIGI_SANDBOX', 'yes') !== 'no' },
+    gelato: { key: !!prop_('GELATO_KEY'), draft: flag_('GELATO_DRAFT', 'yes') !== 'no' },
+    live: flag_('POD_LIVE') === 'yes', liveSet: prop_('POD_LIVE') !== '',          // liveSet without live: POD_LIVE holds something other than yes
     admin: { key: prop_('ADMIN_KEY').length >= 16, folder: !!prop_('DRIVE_FOLDER_ID'), saved: !!prop_('SITE_REV') },
     mailQuota: (() => { try { return MailApp.getRemainingDailyQuota(); } catch (e) { return null; } })()
   };
@@ -169,7 +172,7 @@ function quote_(shop, q) {
 }
 
 /* ───────────── PayPal (server side: the price is decided here) ───────────── */
-const ppBase_ = () => prop_('PAYPAL_MODE', 'sandbox') === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
+const ppBase_ = () => flag_('PAYPAL_MODE', 'sandbox') === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
 function ppToken_() {
   const cache = CacheService.getScriptCache(), hit = cache.get('pptoken');
   if (hit) return hit;
@@ -344,7 +347,7 @@ function splitName_(full) { const p = clean_(full, 120).split(/\s+/); return { f
 
 function sendToProdigi_(ref, q, z, shop, buyer) {
   const key = prop_('PRODIGI_KEY'); if (!key) throw err_('not_configured', 'PRODIGI_KEY');
-  const base = prop_('PRODIGI_SANDBOX', 'yes') === 'yes' ? 'https://api.sandbox.prodigi.com/v4.0' : 'https://api.prodigi.com/v4.0';
+  const base = flag_('PRODIGI_SANDBOX', 'yes') !== 'no' ? 'https://api.sandbox.prodigi.com/v4.0' : 'https://api.prodigi.com/v4.0';
   const a = buyer.address;
   const payload = {
     merchantReference: ref, idempotencyKey: ref, shippingMethod: z.prod.shippingMethod || 'Standard',
@@ -357,7 +360,7 @@ function sendToGelato_(ref, q, z, shop, buyer) {
   const key = prop_('GELATO_KEY'); if (!key) throw err_('not_configured', 'GELATO_KEY');
   const a = buyer.address, n = splitName_(buyer.name);
   const payload = {
-    orderType: prop_('GELATO_DRAFT', 'yes') === 'yes' ? 'draft' : 'order', orderReferenceId: ref, customerReferenceId: ref, currency: z.currency,
+    orderType: flag_('GELATO_DRAFT', 'yes') !== 'no' ? 'draft' : 'order', orderReferenceId: ref, customerReferenceId: ref, currency: z.currency,
     items: [{ itemReferenceId: ref + '-1', productUid: z.sku, files: [{ type: 'default', url: printUrl_(shop, q.workId, z.prod, undefined, q) }].concat(q.back ? [{ type: 'back', url: backUrl_(q) }] : []), quantity: z.qty }],
     shipmentMethodUid: z.prod.shippingMethod || 'normal',
     shippingAddress: { firstName: n.first, lastName: n.last, addressLine1: a.address_line_1 || '', addressLine2: a.address_line_2 || '', city: a.admin_area_2 || '', postCode: a.postal_code || '', state: a.admin_area_1 || '', country: a.country_code, email: buyer.email, phone: buyer.phone || '' }
@@ -376,7 +379,7 @@ function fulfil_(paypalId, q, z, shop, buyer, req) {
   try {
     if (z.digital) {
       res.status = 'digital'; Object.assign(res, deliverDigital_(ref, q, z, shop, buyer, title));
-    } else if (prop_('POD_LIVE') !== 'yes') {
+    } else if (flag_('POD_LIVE') !== 'yes') {
       res.status = 'dry-run'; res.note = 'POD_LIVE is not "yes": nothing was sent to the printer.';
       partner = (z.prod.provider === 'gelato' ? sendToGelato_ : sendToProdigi_)(ref, q, z, shop, buyer);
     } else {
@@ -391,7 +394,7 @@ function fulfil_(paypalId, q, z, shop, buyer, req) {
   catch (e) { console.error('invoice: ' + (e.stack || e)); res.note = (res.note ? res.note + ' ' : '') + 'The invoice could not be made (make it in the admin, Orders tab).'; }
   const item = invoiceOf_(ref, paypalId, '', q, z, buyer, title).lines[0].desc;
   try { ledger_([new Date(), ref, paypalId, res.status, title, z.prod.id, z.sku, z.qty, z.total, z.currency, buyer.name, buyer.email, JSON.stringify(buyer.address), res.partnerId || '', res.note, z.design,
-    inv ? inv.no : '', inv ? inv.id : '', (req && req.capture) || '', req && req.fee !== undefined ? req.fee : '', 'COMPLETED', '', z.digital ? 'digital' : '', '', '', new Date(), q.lang, item, z.unit, z.ship, prop_('PAYPAL_MODE', 'sandbox') === 'live' ? 'live' : 'sandbox']); } catch (e) { console.error(e); }
+    inv ? inv.no : '', inv ? inv.id : '', (req && req.capture) || '', req && req.fee !== undefined ? req.fee : '', 'COMPLETED', '', z.digital ? 'digital' : '', '', '', new Date(), q.lang, item, z.unit, z.ship, flag_('PAYPAL_MODE', 'sandbox') === 'live' ? 'live' : 'sandbox']); } catch (e) { console.error(e); }
   try { mailOrder_(res, ref, paypalId, q, z, shop, buyer, title, partner); } catch (e) { console.error(e); }
   delete res.attachments; delete res.invoicePdf;                              // blobs must not end up in the stored result
   return res;
@@ -729,7 +732,7 @@ function gelatoInfo_(j) {
 /** Brings payment and production status of recent orders up to date (all at once, in parallel). force: also rows checked in the last 30 minutes. */
 function refreshOrders_(sh, vals, first, force) {
   const now = Date.now(), reqs = [], jobs = [], gkey = prop_('GELATO_KEY');
-  const ppMode = prop_('PAYPAL_MODE', 'sandbox') === 'live' ? 'live' : 'sandbox';
+  const ppMode = flag_('PAYPAL_MODE', 'sandbox') === 'live' ? 'live' : 'sandbox';
   let pptok = ''; try { pptok = prop_('PAYPAL_CLIENT_ID') ? ppToken_() : ''; } catch (e) { console.error('paypal token: ' + e); }
   vals.forEach((r, i) => {
     const t = new Date(r[LC.time]).getTime(), checked = r[LC.checked] ? new Date(r[LC.checked]).getTime() : 0;
@@ -772,7 +775,7 @@ function refreshOrders_(sh, vals, first, force) {
 }
 function adminOrders_(b) {
   adminCheck_(b.key);
-  const modes = { paypal: prop_('PAYPAL_MODE', 'sandbox'), gelatoDraft: prop_('GELATO_DRAFT', 'yes') === 'yes', live: prop_('POD_LIVE') === 'yes' };
+  const modes = { paypal: flag_('PAYPAL_MODE', 'sandbox') === 'live' ? 'live' : 'sandbox', gelatoDraft: flag_('GELATO_DRAFT', 'yes') !== 'no', live: flag_('POD_LIVE') === 'yes' };
   if (!prop_('LEDGER_ID')) return Object.assign({ ok: true, orders: [], ledger: '' }, modes);
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
