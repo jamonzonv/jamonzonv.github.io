@@ -58,9 +58,10 @@ function doPost(e) {
 /* ───────────── small helpers ───────────── */
 const json_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 const prop_ = (k, d) => { const v = PropertiesService.getScriptProperties().getProperty(k); return v == null || v === '' ? (d === undefined ? '' : d) : v; };
-/* switches typed by hand in Script properties: "Yes", " yes " or "LIVE" count too. Safe side by default: POD_LIVE is on only with "yes",
-   GELATO_DRAFT / PRODIGI_SANDBOX stay on unless they say "no", PayPal is live only with "live". */
+/* switches typed by hand in Script properties: "Yes", " yes " or "LIVE" count too. Safe side by default: POD_LIVE is on only with yes / on / true,
+   GELATO_DRAFT / PRODIGI_SANDBOX stay on unless they say no / off / false, PayPal is live only with "live". */
 const flag_ = (k, d) => String(prop_(k, d)).trim().toLowerCase();
+const on_ = k => /^(yes|on|true|1|ja|si|sí)$/.test(flag_(k)), off_ = (k, d) => /^(no|off|false|0|nein)$/.test(flag_(k, d));
 const setProp_ = (k, v) => PropertiesService.getScriptProperties().setProperty(k, v);
 const err_ = (code, detail) => { const e = new Error(code); e.code = code; e.detail = detail; return e; };
 const round2_ = n => Math.round(n * 100) / 100;
@@ -92,9 +93,9 @@ function health_() {
     ok: true, version: VERSION,
     owner: !!owner_(), site: !!siteUrl_(),
     paypal: { mode, clientId: prop_('PAYPAL_CLIENT_ID').slice(0, 8), secret: !!prop_('PAYPAL_SECRET') },
-    prodigi: { key: !!prop_('PRODIGI_KEY'), sandbox: flag_('PRODIGI_SANDBOX', 'yes') !== 'no' },
-    gelato: { key: !!prop_('GELATO_KEY'), draft: flag_('GELATO_DRAFT', 'yes') !== 'no' },
-    live: flag_('POD_LIVE') === 'yes', liveSet: prop_('POD_LIVE') !== '',          // liveSet without live: POD_LIVE holds something other than yes
+    prodigi: { key: !!prop_('PRODIGI_KEY'), sandbox: !off_('PRODIGI_SANDBOX', 'yes') },
+    gelato: { key: !!prop_('GELATO_KEY'), draft: !off_('GELATO_DRAFT', 'yes') },
+    live: on_('POD_LIVE'), liveSet: prop_('POD_LIVE') !== '',          // liveSet without live: POD_LIVE holds something other than yes
     admin: { key: prop_('ADMIN_KEY').length >= 16, folder: !!prop_('DRIVE_FOLDER_ID'), saved: !!prop_('SITE_REV') },
     mailQuota: (() => { try { return MailApp.getRemainingDailyQuota(); } catch (e) { return null; } })()
   };
@@ -347,7 +348,7 @@ function splitName_(full) { const p = clean_(full, 120).split(/\s+/); return { f
 
 function sendToProdigi_(ref, q, z, shop, buyer) {
   const key = prop_('PRODIGI_KEY'); if (!key) throw err_('not_configured', 'PRODIGI_KEY');
-  const base = flag_('PRODIGI_SANDBOX', 'yes') !== 'no' ? 'https://api.sandbox.prodigi.com/v4.0' : 'https://api.prodigi.com/v4.0';
+  const base = !off_('PRODIGI_SANDBOX', 'yes') ? 'https://api.sandbox.prodigi.com/v4.0' : 'https://api.prodigi.com/v4.0';
   const a = buyer.address;
   const payload = {
     merchantReference: ref, idempotencyKey: ref, shippingMethod: z.prod.shippingMethod || 'Standard',
@@ -360,7 +361,7 @@ function sendToGelato_(ref, q, z, shop, buyer) {
   const key = prop_('GELATO_KEY'); if (!key) throw err_('not_configured', 'GELATO_KEY');
   const a = buyer.address, n = splitName_(buyer.name);
   const payload = {
-    orderType: flag_('GELATO_DRAFT', 'yes') !== 'no' ? 'draft' : 'order', orderReferenceId: ref, customerReferenceId: ref, currency: z.currency,
+    orderType: !off_('GELATO_DRAFT', 'yes') ? 'draft' : 'order', orderReferenceId: ref, customerReferenceId: ref, currency: z.currency,
     items: [{ itemReferenceId: ref + '-1', productUid: z.sku, files: [{ type: 'default', url: printUrl_(shop, q.workId, z.prod, undefined, q) }].concat(q.back ? [{ type: 'back', url: backUrl_(q) }] : []), quantity: z.qty }],
     shipmentMethodUid: z.prod.shippingMethod || 'normal',
     shippingAddress: { firstName: n.first, lastName: n.last, addressLine1: a.address_line_1 || '', addressLine2: a.address_line_2 || '', city: a.admin_area_2 || '', postCode: a.postal_code || '', state: a.admin_area_1 || '', country: a.country_code, email: buyer.email, phone: buyer.phone || '' }
@@ -379,7 +380,7 @@ function fulfil_(paypalId, q, z, shop, buyer, req) {
   try {
     if (z.digital) {
       res.status = 'digital'; Object.assign(res, deliverDigital_(ref, q, z, shop, buyer, title));
-    } else if (flag_('POD_LIVE') !== 'yes') {
+    } else if (!on_('POD_LIVE')) {
       res.status = 'dry-run'; res.note = 'POD_LIVE is not "yes": nothing was sent to the printer.';
       partner = (z.prod.provider === 'gelato' ? sendToGelato_ : sendToProdigi_)(ref, q, z, shop, buyer);
     } else {
@@ -775,7 +776,7 @@ function refreshOrders_(sh, vals, first, force) {
 }
 function adminOrders_(b) {
   adminCheck_(b.key);
-  const modes = { paypal: flag_('PAYPAL_MODE', 'sandbox') === 'live' ? 'live' : 'sandbox', gelatoDraft: flag_('GELATO_DRAFT', 'yes') !== 'no', live: flag_('POD_LIVE') === 'yes' };
+  const modes = { paypal: flag_('PAYPAL_MODE', 'sandbox') === 'live' ? 'live' : 'sandbox', gelatoDraft: !off_('GELATO_DRAFT', 'yes'), live: on_('POD_LIVE') };
   if (!prop_('LEDGER_ID')) return Object.assign({ ok: true, orders: [], ledger: '' }, modes);
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
