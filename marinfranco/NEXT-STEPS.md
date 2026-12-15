@@ -1,6 +1,8 @@
 # NEXT-STEPS: where we stopped (for the next Claude session)
 
-Read `CLAUDE.md` first (architecture, data layers, rules). This file is the *state*: what is done, what is open, what is unverified. Last updated 2026-12-14.
+Read `CLAUDE.md` first (architecture, data layers, rules). This file is the *state*: what is done, what is open, what is unverified.
+
+> **2026-12-14: handed over.** The giver copied this folder into Google Drive (My Drive / Meine Ablage → `marinfranco`) for Andrés, who works on it with the Claude desktop app on his computer, **without git or GitHub**. If you are working in that Drive folder: read `CLAUDE-HANDOVER.md` first, ignore the git/branch/commit instructions in the guides, and make a backup copy of the folder before larger changes. Last updated 2026-12-14.
 
 ## The project in three lines
 - A gift for the artist **Andrés Felipe Marín Franco**: portfolio + shop (static HTML/CSS/JS, EN/ES/DE) in `marinfranco/`. The giver is not technical, wants everything free and professional, and buys the domain at the very end.
