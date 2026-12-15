@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Not found · Andrés Felipe Marín</title>
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Fraunces";src:url(/assets/fonts/fraunces-latin-full-normal.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Fraunces";src:url(/assets/fonts/fraunces-latin-full-italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:swap}
+@font-face{font-family:"Plex Mono";src:url(/assets/fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+*{box-sizing:border-box;margin:0}
+:root{color-scheme:dark light}
+body{min-height:100vh;display:grid;place-items:center;padding:2rem;background:#0e0d0b;color:#ecebe6;font:400 1rem/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:34rem}
+.eyebrow{font:400 .75rem/1 "Plex Mono",ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#a19f98;display:flex;align-items:center;gap:.8rem;margin-bottom:1.6rem}
+.eyebrow::before{content:"";width:2rem;height:1px;background:#e8664a}
+h1{font:360 clamp(2.6rem,9vw,4.6rem)/1 "Fraunces",Georgia,serif;letter-spacing:-.015em}
+h1 em{font-weight:330}
+p{margin-top:1.2rem;color:#a19f98}
+a.btn{display:inline-block;margin-top:2rem;padding:.8rem 1.5rem;border-radius:999px;background:#ecebe6;color:#0e0d0b;text-decoration:none;font-weight:500;transition:transform .3s cubic-bezier(.22,1,.36,1)}
+a.btn:hover,a.btn:focus-visible{transform:translateY(-2px)}
+a.btn:focus-visible{outline:2px solid #e8664a;outline-offset:3px}
+@media (prefers-color-scheme:light){body{background:#f2f2f0;color:#111110}p,.eyebrow{color:#5f5e5a}a.btn{background:#111110;color:#f2f2f0}}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">404</div>
+  <h1>This page has <em>wandered off.</em></h1>
+  <p id="msg">The page you are looking for does not exist or has moved. The work, however, is all still there.</p>
+  <a class="btn" href="/" id="home">Back to the portfolio</a>
+</main>
+<script>
+(function(){var l=(navigator.language||'en').slice(0,2).toLowerCase();try{l=localStorage.getItem('afm-lang')||l}catch(e){}
+var T={es:['Esta página se ha ido de paseo.','La página que buscas no existe o se ha movido. La obra, en cambio, sigue toda ahí.','Volver al portafolio'],
+de:['Diese Seite ist spazieren gegangen.','Die gesuchte Seite existiert nicht oder wurde verschoben. Die Werke sind aber alle noch da.','Zurück zum Portfolio']}[l];
+if(!T)return;document.documentElement.lang=l;document.querySelector('h1').textContent=T[0];document.getElementById('msg').textContent=T[1];document.getElementById('home').textContent=T[2];document.title=T[0]+' · Andrés Felipe Marín';})();
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Legal · Andrés Felipe Marín</title>
+<meta name="theme-color" content="#0e0d0b">
+<meta name="robots" content="index,follow">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+<script>
+  try { document.documentElement.dataset.theme = localStorage.getItem('afm-theme') || 'dark'; } catch (e) {}
+</script>
+</head>
+<body class="plain">
+<header class="bar scrolled">
+  <a class="brand" href="index.html">Andrés Felipe Marín</a>
+  <div class="tools" style="margin-left:auto">
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en">EN</button>
+      <button type="button" data-lang="es">ES</button>
+      <button type="button" data-lang="de">DE</button>
+    </div>
+    <button type="button" class="icon-btn" id="theme" aria-label="Theme">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+    </button>
+  </div>
+</header>
+<main class="legal-page">
+  <div class="legal-top">
+    <a class="link-btn" id="back" href="index.html"></a>
+    <button type="button" class="link-btn" id="print"></button>
+  </div>
+  <nav class="legal-tabs" id="tabs" aria-label="Legal"></nav>
+  <article class="legal-doc" id="doc" aria-live="polite"></article>
+</main>
+<script src="assets/js/legal-data.js"></script>
+<script src="assets/js/legal.js"></script>
+</body>
+</html>
