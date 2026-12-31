@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Your website: how to run it (for Andrés)</title><style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f2ec;color:#1d1b17;font:18px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:2rem 1.2rem 5rem}
+h1{font-size:2rem;line-height:1.2;margin:.2em 0 .4em}
+h2{font-size:1.5rem;margin:2.2em 0 .6em;padding-top:.6em;border-top:2px solid #d9d4c7}
+h3{font-size:1.15rem;margin:1.6em 0 .4em}
+a{color:#a8431e}
+code{background:#e9e5d8;border-radius:4px;padding:.05em .35em;font:.9em ui-monospace,Consolas,monospace;word-break:break-word}
+pre{background:#1f1d19;color:#eee;padding:1rem;border-radius:8px;overflow:auto}pre code{background:none;color:inherit}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95rem}
+th,td{border:1px solid #d3cdbd;padding:.5rem .6rem;text-align:left;vertical-align:top}th{background:#ebe7da}
+blockquote{margin:1em 0;padding:.6rem 1rem;border-left:5px solid #d08a2e;background:#fbf1de;border-radius:0 8px 8px 0}
+.lead{font-size:1.1rem}
+.step{background:#fff;border:1px solid #ddd8c9;border-radius:14px;padding:1.2rem 1.3rem 1.1rem 4.3rem;margin:1.1rem 0;position:relative;box-shadow:0 1px 0 #e6e1d3}
+.step>.n{position:absolute;left:1rem;top:1rem;width:2.4rem;height:2.4rem;border-radius:50%;background:#a8431e;color:#fff;font-weight:700;display:grid;place-items:center;font-size:1.15rem}
+.step h3{margin:.1em 0 .5em;font-size:1.25rem}
+.step ol,.step ul{padding-left:1.3rem;margin:.5em 0}.step li{margin:.35em 0}
+.box{border-radius:10px;padding:.8rem 1rem;margin:1rem 0}
+.info{background:#e7f1fb;border:1px solid #b9d4ee}.warn{background:#fdf0d8;border:1px solid #ecc57f}.ok{background:#e4f4e6;border:1px solid #a9d6ae}.bad{background:#fbe6e3;border:1px solid #eab0a8}
+button.copy{font:inherit;font-weight:600;background:#a8431e;color:#fff;border:0;border-radius:999px;padding:.55rem 1.2rem;cursor:pointer}
+button.copy.big{font-size:1.15rem;padding:.8rem 1.6rem}button.copy:hover{background:#8a3414}button.copy.done{background:#2e7d46}
+button.mini{font:.8rem system-ui;background:#fff;border:1px solid #b9b3a2;border-radius:6px;padding:.15rem .5rem;cursor:pointer;margin-left:.4rem}
+kbd{background:#fff;border:1px solid #b9b3a2;border-bottom-width:2px;border-radius:5px;padding:.05em .4em;font:.85em ui-monospace,Consolas,monospace}
+textarea.code{width:100%;height:16rem;font:12px/1.4 ui-monospace,Consolas,monospace;border:1px solid #b9b3a2;border-radius:8px;padding:.6rem;background:#fff;color:#222}
+details{margin:.8rem 0}summary{cursor:pointer;font-weight:600}
+.small{font-size:.9rem;color:#5b564a}
+.nowrap{white-space:nowrap}
+@media(max-width:640px){body{font-size:17px}main{padding:1.2rem .8rem 4rem}.step{padding:3.7rem 1rem 1rem}.step>.n{left:1rem;top:.9rem}.nowrap{white-space:normal}table{display:block;overflow-x:auto}button.copy.big{width:100%}}
+@media print{button{display:none}textarea.code{display:none}}
+</style></head><body><main>
+<h1>Your website: how to run it (for Andrés)</h1>
+<p><em>(Versión en español: <code>HANDOVER.es.md</code>)</em></p>
+<p>This is the short guide. Everything you do day to day happens on <strong>one page: <code>/admin/</code></strong> of your website. You never need to touch any code.</p>
+<h2>1. Sign in</h2>
+<ol>
+<li>Open <strong>your website address + <code>/admin/</code></strong> (for example <code>https://…/admin/</code>).</li>
+<li>Enter your <strong>admin key</strong>. The first time on a device it also asks for the <strong>backend address</strong> (a long link ending in <code>/exec</code>). You were given both; keep them in a password manager.</li>
+<li>Tick <em>Stay signed in</em> only on your own computer.</li>
+</ol>
+<p>The key is like a bank password: whoever has it can change your website. If it ever leaks, replace it (Apps Script → Project settings → delete the <code>ADMIN_KEY</code> property → run <code>makeAdminKey</code>) and tell nobody the new one.</p>
+<h2>2. The most important buttons (top right)</h2>
+<ul>
+<li><strong>Save &amp; publish</strong> (top right; a bar at the bottom of the screen also shows it while something is unsaved) stores everything you changed <strong>and</strong> puts it live <strong>immediately</strong>. There is no separate Save button: until you press it, your changes only exist as a draft on this device, and visitors see nothing. If you reload the page, the draft is restored for you.</li>
+<li><strong>Preview</strong> opens your site in a new tab showing your unpublished changes (only you see it).</li>
+<li><strong>View site</strong> opens the real site. <strong>Sign out</strong> locks the admin.</li>
+</ul>
+<p>Version history: every Publish keeps the previous version. <strong>Backups → Show the history → Restore</strong> undoes anything (even a mistake you made yesterday).</p>
+<h2>3. Works</h2>
+<p><em>Works</em> tab = every painting and drawing, one row each.</p>
+<ul>
+<li><strong>＋ Add a work</strong>: choose the photo (drop it in), type the title, year, medium, size, and answer <strong>“Is it for sale?”</strong>:</li>
+<li><em>No — not for sale</em></li>
+<li><em>On request</em> (visitors can ask about it)</li>
+<li><em>Yes — for sale</em> (shows the price and a Buy button; needs a price)</li>
+<li><em>Reserved</em>, <em>Sold</em>, <em>In a private collection</em>
+  Optionally choose the <strong>high-quality original</strong> (see section 7). Save, then <strong>Save &amp; publish</strong>.</li>
+<li><strong>On website switch</strong> (every row): switch a work off to hide it from the website without deleting anything; switch it on and it comes back with its price and details. You can also hide or show many at once with the bulk tools.</li>
+<li><strong>Status and price</strong> are right in the row. <strong>Prints</strong>: tick it if visitors may press <em>Create a product</em> on that work (prints, postcards, T-shirts, hoodies, tote bags, mugs; the whole artwork or a detail they choose).</li>
+<li><strong>Edit</strong>: change title, year, size, medium, photo… “Undo my changes” returns a shipped work to its original details. Works you added can be deleted.</li>
+<li><strong>Home-page slideshow</strong> (the card above the table): choose and order the pictures on the top of the home page.</li>
+</ul>
+<h2>4. Texts, CV, settings</h2>
+<ul>
+<li><strong>Texts</strong>: every wording of the site in English, Spanish and German. Pick the part of the site, change the text, Publish. “Restore the original” puts the first version back. Keep words in <code>{ }</code> as they are.</li>
+<li><strong>CV</strong>: education and exhibitions. Press <em>Edit this list</em>, add an entry (it goes to the top), sort by year, Publish.</li>
+<li><strong>Shop settings, Seller &amp; legal, Features</strong>: PayPal, shipping, VAT, your address, the privacy policy's hosting provider. The green/red dots at the top show what is still missing before checkout can open.</li>
+<li><strong>Prints &amp; merch</strong>: to add products, scroll to the bottom of the list (<em>Add products from Gelato</em>) and paste one <strong>Product UID</strong> from Gelato, many of them at once (one per line), or choose the price-list file from Gelato (CSV, text or Excel): the admin finds every product code in it and sets up the products, <strong>sizes</strong>, <strong>colours</strong> and print areas; you only type the <strong>price of each size</strong> (the <em>Same price for every size</em> button helps) and the shipping. ✕ removes a size or colour you do not want to sell. Under each product the <em>product photo</em> can be tied to the colour it shows. Products, prices, shipping, <em>Customers may choose a detail</em> and the <em>print area</em> of each product, and the list of <strong>originals</strong> (green = found, red = missing) with the <strong>detail picture</strong> (green = sharp details possible, amber = missing: upload the sharp file once).
+  <strong>Product photos:</strong> under each physical product you can upload a plain photo of the real Gelato product (light product on a plain or transparent background). Then drag the dashed frame to where the print goes and set its size. Customers then see their artwork on that real photo instead of a drawing. <em>Use the drawing again</em> removes the photo; <em>Remove this product</em> takes a product out of the list.</li>
+</ul>
+<h2>5. When someone buys</h2>
+<ul>
+<li><strong>A print / T-shirt / postcard / digital edition:</strong> you get an e-mail “Shop order …” with everything (what, who, address, amount). The order goes to the print partner automatically; the buyer gets a confirmation. Nothing to do unless an e-mail says <strong>ACTION NEEDED</strong>: then the partner refused the order, the customer has already paid, and the e-mail contains the full order so you can place it by hand or refund in PayPal.</li>
+<li><strong>An original artwork</strong> paid through PayPal: PayPal e-mails you. Check the amount and the address, then arrange the shipping and set the work to <strong>Sold</strong> in the admin and Publish. (Until then it stays <em>reserved</em> in that buyer’s browser only.)</li>
+<li>Customer messages (contact and commission form) arrive in your inbox; press Reply.</li>
+</ul>
+<h2>6. Ask Claude (anything the admin cannot do)</h2>
+<p>The <strong>Ask Claude</strong> tab builds ready-to-send prompts: choose what you want (add a work, change a text, add an exhibition, change the look, add a feature, fix something), fill in the details, press <strong>Copy the prompt</strong> and paste it into your Claude session that has access to the shared folder <code>WebMarin</code>. The prompt already tells Claude what this project is and what the rules are, and Claude reads the file <code>CLAUDE.md</code> in the folder.</p>
+<p>When Claude has changed files, ask it to run <code>python3 tools/build-deploy.py</code>. That creates <strong><code>marinfranco-upload.zip</code></strong> in the folder: upload that zip to your hosting (Cloudflare: your project → upload; Netlify: drag onto the Deploy page). Things you change in the admin do <strong>not</strong> need an upload.</p>
+<h2>7. The folder <code>WebMarin</code> and the high-quality images</h2>
+<p>Your shared Google Drive folder (<code>G:\Meine Ablage\WebMarin</code> on the PC that has Drive for desktop) holds everything:</p>
+<ul>
+<li>the website files and these guides,</li>
+<li><strong><code>originals/</code></strong>: <strong>the full-quality files of your works.</strong> Name each file exactly like the work (the admin shows the name: e.g. <code>bahia-solano.jpg</code>). They are used for prints and for digital editions. They are never shown on the website and only become downloadable by an unguessable link when someone orders that work.</li>
+<li><strong><code>masters/</code></strong>: a sharp 4096 px copy of each work that the admin makes for you when you upload the high-quality original. Customers cut their "detail" from it. Leave it alone.</li>
+<li><code>uploads/</code> (the photos you added in the admin), <code>site-data/</code> (your live data), <code>history/</code> (the last 40 versions), <code>cutouts/</code> (the details customers chose; unpaid ones disappear after 3 days). Leave these four alone.</li>
+</ul>
+<p>For a sharp A0 print the file should be about 5000 × 7000 px. A small file still works for small prints.</p>
+<p><strong>Tip for details:</strong> to let customers choose sharp details, upload the original through the admin (Works → edit a work, or Prints &amp; merch → <em>Upload the sharp file…</em>) instead of only copying it into the folder: the admin then also makes the <em>detail picture</em>.</p>
+<h2>8. If something looks wrong</h2>
+<ol>
+<li>A change is not visible: did you press <strong>Save &amp; publish</strong>? Reload the site (Ctrl+F5).</li>
+<li>Wrong key / locked: wait 15 minutes after too many wrong tries.</li>
+<li>A new work shows no picture: tell Claude (“the pictures of works added in the admin do not show”); the website’s address scheme for Drive pictures may need adjusting.</li>
+<li>Anything else: use <strong>Backups</strong> to go back, or open <strong>Ask Claude → Something is wrong / broken</strong>.</li>
+</ol>
+<h2>9. Legal, tax, money</h2>
+<p>The legal pages are templates; a lawyer should review them before the first real sale. VAT / import VAT / small-business rules need a tax adviser. Every print order costs you the partner’s price; the customer pays you first through PayPal. Details: <code>backend/SETUP.md</code>.</p>
+</main><script>
+function copyText(text, btn, label) {
+  const done = () => { if (!btn) return; const old = btn.dataset.old || btn.textContent; btn.dataset.old = old; btn.textContent = label || 'Copied ✓'; btn.classList.add('done'); setTimeout(() => { btn.textContent = old; btn.classList.remove('done'); }, 2200); };
+  const fallback = () => { const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) { alert('Copying did not work. Please select the text and press Ctrl+C.'); } t.remove(); };
+  if (navigator.clipboard && window.isSecureContext !== false) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const src = b.getAttribute('data-copy'); const el = src.charAt(0) === '#' ? document.querySelector(src) : null;
+  copyText(el ? el.value : src, b, b.classList.contains('mini') ? 'Copied ✓' : 'Copied ✓ now paste it');
+});
+</script></body></html>
